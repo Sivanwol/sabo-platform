@@ -1,0 +1,4 @@
+#!/bin/sh
+. "$(dirname "$0")/_/h"
+
+exec < /dev/tty && git cz --hook || true
