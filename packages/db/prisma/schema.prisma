@@ -14,7 +14,7 @@ datasource db {
 }
 
 enum LicenseType {
-  Ebike
+  EBike
   A
   B
   C1
@@ -27,33 +27,76 @@ enum Gender {
   Female
 }
 
+enum Day {
+  Sunday
+  Monday
+  Tuesday
+  Wednesday
+  Thursday
+  Friday
+  Saturday
+}
+
+enum PaymentStatus {
+  Pending
+  Paid
+  Failed
+}
+
+enum SubscriptionStatus {
+  Active
+  Inactive
+}
+
+enum PlanType {
+  Monthly
+  Yearly
+}
+
+enum PaymentMethod {
+  PayPlus
+  Paddle
+  PayPal
+}
+
 model User {
-  id                 Int                  @id @default(autoincrement())
-  externalId         String               @unique
-  name               String
-  email              String
-  mobile             String
-  avatar             String?
-  firstName          String
-  lastName           String
-  gender             Gender?
-  bio                String               @default("")
-  birthDate          DateTime?
-  address            String?              @default("")
-  city               String?              @default("")
-  state              String?              @default("")
-  country            String?              @default("IL")
-  zip                String?              @default("")
-  houseNumber        String?              @default("")
-  addressNotes       String?
-  isDelivery         Boolean              @default(false)
-  isBusiness         Boolean              @default(false)
-  licenseType        LicenseType?
-  createdAt          DateTime
-  updatedAt          DateTime
-  UserOperatingHours UserOperatingHours[]
-  Business           Business[]
-  UserSettings       UserSettings[]
+  id                  Int                  @id @default(autoincrement())
+  externalId          String               @unique
+  name                String
+  email               String
+  mobile              String
+  avatar              String?
+  firstName           String
+  lastName            String
+  gender              Gender?
+  bio                 String               @default("")
+  birthDate           DateTime?
+  address             String?              @default("")
+  city                String?              @default("")
+  state               String?              @default("")
+  country             String?              @default("IL")
+  zip                 String?              @default("")
+  houseNumber         String?              @default("")
+  houseFloor          String?              @default("")
+  apartmentNumber     String?              @default("")
+  addressNotes        String?
+  hasElevator         Boolean              @default(false)
+  hasParking          Boolean              @default(false)
+  isDelivery          Boolean              @default(false)
+  isBusiness          Boolean              @default(false)
+  subscriptionStatus  SubscriptionStatus   @default(Inactive)
+  subscriptionEndDate DateTime?
+  subscriptionPlanId  Int?
+  subscriptionPlan    Plan?                @relation(fields: [subscriptionPlanId], references: [id])
+  subscriptionRenew   Boolean              @default(false)
+  licenseType         LicenseType?
+  createdAt           DateTime             @default(now())
+  updatedAt           DateTime             @default(now()) @updatedAt
+  UserOperatingHours  UserOperatingHours[]
+  Business            Business[]
+  UserSettings        UserSettings[]
+  Transaction         Transaction[]
+  Subscription        Subscription[]
 
   @@map("user")
 }
@@ -64,8 +107,8 @@ model UserSettings {
   user          User     @relation(fields: [userId], references: [id])
   isOnBoard     Boolean  @default(false)
   isWorkHoliday Boolean  @default(false)
-  createdAt     DateTime
-  updatedAt     DateTime
+  createdAt     DateTime @default(now())
+  updatedAt     DateTime @default(now()) @updatedAt
 
   @@map("user_settings")
 }
@@ -87,10 +130,13 @@ model Business {
   country                String                   @default("IL")
   zip                    String                   @default("")
   houseNumber            String                   @default("")
+  houseFloor             String?                  @default("")
   addressNotes           String?
+  hasElevator            Boolean                  @default(false)
+  hasParking             Boolean                  @default(false)
   metadata               Json?
-  createdAt              DateTime
-  updatedAt              DateTime
+  createdAt              DateTime                 @default(now())
+  updatedAt              DateTime                 @default(now()) @updatedAt
   BusinessOperatingHours BusinessOperatingHours[]
 
   @@unique([name, slug])
@@ -104,8 +150,8 @@ model BusinessOperatingHours {
   day        String
   open       String
   close      String
-  createdAt  DateTime
-  updatedAt  DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("business_operating_hours")
 }
@@ -117,8 +163,58 @@ model UserOperatingHours {
   day       String
   open      String
   close     String
-  createdAt DateTime
-  updatedAt DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
 
   @@map("user_operating_hours")
+}
+
+model Plan {
+  id           Int            @id @default(autoincrement())
+  name         String
+  price        Float
+  currency     String
+  duration     Int
+  type         PlanType
+  isTrial      Boolean
+  metadata     Json?
+  createdAt    DateTime       @default(now())
+  updatedAt    DateTime       @default(now()) @updatedAt
+  Subscription Subscription[]
+  User         User[]
+
+  @@map("plan")
+}
+
+model Subscription {
+  id        Int      @id @default(autoincrement())
+  userId    Int
+  user      User     @relation(fields: [userId], references: [id])
+  planId    Int
+  plan      Plan     @relation(fields: [planId], references: [id])
+  status    String
+  startDate DateTime
+  endDate   DateTime
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("subscription")
+}
+
+model Transaction {
+  id               Int    @id @default(autoincrement())
+  userId           Int?
+  user             User?  @relation(fields: [userId], references: [id])
+  amount           Float
+  status           String
+  externalTxId     String
+  paymentRequestId String
+  currency         String
+  invoiceId        String
+  invoiceUrl       String
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("transaction")
 }
