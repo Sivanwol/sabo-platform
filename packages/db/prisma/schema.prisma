@@ -51,7 +51,7 @@ model User {
   createdAt    DateTime
   updatedAt    DateTime
 
-  @@map("user_profile")
+  @@map("user")
   UserOperatingHours UserOperatingHours[]
   Business Business[]
   UserSettings UserSettings[]
