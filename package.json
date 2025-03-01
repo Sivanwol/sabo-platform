@@ -1,25 +1,35 @@
 {
-  "name": "my-turborepo",
-  "version": "0.0.0",
+  "name": "sabo-platform",
   "private": true,
-  "description": "",
-  "author": "",
-  "license": "UNLICENSED",
+  "workspaces": [
+    "apps/*",
+    "packages/*"
+  ],
   "scripts": {
     "dev": "turbo run dev",
     "build": "turbo run build",
     "test": "turbo run test",
     "test:e2e": "turbo run test:e2e",
     "lint": "turbo run lint",
-    "format": "prettier --write \"**/*.{ts,tsx,md}\""
+    "clean": "turbo run clean && rm -fr .next .turbo node_modules dist",
+    "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "generateSecret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
+    "prepare": "husky install"
+  },
+  "lint-staged": {
+    "**/*.{js,jsx,tsx,ts,css,less,scss,sass}": [
+      "prettier --write --no-error-on-unmatched-pattern"
+    ]
   },
   "devDependencies": {
-    "@repo/eslint-config": "workspace:*",
-    "@repo/typescript-config": "workspace:*",
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
     "prettier": "^3.2.5",
+    "prisma": "^6.3.1",
+    "husky": "*",
     "turbo": "^2.4.4"
   },
-  "packageManager": "pnpm@8.15.5",
+  "packageManager": "npm@10.5.0",
   "engines": {
     "node": ">=18"
   }

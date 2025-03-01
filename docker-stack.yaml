@@ -1,0 +1,56 @@
+services:traefik:
+    image: traefik:v3.1
+    command:
+      - "--providers.docker"
+      - "--providers.docker.exposedbydefault=false"
+      - "--entrypoints.web.address=:80"    # Default HTTP entrypoint
+      - "--entrypoints.dev.address=:3000"  # New entrypoint for dev (port 3000)
+    ports:
+      - mode: host
+        protocol: tcp
+        published: 3000
+        target: 3000  
+      - mode: host
+        protocol: tcp
+        published: 3001
+        target: 3000    # Add this to keep port 80 accessible if needed
+    volumes:
+      - /var/run/docker.sock:/var/run/docker.sock
+  sabo-platform:
+    image: ghcr.io/flow-vin-development/flow-front-end:${GIT_COMMIT_HASH:-latest}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.sabo-platform.loadbalancer.server.port=8080"  # Internal app port
+      - "traefik.http.routers.sabo-platform.entrypoints=dev"                # Bind to port 3000
+      - "traefik.http.routers.sabo-platform.rule=PathPrefix(`/`)"
+    secrets:
+      - mapbox-access-token
+      - backend-api-url
+    environment:
+      - NEXT_PUBLIC_API_URL=/run/secrets/backend-api-url
+      - NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=/run/secrets/mapbox-access-token
+    deploy:
+      update_config:
+        order: start-first
+  sabo-backoffice:
+    image: ghcr.io/flow-vin-development/flow-front-end:${GIT_COMMIT_HASH:-latest}
+    labels:
+      - "traefik.enable=true"
+      - "traefik.http.services.sabo-backoffice.loadbalancer.server.port=8080"  # Internal app port
+      - "traefik.http.routers.sabo-backoffice.entrypoints=dev"                # Bind to port 3000
+      - "traefik.http.routers.sabo-backoffice.rule=PathPrefix(`/`)"
+    secrets:
+      - mapbox-access-token
+      - backend-api-url
+    environment:
+      - NEXT_PUBLIC_API_URL=/run/secrets/backend-api-url
+      - NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=/run/secrets/mapbox-access-token
+    deploy:
+      update_config:
+        order: start-first
+
+secrets:
+  backend-api-url:
+    external: true
+  mapbox-access-token:
+    external: true

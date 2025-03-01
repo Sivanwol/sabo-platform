@@ -1,0 +1,43 @@
+services:
+  sabo-platform:
+    image: ghcr.io/flow-vin-development/flow-front-end:b706ceb6703a4a2fca3475ac4287d88bb6681c06
+    ports:
+      - 3000:3000
+    container_name: sabo-platform
+    secrets:
+      - mapbox-access-token
+      - backend-api-url
+    environment:
+      - NEXT_PUBLIC_API_URL=/run/secrets/backend-api-url
+      - NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=/run/secrets/mapbox-access-token
+      - NODE_ENV=production
+    networks:
+      - platform
+    deploy:
+      update_config:
+        order: start-first
+  sabo-backoffice:
+    image: ghcr.io/flow-vin-development/flow-backoffice:latest
+    ports:
+      - 3001:3001
+    container_name: sabo-backoffice
+    secrets:
+      - mapbox-access-token
+      - backend-api-url
+    environment:
+      - NEXT_PUBLIC_API_URL=/run/secrets/backend-api-url
+      - NEXT_PUBLIC_MAPBOX_ACCESS_TOKEN=/run/secrets/mapbox-access-token
+      - NODE_ENV=production
+    networks:
+      - platform
+    deploy:
+      update_config:
+        order: start-first
+networks:
+  platform:
+    driver: bridge
+secrets:
+  backend-api-url:
+    external: true
+  mapbox-access-token:
+    external: true
