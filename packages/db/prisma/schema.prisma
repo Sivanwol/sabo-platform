@@ -21,6 +21,7 @@ enum LicenseType {
   C
   D
 }
+
 enum Gender {
   Male
   Female
@@ -32,29 +33,29 @@ model User {
   name               String
   email              String
   mobile             String
-  avatar       String?
-  firstName    String
-  lastName     String
-  gender       Gender?
-  bio          String      @default("")
-  birthDate    DateTime?
-  address      String?      @default("")
-  city         String?      @default("")
-  state        String?      @default("")
-  country      String?      @default("IL")
-  zip          String?      @default("")
-  houseNumber  String?      @default("")
-  addressNotes String?
-  isDelivery   Boolean      @default(false)
-  isBusiness   Boolean      @default(false)
-  licenseType  LicenseType?
-  createdAt    DateTime
-  updatedAt    DateTime
+  avatar             String?
+  firstName          String
+  lastName           String
+  gender             Gender?
+  bio                String               @default("")
+  birthDate          DateTime?
+  address            String?              @default("")
+  city               String?              @default("")
+  state              String?              @default("")
+  country            String?              @default("IL")
+  zip                String?              @default("")
+  houseNumber        String?              @default("")
+  addressNotes       String?
+  isDelivery         Boolean              @default(false)
+  isBusiness         Boolean              @default(false)
+  licenseType        LicenseType?
+  createdAt          DateTime
+  updatedAt          DateTime
+  UserOperatingHours UserOperatingHours[]
+  Business           Business[]
+  UserSettings       UserSettings[]
 
   @@map("user")
-  UserOperatingHours UserOperatingHours[]
-  Business Business[]
-  UserSettings UserSettings[]
 }
 
 model UserSettings {
