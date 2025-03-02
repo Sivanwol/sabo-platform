@@ -7,12 +7,12 @@
     "tooling/*"
   ],
   "scripts": {
-    "dev": "cross-env turbo run dev",
-    "build": "cross-env turbo run build",
-    "test": "cross-env turbo run test",
-    "test:e2e": "cross-env turbo run test:e2e",
-    "lint": "cross-env turbo run lint",
-    "clean": "cross-env turbo run clean && rm -fr .next .turbo node_modules dist",
+    "dev": " turbo run dev",
+    "build": " turbo run build",
+    "test": " turbo run test",
+    "test:e2e": " turbo run test:e2e",
+    "lint": " turbo run lint",
+    "clean": " turbo run clean && rm -fr .next .turbo node_modules dist",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "generateSecret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
   },
@@ -31,7 +31,6 @@
     "@repo/typescript-config": "*",
     "prettier": "^3.2.5",
     "prisma": "^6.3.1",
-    "cross-env": "^7.0.3",
     "cz-conventional-changelog": "^3.3.0",
     "husky": "^9.0.11",
     "turbo": "^2.4.4"
