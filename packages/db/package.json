@@ -3,20 +3,25 @@
   "version": "1.0.0",
   "private": true,
   "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "clean": "rm -fr .next .turbo node_modules dist",
+    "build": "tsc",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",
     "db:seed": "prisma db seed --preview-feature",
     "db:studio": "prisma studio",
-    "prepare": "husky"
+    "db:tunnel": "npx @prisma/ppg-tunnel --host 127.0.0.1 --port 52604"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
     "@repo/typescript-config": "*",
+    "@types/node": "^22.13.8",
     "eslint": "^9",
-    "husky": "^9.1.7",
+    "prisma": "^6.4.1",
     "typescript": "^5.5.3"
   }
 }

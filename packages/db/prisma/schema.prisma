@@ -59,15 +59,48 @@ enum PaymentMethod {
   PayPal
 }
 
+
+
 model User {
-  id                  Int                  @id @default(autoincrement())
-  externalId          String               @unique
+  id                  Int       @id @default(autoincrement())
   name                String
   email               String
-  mobile              String
-  avatar              String?
-  firstName           String
-  lastName            String
+  emailVerified       Boolean
+  image               String?
+  createdAt           DateTime
+  updatedAt           DateTime
+  normalizedEmail     String?
+  phoneNumber         String?
+  phoneNumberVerified Boolean?
+  role                String?
+  banned              Boolean?
+  banReason           String?
+  banExpires          DateTime?
+  twoFactorEnabled    Boolean?
+  subscriptionStatus  SubscriptionStatus   @default(Inactive)
+  subscriptionEndDate DateTime?
+  subscriptionPlanId  Int?
+  subscriptionPlan    Plan?                @relation(fields: [subscriptionPlanId], references: [id])
+  subscriptionRenew   Boolean              @default(false)
+  sessions            Session[]
+  accounts            Account[]
+  members             Member[]
+  invitations         Invitation[]
+  twofactors          TwoFactor[]
+  UserOperatingHours  UserOperatingHours[]
+  Business            Business[]
+  UserSettings        UserSettings[]
+  Transaction         Transaction[]
+  Subscription        Subscription[]
+
+  @@unique([email])
+  @@unique([normalizedEmail])
+  @@unique([phoneNumber])
+  @@map("user")
+}
+
+model UserProfile {
+  id                  Int                  @id @default(autoincrement())
   gender              Gender?
   bio                 String               @default("")
   birthDate           DateTime?
@@ -84,21 +117,11 @@ model User {
   hasParking          Boolean              @default(false)
   isDelivery          Boolean              @default(false)
   isBusiness          Boolean              @default(false)
-  subscriptionStatus  SubscriptionStatus   @default(Inactive)
-  subscriptionEndDate DateTime?
-  subscriptionPlanId  Int?
-  subscriptionPlan    Plan?                @relation(fields: [subscriptionPlanId], references: [id])
-  subscriptionRenew   Boolean              @default(false)
   licenseType         LicenseType?
   createdAt           DateTime             @default(now())
   updatedAt           DateTime             @default(now()) @updatedAt
-  UserOperatingHours  UserOperatingHours[]
-  Business            Business[]
-  UserSettings        UserSettings[]
-  Transaction         Transaction[]
-  Subscription        Subscription[]
 
-  @@map("user")
+  @@map("user_profile")
 }
 
 model UserSettings {
@@ -217,4 +240,122 @@ model Transaction {
   updatedAt DateTime @default(now()) @updatedAt
 
   @@map("transaction")
+}
+
+model BoardItem {
+  id        Int      @id @default(autoincrement())
+  title     String
+  content   String
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+}
+
+
+
+model Session {
+  id                   Int   @id @default(autoincrement())
+  expiresAt            DateTime
+  token                String
+  createdAt            DateTime
+  updatedAt            DateTime
+  ipAddress            String?
+  userAgent            String?
+  userId               Int
+  user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  impersonatedBy       String?
+  activeOrganizationId String?
+
+  @@unique([token])
+  @@map("session")
+}
+
+model Account {
+  id                    Int    @id @default(autoincrement())
+  accountId             String
+  providerId            String
+  userId                Int
+  user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+  accessToken           String?
+  refreshToken          String?
+  idToken               String?
+  accessTokenExpiresAt  DateTime?
+  refreshTokenExpiresAt DateTime?
+  scope                 String?
+  password              String?
+  createdAt             DateTime
+  updatedAt             DateTime
+
+  @@map("account")
+}
+
+model Verification {
+  id         String    @id
+  identifier String
+  value      String
+  expiresAt  DateTime
+  createdAt  DateTime?
+  updatedAt  DateTime?
+
+  @@map("verification")
+}
+
+model Jwks {
+  id         Int   @id @default(autoincrement())
+  publicKey  String
+  privateKey String
+  createdAt  DateTime
+
+  @@map("jwks")
+}
+
+model Organization {
+  id          Int       @id @default(autoincrement())
+  name        String
+  slug        String?
+  logo        String?
+  createdAt   DateTime
+  metadata    String?
+  members     Member[]
+  invitations Invitation[]
+
+  @@unique([slug])
+  @@map("organization")
+}
+
+model Member {
+  id             Int         @id @default(autoincrement())
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  userId         Int
+  user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+  role           String
+  teamId         Int?
+  createdAt      DateTime
+
+  @@map("member")
+}
+
+model Invitation {
+  id             Int         @id @default(autoincrement())
+  organizationId Int
+  organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+  email          String
+  role           String?
+  teamId         Int?
+  status         String
+  expiresAt      DateTime
+  inviterId      Int
+  user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+
+  @@map("invitation")
+}
+
+model TwoFactor {
+  id          Int @id @default(autoincrement())
+  secret      String
+  backupCodes String
+  userId      Int
+  user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+  @@map("twoFactor")
 }

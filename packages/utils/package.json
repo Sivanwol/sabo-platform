@@ -1,0 +1,29 @@
+{
+  "name": "@repo/utils",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    "src/*": "./dist/index.js"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "clean": "rm -fr .next .turbo node_modules dist",
+    "build": "tsc"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/node": "^22.13.8",
+    "eslint": "^9",
+    "typescript": "^5.5.3"
+  },
+  "dependencies": {
+    "@repo/db": "*",
+    "better-auth": "^1.2.0",
+    "better-auth-harmony": "^1.2.3"
+  },
+  "peerDependencies": {
+    "prisma": "^6.4.1"
+  }
+}
