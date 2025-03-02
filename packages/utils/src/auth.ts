@@ -1,23 +1,38 @@
-import { betterAuth } from "better-auth";
+import { Auth, betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
-import { prisma } from "@repo/db";
 
-import { emailHarmony } from 'better-auth-harmony';
-import { captcha, organization, twoFactor, multiSession, openAPI,admin,phoneNumber,emailOTP,jwt } from "better-auth/plugins";
-import { adminUser, supportUser, deliveryUser, guestDeliveryUser, deliveryBusinessUser, guestDeliveryBusinessUser, ac, businessUser, guestBusinessUser, guestNormalUser, normalUser } from "./permissions.js";
-export const auth = betterAuth({
+import { captcha, organization, twoFactor, multiSession, admin, phoneNumber, emailOTP, jwt } from "better-auth/plugins";
+import {
+    adminUser,
+    supportUser,
+    deliveryUser,
+    guestDeliveryUser,
+    deliveryBusinessUser,
+    guestDeliveryBusinessUser,
+    ac,
+    businessUser,
+    guestBusinessUser,
+    guestNormalUser,
+    normalUser
+} from "./permissions.js";
+import { prisma } from '@repo/db';
+
+export const auth: any = betterAuth({
     database: prismaAdapter(prisma, {
         provider: "postgresql", // or "mysql", "postgresql", ...etc
     }),
+    advanced: {
+        generateId: false,
+    },
     rateLimit: {
         window: 10, // time window in seconds
         max: 100, // max requests in the window
     },
     socialProviders: {
-        twitter: {
-            clientId: process.env.TWITTER_CLIENT_ID,
-            clientSecret: process.env.TWITTER_CLIENT_SECRET,
-        },
+        // twitter: {
+        //     clientId: process.env.TWITTER_CLIENT_ID,
+        //     clientSecret: process.env.TWITTER_CLIENT_SECRET,
+        // },
         facebook: {
             clientId: process.env.FACEBOOK_CLIENT_ID as string,
             clientSecret: process.env.FACEBOOK_CLIENT_SECRET as string,
@@ -35,20 +50,22 @@ export const auth = betterAuth({
     },
     emailAndPassword: {
         enabled: true,
+        requireEmailVerification: true,
+        requirePhoneVerification: true,
     },
     plugins: [
         jwt(),
-        emailHarmony(),
-        phoneNumber({  
-            sendOTP: ({ phoneNumber, code }, request) => { 
+        // emailHarmony(),
+        phoneNumber({
+            sendOTP: ({ phoneNumber, code }, request) => {
                 // Implement sending OTP code via SMS 
-            } 
-        }) ,
-        emailOTP({ 
-                async sendVerificationOTP({ email, otp, type}) { 
-     // Implement the sendVerificationOTP method to send the OTP to the user's email address //
-				}, 
-        }) ,
+            }
+        }),
+        emailOTP({
+            async sendVerificationOTP({ email, otp, type }) {
+                // Implement the sendVerificationOTP method to send the OTP to the user's email address //
+            },
+        }),
         admin({
             ac: ac,
             roles: {
@@ -64,16 +81,16 @@ export const auth = betterAuth({
                 guestNormalUser: guestNormalUser,
             },
         }),
-        openAPI(), 
+        organization(),
         captcha({
             provider: "cloudflare-turnstile", // or "google-recaptcha" //
             secretKey: process.env.TURNSTILE_SECRET_KEY!,
         }),
-
         multiSession({
             maximumSessions: 2
         }),
-        organization(),
         twoFactor(),
     ]
 });
+
+type Session = typeof auth.$Infer.Session

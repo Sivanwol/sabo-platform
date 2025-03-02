@@ -1,8 +1,13 @@
-import { createAuthClient } from "better-auth/client";
-import type { auth } from "./auth.js";
-import { inferAdditionalFields } from "better-auth/client/plugins";
+import { createAuthClient } from "better-auth/react";
+import { phoneNumberClient, twoFactorClient, emailOTPClient, adminClient, organizationClient, multiSessionClient } from "better-auth/client/plugins"
 
-export const authClient = createAuthClient({
-    baseURL: "http://localhost:3000",
-    plugins: [inferAdditionalFields<typeof auth>()],
+export const authClient: ReturnType<typeof createAuthClient> = createAuthClient({
+    baseURL: process.env.BETTER_AUTH_URL ?? "http://localhost:3000",
+    plugins: [
+        twoFactorClient(),
+        phoneNumberClient(),
+        adminClient(),
+        multiSessionClient(),
+        emailOTPClient(),
+    ],
 });

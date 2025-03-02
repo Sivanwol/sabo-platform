@@ -4,7 +4,7 @@
   "private": true,
   "type": "module",
   "exports": {
-    "src/*": "./dist/index.js"
+    ".": "./dist/index.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
@@ -20,6 +20,7 @@
   },
   "dependencies": {
     "@repo/db": "*",
+    "@better-auth/utils": "^0.2.3",
     "better-auth": "^1.2.0",
     "better-auth-harmony": "^1.2.3"
   },

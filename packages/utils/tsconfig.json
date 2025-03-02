@@ -3,13 +3,18 @@
   "compilerOptions": {
     "sourceMap": true,
     "inlineSources": true,
-    "strict": true,
-    "strictNullChecks": true,
-    "skipLibCheck": false,
+
     // Set `sourceRoot` to  "/" to strip the build path prefix
     // from generated source code references.
     // This improves issue grouping in Sentry.
-    "sourceRoot": "/"
+    "sourceRoot": "/",
+    "plugins": [{ "name": "next" }],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "preserve",
+    "outDir": "${configDir}/dist",
+    "strict": true,
+    "target": "ESNext"
   },
   "include": [
     "src"
