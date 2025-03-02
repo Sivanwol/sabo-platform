@@ -57,7 +57,7 @@ export const auth: any = betterAuth({
     plugins: [
         nextCookies(),
         jwt(),
-        emailHarmony(),
+        // emailHarmony(),
         phoneNumber({
             sendOTP: ({ phoneNumber, code }, request) => {
                 // Implement sending OTP code via SMS 
