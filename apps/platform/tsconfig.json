@@ -5,7 +5,13 @@
       {
         "name": "next"
       }
-    ]
+    ],
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "preserve",
+    "outDir": "${configDir}/dist",
+    "strict": true,
+    "target": "ESNext"
   },
   "include": [
     "next-env.d.ts",

@@ -2,6 +2,7 @@ import { Auth, betterAuth } from "better-auth";
 import { prismaAdapter } from "better-auth/adapters/prisma";
 
 import { captcha, organization, twoFactor, multiSession, admin, phoneNumber, emailOTP, jwt } from "better-auth/plugins";
+import { nextCookies } from "better-auth/next-js";
 import {
     adminUser,
     supportUser,
@@ -16,6 +17,7 @@ import {
     normalUser
 } from "./permissions.js";
 import { prisma } from '@repo/db';
+import { emailHarmony } from "better-auth-harmony";
 
 export const auth: any = betterAuth({
     database: prismaAdapter(prisma, {
@@ -51,11 +53,11 @@ export const auth: any = betterAuth({
     emailAndPassword: {
         enabled: true,
         requireEmailVerification: true,
-        requirePhoneVerification: true,
     },
     plugins: [
+        nextCookies(),
         jwt(),
-        // emailHarmony(),
+        emailHarmony(),
         phoneNumber({
             sendOTP: ({ phoneNumber, code }, request) => {
                 // Implement sending OTP code via SMS 
