@@ -1,36 +1,35 @@
-import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+// import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
 import createMiddleware from 'next-intl/middleware'
-
+import { betterFetch } from "@better-fetch/fetch";
+import { NextRequest, NextResponse } from "next/server";
+import { auth } from '@repo/utils';
 import { AppConfig } from './utils/app-config'
 
-const publicPages = ['/', '/auth'];
+const publicPages = ['/', '/auth', '/blog'];
 
 const intlMiddleware = createMiddleware({
     locales: AppConfig.locales,
     defaultLocale: AppConfig.defaultLocale,
 });
 
-// const isProtectedRoute = createRouteMatcher(['dashboard/(.*)'])
-const isPublicRoute = createRouteMatcher(publicPages)
-const isTenantRoute = createRouteMatcher(['/business/(.*)'])
+type Session = typeof auth.$Infer.Session;
 
-export default clerkMiddleware(async (auth, req) => {
-    // For protected routes, apply appropriate authorization checks
-    if (!isPublicRoute(req)) {
-        if (isTenantRoute(req)) {
-            await auth.protect((has) => has({ permission: 'org:business:access' }));
-        } 
-        else {
-            await auth.protect();
+export async function middleware(request: NextRequest) {
+    if (!publicPages.includes(request.nextUrl.pathname)) {
+        const { data: session } = await betterFetch<Session>("/api/auth/get-session", {
+            baseURL: request.nextUrl.origin,
+            headers: {
+                cookie: request.headers.get("cookie") || "", // Forward the cookies from the request
+            },
+        });
+
+        if (!session) {
+            return NextResponse.redirect(new URL("/auth/sign-in", request.url));
         }
     }
-    
-    // Apply internationalization middleware
-    return intlMiddleware(req);
-}, { 
-    debug: process.env.NODE_ENV === 'development' 
-});
 
+    return intlMiddleware(request);;
+}
 export const config = {
     matcher: [
         // Skip Next.js internals and all static files, unless found in search params
