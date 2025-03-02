@@ -59,18 +59,16 @@ enum PaymentMethod {
   PayPal
 }
 
-
-
 model User {
-  id                  Int       @id @default(autoincrement())
+  id                  Int                  @id @default(autoincrement())
   name                String
-  email               String
+  email               String               @db.VarChar(255)
   emailVerified       Boolean
-  image               String?
+  image               String?              @db.VarChar(255)
   createdAt           DateTime
   updatedAt           DateTime
-  normalizedEmail     String?
-  phoneNumber         String?
+  normalizedEmail     String?              @db.VarChar(255)
+  phoneNumber         String?              @db.VarChar(15)
   phoneNumberVerified Boolean?
   role                String?
   banned              Boolean?
@@ -100,26 +98,26 @@ model User {
 }
 
 model UserProfile {
-  id                  Int                  @id @default(autoincrement())
-  gender              Gender?
-  bio                 String               @default("")
-  birthDate           DateTime?
-  address             String?              @default("")
-  city                String?              @default("")
-  state               String?              @default("")
-  country             String?              @default("IL")
-  zip                 String?              @default("")
-  houseNumber         String?              @default("")
-  houseFloor          String?              @default("")
-  apartmentNumber     String?              @default("")
-  addressNotes        String?
-  hasElevator         Boolean              @default(false)
-  hasParking          Boolean              @default(false)
-  isDelivery          Boolean              @default(false)
-  isBusiness          Boolean              @default(false)
-  licenseType         LicenseType?
-  createdAt           DateTime             @default(now())
-  updatedAt           DateTime             @default(now()) @updatedAt
+  id              Int          @id @default(autoincrement())
+  gender          Gender?
+  bio             String       @default("")
+  birthDate       DateTime?
+  address         String?      @default("") @db.VarChar(50)
+  city            String?      @default("") @db.VarChar(50)
+  state           String?      @default("") @db.VarChar(50)
+  country         String?      @default("IL") @db.VarChar(50)
+  zip             String?      @default("") @db.VarChar(10)
+  houseNumber     String?      @default("") @db.VarChar(10)
+  houseFloor      String?      @default("") @db.VarChar(10)
+  apartmentNumber String?      @default("") @db.VarChar(10)
+  addressNotes    String?      @default("") @db.VarChar(500)
+  hasElevator     Boolean      @default(false)
+  hasParking      Boolean      @default(false)
+  isDelivery      Boolean      @default(false)
+  isBusiness      Boolean      @default(false)
+  licenseType     LicenseType?
+  createdAt       DateTime     @default(now())
+  updatedAt       DateTime     @default(now()) @updatedAt
 
   @@map("user_profile")
 }
@@ -140,21 +138,22 @@ model Business {
   id                     Int                      @id @default(autoincrement())
   ownerId                Int
   owner                  User                     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
-  logo                   String?
+  logo                   String?                  @db.VarChar(255)
   isDelivery             Boolean                  @default(false)
   name                   String
   phone                  String
   contactName            String
   contactPhone           String
-  slug                   String?
-  address                String                   @default("")
-  city                   String                   @default("")
-  state                  String?                  @default("")
-  country                String                   @default("IL")
-  zip                    String                   @default("")
-  houseNumber            String                   @default("")
-  houseFloor             String?                  @default("")
-  addressNotes           String?
+  slug                   String?                  @db.VarChar(255)
+  address                String?                  @default("") @db.VarChar(50)
+  city                   String?                  @default("") @db.VarChar(50)
+  state                  String?                  @default("") @db.VarChar(50)
+  country                String?                  @default("IL") @db.VarChar(50)
+  zip                    String?                  @default("") @db.VarChar(10)
+  houseNumber            String?                  @default("") @db.VarChar(10)
+  houseFloor             String?                  @default("") @db.VarChar(10)
+  apartmentNumber        String?                  @default("") @db.VarChar(10)
+  addressNotes           String?                  @default("") @db.VarChar(500)
   hasElevator            Boolean                  @default(false)
   hasParking             Boolean                  @default(false)
   metadata               Json?
@@ -170,9 +169,9 @@ model BusinessOperatingHours {
   id         Int      @id @default(autoincrement())
   businessId Int
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  day        String
-  open       String
-  close      String
+  day        String   @db.VarChar(10)
+  open       String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
+  close      String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now()) @updatedAt
 
@@ -183,9 +182,9 @@ model UserOperatingHours {
   id        Int      @id @default(autoincrement())
   userId    Int
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  day       String
-  open      String
-  close     String
+  day       String   @db.VarChar(10)
+  open      String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
+  close     String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
@@ -194,9 +193,10 @@ model UserOperatingHours {
 
 model Plan {
   id           Int            @id @default(autoincrement())
-  name         String
+  name         String         @db.VarChar(255)
+  description  String?
   price        Float
-  currency     String
+  currency     String         @db.VarChar(3)
   duration     Int
   type         PlanType
   isTrial      Boolean
@@ -210,31 +210,32 @@ model Plan {
 }
 
 model Subscription {
-  id        Int      @id @default(autoincrement())
+  id        Int                @id @default(autoincrement())
   userId    Int
-  user      User     @relation(fields: [userId], references: [id])
+  user      User               @relation(fields: [userId], references: [id])
   planId    Int
-  plan      Plan     @relation(fields: [planId], references: [id])
-  status    String
+  plan      Plan               @relation(fields: [planId], references: [id])
+  status    SubscriptionStatus @default(Inactive)
   startDate DateTime
   endDate   DateTime
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  createdAt DateTime           @default(now())
+  updatedAt DateTime           @default(now()) @updatedAt
 
   @@map("subscription")
 }
 
 model Transaction {
-  id               Int    @id @default(autoincrement())
+  id               Int           @id @default(autoincrement())
   userId           Int?
-  user             User?  @relation(fields: [userId], references: [id])
+  user             User?         @relation(fields: [userId], references: [id])
   amount           Float
-  status           String
-  externalTxId     String
-  paymentRequestId String
-  currency         String
-  invoiceId        String
-  invoiceUrl       String
+  status           PaymentStatus @default(Pending)
+  paymentMethod    PaymentMethod
+  externalTxId     String        @unique @db.VarChar(255)
+  paymentRequestId String       @db.VarChar(255)
+  currency         String        @db.VarChar(3)
+  invoiceId        String        @db.VarChar(255)
+  invoiceUrl       String       @db.VarChar(255)
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
@@ -250,29 +251,27 @@ model BoardItem {
   updatedAt DateTime @default(now()) @updatedAt
 }
 
-
-
 model Session {
-  id                   Int   @id @default(autoincrement())
+  id                   Int      @id @default(autoincrement())
   expiresAt            DateTime
   token                String
   createdAt            DateTime
   updatedAt            DateTime
-  ipAddress            String?
-  userAgent            String?
+  ipAddress            String? @db.VarChar(50)
+  userAgent            String? @db.VarChar(255)
   userId               Int
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  impersonatedBy       String?
-  activeOrganizationId String?
+  impersonatedBy       Int?
+  activeOrganizationId Int?
 
   @@unique([token])
   @@map("session")
 }
 
 model Account {
-  id                    Int    @id @default(autoincrement())
-  accountId             String
-  providerId            String
+  id                    Int       @id @default(autoincrement())
+  accountId             Int
+  providerId            Int
   userId                Int
   user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
   accessToken           String?
@@ -289,8 +288,8 @@ model Account {
 }
 
 model Verification {
-  id         String    @id
-  identifier String
+  id         Int    @id @default(autoincrement()) 
+  identifier String @db.VarChar(255)
   value      String
   expiresAt  DateTime
   createdAt  DateTime?
@@ -300,7 +299,7 @@ model Verification {
 }
 
 model Jwks {
-  id         Int   @id @default(autoincrement())
+  id         Int      @id @default(autoincrement())
   publicKey  String
   privateKey String
   createdAt  DateTime
@@ -309,11 +308,11 @@ model Jwks {
 }
 
 model Organization {
-  id          Int       @id @default(autoincrement())
-  name        String
-  slug        String?
-  logo        String?
-  createdAt   DateTime
+  id          Int          @id @default(autoincrement())
+  name        String      @db.VarChar(255)
+  slug        String?     @db.VarChar(100) // Added @db.VarChar(100) for consistency
+  logo        String?     @db.VarChar(255) // Added @db.VarChar(255) for consistency
+  createdAt   DateTime    @default(now())
   metadata    String?
   members     Member[]
   invitations Invitation[]
@@ -323,12 +322,12 @@ model Organization {
 }
 
 model Member {
-  id             Int         @id @default(autoincrement())
+  id             Int          @id @default(autoincrement())
   organizationId Int
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         Int
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role           String
+  role           String @db.VarChar(255)
   teamId         Int?
   createdAt      DateTime
 
@@ -336,7 +335,7 @@ model Member {
 }
 
 model Invitation {
-  id             Int         @id @default(autoincrement())
+  id             Int          @id @default(autoincrement())
   organizationId Int
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   email          String
@@ -351,7 +350,7 @@ model Invitation {
 }
 
 model TwoFactor {
-  id          Int @id @default(autoincrement())
+  id          Int    @id @default(autoincrement())
   secret      String
   backupCodes String
   userId      Int

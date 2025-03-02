@@ -4,6 +4,7 @@ import { prisma } from "@repo/db";
 
 import { emailHarmony } from 'better-auth-harmony';
 import { captcha, organization, twoFactor, multiSession, openAPI,admin,phoneNumber,emailOTP,jwt } from "better-auth/plugins";
+import { adminUser, supportUser, deliveryUser, guestDeliveryUser, deliveryBusinessUser, guestDeliveryBusinessUser, ac, businessUser, guestBusinessUser, guestNormalUser, normalUser } from "./permissions.js";
 export const auth = betterAuth({
     database: prismaAdapter(prisma, {
         provider: "postgresql", // or "mysql", "postgresql", ...etc
@@ -48,7 +49,21 @@ export const auth = betterAuth({
      // Implement the sendVerificationOTP method to send the OTP to the user's email address //
 				}, 
         }) ,
-        admin(),
+        admin({
+            ac: ac,
+            roles: {
+                admin: adminUser,
+                support: supportUser,
+                delivery: deliveryUser,
+                guestDelivery: guestDeliveryUser,
+                deliveryBusiness: deliveryBusinessUser,
+                guestDeliveryBusiness: guestDeliveryBusinessUser,
+                businessUser: businessUser,
+                guestBusinessUser: guestBusinessUser,
+                normalUser: normalUser,
+                guestNormalUser: guestNormalUser,
+            },
+        }),
         openAPI(), 
         captcha({
             provider: "cloudflare-turnstile", // or "google-recaptcha" //
