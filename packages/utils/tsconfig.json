@@ -12,9 +12,9 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "preserve",
-    "outDir": "${configDir}/dist",
     "strict": true,
-    "target": "ESNext"
+    "target": "ESNext",
+    "outDir": "${configDir}/dist",
   },
   "include": [
     "src"

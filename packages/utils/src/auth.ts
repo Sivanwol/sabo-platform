@@ -25,6 +25,7 @@ export const auth: any = betterAuth({
     }),
     advanced: {
         generateId: false,
+        cookiePrefix: "sabo-platform",
     },
     rateLimit: {
         window: 10, // time window in seconds
@@ -56,6 +57,7 @@ export const auth: any = betterAuth({
     },
     plugins: [
         nextCookies(),
+
         jwt(),
         // emailHarmony(),
         phoneNumber({

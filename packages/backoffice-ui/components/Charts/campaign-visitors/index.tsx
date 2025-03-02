@@ -1,6 +1,6 @@
 import { TrendingUpIcon } from "@/assets/icons";
 import { compactFormat } from "@/lib/format-number";
-import { cn } from "@/lib/utils";
+import { cn } from "@repo/utils";
 import { getCampaignVisitorsData } from "@/services/charts.services";
 import { CampaignVisitorsChart } from "./chart";
 

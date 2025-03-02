@@ -1,4 +1,4 @@
-import { cn } from "@/lib/utils";
+import { cn } from "@repo/utils";
 import { type HTMLInputTypeAttribute, useId } from "react";
 
 type InputGroupProps = {

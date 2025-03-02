@@ -6,7 +6,7 @@ import {
   DropdownContent,
   DropdownTrigger,
 } from "@/components/ui/dropdown";
-import { cn } from "@/lib/utils";
+import { cn } from "@repo/utils";
 import Image from "next/image";
 import Link from "next/link";
 import { useState } from "react";

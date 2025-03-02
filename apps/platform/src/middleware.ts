@@ -24,7 +24,7 @@ export async function middleware(request: NextRequest) {
         });
 
         if (!session) {
-            return NextResponse.redirect(new URL("/auth/sign-in", request.url));
+            return NextResponse.redirect(new URL("/auth/en/sign-in", request.url));
         }
     }
 
