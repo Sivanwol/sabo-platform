@@ -73,8 +73,8 @@
     "@repo/typescript-config": "*",
     "@turbo/gen": "^2.4.4",
     "@types/node": "^20.11.24",
-    "@types/react": "^19.0.0",
-    "@types/react-dom": "^19.0.0",
+    "@types/react": "^19.0.10",
+    "@types/react-dom": "^19.0.4",
     "eslint": "^9",
     "tailwindcss": "^3.4.16",
     "typescript": "5.5.4"
