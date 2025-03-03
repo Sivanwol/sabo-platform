@@ -3,14 +3,12 @@
   "version": "0.0.0",
   "private": true,
   "exports": {
-    "./button": "./src/button.tsx",
-    "./card": "./src/card.tsx",
-    "./code": "./src/code.tsx"
+    ".": "./dist/index.js"
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
-    "build": "tsc",
     "dev": "tsc -b --watch",
+    "build": "tsc",
     "clean": "rm -fr .next .turbo node_modules dist",
     "generate:component": "turbo gen react-component"
   },
@@ -61,6 +59,7 @@
     "react": "19.0.0",
     "react-day-picker": "^9.5.1",
     "react-dom": "19.0.0",
+    "react-hook-form": "^7.54.2",
     "react-resizable-panels": "^2.1.7",
     "react-select": "^5.10.0",
     "recharts": "^2.15.1",

@@ -2,6 +2,11 @@
   "extends": "@repo/typescript-config/internal-package.json",
   "compilerOptions": {
     "sourceMap": true,
+    "paths": {
+      "@/*": [
+        "./src/*"
+      ]
+    },
     "inlineSources": true,
 
     // Set `sourceRoot` to  "/" to strip the build path prefix

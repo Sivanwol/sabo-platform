@@ -11,6 +11,9 @@
     "generateSecret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
   },
   "dependencies": {
+    "@repo/db": "*",
+    "@repo/utils": "*",
+    "@repo/shared-ui": "*",
     "@better-auth/expo": "^1.1.16",
     "@clerk/nextjs": "^6.12.1",
     "@opentelemetry/api-logs": "^0.57.2",
@@ -47,7 +50,6 @@
     "@radix-ui/react-toggle": "^1.1.1",
     "@radix-ui/react-toggle-group": "^1.1.1",
     "@radix-ui/react-tooltip": "^1.1.6",
-    "@repo/backoffice-ui": "*",
     "@vercel/otel": "^1.10.1",
     "axios": "^1.7.6",
     "better-auth": "^1.2.0",
@@ -73,7 +75,6 @@
     "@jest/globals": "^29.7.0",
     "@next/eslint-plugin-next": "^14.1.1",
     "@playwright/test": "^1.44.0",
-    "@repo/api": "*",
     "@repo/eslint-config": "*",
     "@repo/jest-config": "*",
     "@repo/typescript-config": "*",

@@ -1,9 +1,11 @@
-import { PostHogProvider } from "./postHogProvider";
+import { PostHogProvider, ThemeProvider } from "@repo/shared-ui";
 
 export const Providers = ({ children }: { children: React.ReactNode }) => {
     return (
         <PostHogProvider>
-            {children}
+            <ThemeProvider>
+                {children}
+            </ThemeProvider>
         </PostHogProvider>
     )
 }

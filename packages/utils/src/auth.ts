@@ -16,8 +16,7 @@ import {
     guestNormalUser,
     normalUser
 } from "./permissions.js";
-import { prisma } from '@repo/db';
-import { emailHarmony } from "better-auth-harmony";
+import prisma from '@repo/db';
 
 export const auth: any = betterAuth({
     database: prismaAdapter(prisma, {

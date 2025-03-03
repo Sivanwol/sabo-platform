@@ -1,6 +1,6 @@
 import type { NextConfig } from "next";0
 import createNextIntlPlugin from 'next-intl/plugin';
-const withNextIntl = createNextIntlPlugin();
+const withNextIntl = createNextIntlPlugin('src/i18n');
 
 const nextConfig: NextConfig = {
   /* config options here */
@@ -14,7 +14,7 @@ const nextConfig: NextConfig = {
   async headers() {
     return [
       {
-        source: "*",
+        source: "/:path*",
         headers: [
           {
             key: "Access-Control-Allow-Origin",
