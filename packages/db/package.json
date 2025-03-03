@@ -9,6 +9,7 @@
   "scripts": {
     "lint": "eslint . --max-warnings 0",
     "clean": "rm -fr .next .turbo node_modules dist",
+    "dev": "tsc -b --watch",
     "build": "tsc",
     "db:generate": "prisma generate",
     "db:migrate": "prisma migrate dev",

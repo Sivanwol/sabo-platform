@@ -8,6 +8,7 @@
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
+    "dev": "tsc -b --watch",
     "clean": "rm -fr .next .turbo node_modules dist",
     "build": "tsc"
   },
