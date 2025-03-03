@@ -59,6 +59,18 @@ enum PaymentMethod {
   PayPal
 }
 
+enum VehicleType {
+  Scooter
+  Motorcycle
+  Mini
+  Family
+  Suv
+  VanShort
+  VanLong
+  Truck
+  SemiTruck
+}
+
 model User {
   id                  Int                  @id @default(autoincrement())
   name                String
@@ -90,8 +102,9 @@ model User {
   UserSettings        UserSettings[]
   Transaction         Transaction[]
   Subscription        Subscription[]
-  SentMessages            Messages[] @relation("SentMessages")
-  ReceivedMessages        Messages[] @relation("ReceivedMessages")
+  SentMessages        Messages[]           @relation("SentMessages")
+  ReceivedMessages    Messages[]           @relation("ReceivedMessages")
+  Vehicles            Vehicles[]
 
   @@unique([email])
   @@unique([normalizedEmail])
@@ -115,8 +128,6 @@ model UserProfile {
   addressNotes    String?      @default("") @db.VarChar(500)
   hasElevator     Boolean      @default(false)
   hasParking      Boolean      @default(false)
-  isDelivery      Boolean      @default(false)
-  isBusiness      Boolean      @default(false)
   licenseType     LicenseType?
   createdAt       DateTime     @default(now())
   updatedAt       DateTime     @default(now()) @updatedAt
@@ -129,6 +140,8 @@ model UserSettings {
   userId        Int      @unique
   user          User     @relation(fields: [userId], references: [id])
   isOnBoard     Boolean  @default(false)
+  isDelivery    Boolean  @default(false)
+  isBusiness    Boolean  @default(false)
   isWorkHoliday Boolean  @default(false)
   createdAt     DateTime @default(now())
   updatedAt     DateTime @default(now()) @updatedAt
@@ -171,7 +184,7 @@ model BusinessOperatingHours {
   id         Int      @id @default(autoincrement())
   businessId Int
   business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
-  day        String   @db.VarChar(10)
+  day        Day      @default(Sunday)
   open       String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
   close      String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
   createdAt  DateTime @default(now())
@@ -184,7 +197,7 @@ model UserOperatingHours {
   id        Int      @id @default(autoincrement())
   userId    Int
   user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
-  day       String   @db.VarChar(10)
+  day       Day      @default(Sunday)
   open      String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
   close     String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
   createdAt DateTime @default(now())
@@ -207,56 +220,70 @@ model Plan {
   updatedAt    DateTime       @default(now()) @updatedAt
   Subscription Subscription[]
   User         User[]
-  Extras PlanExtras[]
+  Extras       PlanExtras[]
 
   @@map("plan")
 }
-model PlanExtras {
 
-  id           Int            @id @default(autoincrement())
-  planId       Int
-  plan         Plan           @relation(fields: [planId], references: [id])
-  name         String         @db.VarChar(255)
-  description  String?
-  price        Float
-  currency     String         @db.VarChar(3)
-  quantity      Int
-  metadata     Json?
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @default(now()) @updatedAt
+model PlanExtras {
+  id                 Int                  @id @default(autoincrement())
+  planId             Int
+  plan               Plan                 @relation(fields: [planId], references: [id])
+  name               String               @db.VarChar(255)
+  description        String?
+  price              Float
+  currency           String               @db.VarChar(3)
+  quantity           Int
+  metadata           Json?
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @default(now()) @updatedAt
+  SubscriptionExtras SubscriptionExtras[]
 
   @@unique([planId, name])
   @@map("plan_extras")
-  SubscriptionExtras SubscriptionExtras[]
+}
+
+model Product {
+  id          Int      @id @default(autoincrement())
+  name        String   @db.VarChar(255) @unique
+  description String?
+  price       Float
+  currency    String   @db.VarChar(3)
+  metadata    Json?
+  createdAt   DateTime @default(now())
+  updatedAt   DateTime @default(now()) @updatedAt
+
+  @@map("product")
+  Transaction Transaction[]
 }
 
 model Subscription {
-  id        Int                @id @default(autoincrement())
-  userId    Int
-  user      User               @relation(fields: [userId], references: [id])
-  planId    Int
-  plan      Plan               @relation(fields: [planId], references: [id])
-  status    SubscriptionStatus @default(Inactive)
-  startDate DateTime
-  endDate   DateTime
-  createdAt DateTime           @default(now())
-  updatedAt DateTime           @default(now()) @updatedAt
+  id                 Int                  @id @default(autoincrement())
+  userId             Int
+  user               User                 @relation(fields: [userId], references: [id])
+  planId             Int
+  plan               Plan                 @relation(fields: [planId], references: [id])
+  status             SubscriptionStatus   @default(Inactive)
+  startDate          DateTime
+  endDate            DateTime
+  createdAt          DateTime             @default(now())
+  updatedAt          DateTime             @default(now()) @updatedAt
+  SubscriptionExtras SubscriptionExtras[]
+  Transaction        Transaction[]
 
   @@index([userId])
   @@index([planId])
   @@map("subscription")
-  SubscriptionExtras SubscriptionExtras[]
-  Transaction Transaction[]
 }
 
 model SubscriptionExtras {
   subscriptionId Int
-  subscription   Subscription  @relation(fields: [subscriptionId], references: [id])
-  planExtrasId Int
-  planExtras   PlanExtras     @relation(fields: [planExtrasId], references: [id])
-  quantity      Int
-  createdAt    DateTime       @default(now())
-  updatedAt    DateTime       @default(now()) @updatedAt
+  subscription   Subscription @relation(fields: [subscriptionId], references: [id])
+  planExtrasId   Int
+  planExtras     PlanExtras   @relation(fields: [planExtrasId], references: [id])
+  quantity       Int
+  createdAt      DateTime     @default(now())
+  updatedAt      DateTime     @default(now()) @updatedAt
 
   @@unique([subscriptionId, planExtrasId])
   @@map("subscription_extras")
@@ -268,23 +295,24 @@ model Transaction {
   user             User?         @relation(fields: [userId], references: [id])
   subscriptionId   Int?
   subscription     Subscription? @relation(fields: [subscriptionId], references: [id])
+  ProductId        Int?
+  product          Product?      @relation(fields: [ProductId], references: [id])
   externalTxId     String        @unique @db.VarChar(255)
-  paymentRequestId String       @db.VarChar(255)
+  paymentRequestId String        @db.VarChar(255)
   amount           Float
   status           PaymentStatus @default(Pending)
   paymentMethod    PaymentMethod
   currency         String        @db.VarChar(3)
   invoiceId        String        @db.VarChar(255)
-  invoiceUrl       String       @db.VarChar(255)
+  invoiceUrl       String        @db.VarChar(255)
   metadata         Json?
-
 
   createdAt DateTime @default(now())
   updatedAt DateTime @default(now()) @updatedAt
 
-  @@map("transaction")
   @@index([userId])
   @@index([externalTxId])
+  @@map("transaction")
 }
 
 model BoardItem {
@@ -301,8 +329,8 @@ model Session {
   token                String
   createdAt            DateTime
   updatedAt            DateTime
-  ipAddress            String? @db.VarChar(50)
-  userAgent            String? @db.VarChar(255)
+  ipAddress            String?  @db.VarChar(50)
+  userAgent            String?  @db.VarChar(255)
   userId               Int
   user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   impersonatedBy       Int?
@@ -332,8 +360,8 @@ model Account {
 }
 
 model Verification {
-  id         Int    @id @default(autoincrement()) 
-  identifier String @db.VarChar(255)
+  id         Int       @id @default(autoincrement())
+  identifier String    @db.VarChar(255)
   value      String
   expiresAt  DateTime
   createdAt  DateTime?
@@ -353,10 +381,10 @@ model Jwks {
 
 model Organization {
   id          Int          @id @default(autoincrement())
-  name        String      @db.VarChar(255)
-  slug        String?     @db.VarChar(100) // Added @db.VarChar(100) for consistency
-  logo        String?     @db.VarChar(255) // Added @db.VarChar(255) for consistency
-  createdAt   DateTime    @default(now())
+  name        String       @db.VarChar(255)
+  slug        String?      @db.VarChar(100) // Added @db.VarChar(100) for consistency
+  logo        String?      @db.VarChar(255) // Added @db.VarChar(255) for consistency
+  createdAt   DateTime     @default(now())
   metadata    String?
   members     Member[]
   invitations Invitation[]
@@ -371,7 +399,7 @@ model Member {
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
   userId         Int
   user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
-  role           String @db.VarChar(255)
+  role           String       @db.VarChar(255)
   teamId         Int?
   createdAt      DateTime
 
@@ -382,7 +410,7 @@ model Invitation {
   id             Int          @id @default(autoincrement())
   organizationId Int
   organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
-  email          String      @db.VarChar(255)
+  email          String       @db.VarChar(255)
   role           String?
   teamId         Int?
   status         String
@@ -403,17 +431,32 @@ model TwoFactor {
   @@map("twoFactor")
 }
 
+model Vehicles {
+  id         Int         @id @default(autoincrement())
+  userId     Int
+  user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+  type       VehicleType
+  hasCooler  Boolean     @default(false)
+  hasRack    Boolean     @default(false)
+  hasBox     Boolean     @default(false)
+  hasTrailer Boolean     @default(false)
+  createdAt  DateTime    @default(now())
+  updatedAt  DateTime    @default(now()) @updatedAt
+
+  @@map("vehicles")
+}
+
 model Messages {
-  id        Int      @id @default(autoincrement())
-  title     String   @db.VarChar(100)
-  content   String
-  isRead    Boolean  @default(false)
-  senderId  Int
-  sender    User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+  id         Int      @id @default(autoincrement())
+  title      String   @db.VarChar(100)
+  content    String
+  isRead     Boolean  @default(false)
+  senderId   Int
+  sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
   receiverId Int
-  receiver  User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
-  createdAt DateTime @default(now())
-  updatedAt DateTime @default(now()) @updatedAt
+  receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("messages")
 }
