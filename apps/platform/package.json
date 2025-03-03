@@ -7,6 +7,7 @@
     "build": "next build",
     "start": "next start",
     "clean": "rm -fr .next .turbo node_modules dist",
+    "db:generate": "prisma generate --schema=../../packages/db/prisma/schema.prisma",
     "generateSecret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\"",
     "lint": "eslint . --max-warnings 0",
     "test": "jest",

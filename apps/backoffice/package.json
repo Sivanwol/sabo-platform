@@ -6,6 +6,7 @@
     "dev": "next dev",
     "build": "next build",
     "start": "next start",
+    "db:generate": "prisma generate --schema=../../packages/db/prisma/schema.prisma",
     "lint": "next lint",
     "clean": "rm -fr .next .turbo node_modules dist",
     "generateSecret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
@@ -60,7 +61,6 @@
     "js-cookie": "^3.0.5",
     "next": "15.1.6",
     "next-intl": "^3.26.5",
-    "pg": "^8.13.1",
     "posthog-js": "^1.215.6",
     "posthog-node": "^4.8.1",
     "react": "^19.0.0",
@@ -81,7 +81,6 @@
     "@testing-library/jest-dom": "^6.4.5",
     "@testing-library/react": "^16.2.0",
     "@types/node": "^20",
-    "@types/pg": "^8.11.11",
     "@types/react": "^19",
     "@types/react-dom": "^19",
     "eslint": "^9",

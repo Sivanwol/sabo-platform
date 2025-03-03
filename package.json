@@ -13,6 +13,7 @@
     "test:e2e": " turbo run test:e2e",
     "lint": " turbo run lint",
     "clean": " turbo run clean && rm -fr .next .turbo node_modules dist",
+    "clean:dist": " turbo run clean:dist",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
     "db:migrate": " turbo -F @repo/db migrate",
     "db:push": " turbo -F @repo/db push",

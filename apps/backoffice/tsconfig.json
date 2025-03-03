@@ -14,7 +14,6 @@
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "preserve",
-    "outDir": "${configDir}/dist",
     "strict": true,
     "target": "ESNext"
   },
@@ -24,6 +23,6 @@
     "**/*.ts",
     "**/*.tsx",
     ".next/types/**/*.ts"
-, "../../packages/shared-ui/src/hooks/useForm.ts", "../../packages/shared-ui/src/hooks/useClickOutside.ts", "../../packages/shared-ui/src/hooks/use-mobile.tsx"  ],
+  ],
   "exclude": ["node_modules"]
 }

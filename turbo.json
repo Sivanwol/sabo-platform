@@ -10,6 +10,7 @@
     },
     "build": {
       "dependsOn": [
+        "db:generate",
         "^build"
       ],
       "outputs": [
@@ -20,7 +21,9 @@
       ]
     },
     "clean": {"cache": false},
-    "lint": {},
+    "clean:dist": {"cache": false},
+    "format":  {"cache": false},
+    "lint":  {"cache": false},
     "test": {},
     "test:e2e": {},
     "db:generate": {
