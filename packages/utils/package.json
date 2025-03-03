@@ -8,8 +8,8 @@
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
-    "dev": "npm run clear:dist && tsc -b --watch",
-    "build": "npm run clear:dist && tsc",
+    "dev": "tsc -b --watch",
+    "build": "tsc",
     "clear:dist": "rm -fr dist",
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "clean": "rm -fr .next .turbo node_modules dist"
