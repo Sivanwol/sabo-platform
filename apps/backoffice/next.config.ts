@@ -1,16 +1,16 @@
-import type { NextConfig } from "next";
-import { fileURLToPath } from "node:url";
+import type { NextConfig } from "next";0
 import createNextIntlPlugin from 'next-intl/plugin';
 const withNextIntl = createNextIntlPlugin();
-import createJiti from "jiti";
-const jiti = createJiti(fileURLToPath(import.meta.url));
-jiti("./src/core/env");
 
 const nextConfig: NextConfig = {
   /* config options here */
   reactStrictMode: true,
   output: "standalone",
-  transpilePackages: ["@t3-oss/env-nextjs", "@t3-oss/env-core"],
+  transpilePackages: [
+    "@repo/db",
+    "@repo/utils",
+    "@repo/shared-ui",
+  ],
   async headers() {
     return [
       {

@@ -7,13 +7,21 @@
     "tooling/*"
   ],
   "scripts": {
-    "dev": " turbo run dev",
+    "dev": " turbo watch dev --concurrency=20",
     "build": " turbo run build",
     "test": " turbo run test",
     "test:e2e": " turbo run test:e2e",
     "lint": " turbo run lint",
     "clean": " turbo run clean && rm -fr .next .turbo node_modules dist",
     "format": "prettier --write \"**/*.{ts,tsx,md}\"",
+    "db:migrate": " turbo -F @repo/db migrate",
+    "db:push": " turbo -F @repo/db push",
+    "db:studio": " turbo -F @repo/db studio",
+    "db:generate": " turbo -F @repo/db generate",
+    "db:seed": " turbo -F @repo/db seed",
+    "db:deploy": " turbo -F @repo/db deploy",
+    "db:tunnel": " turbo -F @repo/db tunnel",
+    "uuid": "openssl rand -base64 32",
     "generateSecret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
   },
   "lint-staged": {
@@ -31,6 +39,7 @@
     "@repo/typescript-config": "*",
     "prettier": "^3.2.5",
     "prisma": "^6.3.1",
+    "commitizen": "^4.3.0",
     "cz-conventional-changelog": "^3.3.0",
     "husky": "^9.0.11",
     "turbo": "^2.4.4"
