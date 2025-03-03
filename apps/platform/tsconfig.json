@@ -11,6 +11,7 @@
         "name": "next"
       }
     ],
+    "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo.json",
     "module": "ESNext",
     "moduleResolution": "Bundler",
     "jsx": "preserve",

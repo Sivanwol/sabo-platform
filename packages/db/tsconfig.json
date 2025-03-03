@@ -13,6 +13,7 @@
     // from generated source code references.
     // This improves issue grouping in Sentry.
     "sourceRoot": "/",
+    "tsBuildInfoFile": "node_modules/.cache/tsbuildinfo.json",
     "plugins": [{ "name": "next" }],
     "module": "ESNext",
     "moduleResolution": "Bundler",
