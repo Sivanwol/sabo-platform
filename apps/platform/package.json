@@ -14,7 +14,6 @@
     "test:e2e": "playwright test"
   },
   "dependencies": {
-    "@clerk/nextjs": "^6.12.1",
     "@opentelemetry/api-logs": "^0.57.2",
     "@opentelemetry/instrumentation": "^0.57.2",
     "@opentelemetry/sdk-logs": "^0.57.2",
@@ -22,7 +21,8 @@
     "@prisma/extension-accelerate": "^1.2.1",
     "@prisma/extension-optimize": "^1.1.4",
     "@prisma/extension-pulse": "^1.2.0",
-    "@repo/platform-ui": "*",
+    "@repo/shared-ui": "*",
+    "@repo/utils": "*",
     "@vercel/otel": "^1.10.1",
     "axios": "^1.7.6",
     "better-auth": "^1.2.1",
