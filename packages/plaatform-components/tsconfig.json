@@ -1,12 +1,23 @@
 {
   "extends": "@repo/typescript-config/react-library.json",
   "compilerOptions": {
-    "outDir": "${configDir}/dist",
     "paths": {
       "@/*": [
         "./src/*"
       ]
-    }
+    },
+    "inlineSources": true,
+    "sourceMap": true,
+    // Set `sourceRoot` to  "/" to strip the build path prefix
+    // from generated source code references.
+    // This improves issue grouping in Sentry.
+    "sourceRoot": "/",
+    "module": "ESNext",
+    "moduleResolution": "Bundler",
+    "jsx": "preserve",
+    "strict": true,
+    "target": "ESNext",
+    "outDir": "${configDir}/dist",
   },
   "include": ["src"],
   "exclude": ["node_modules", "dist"]

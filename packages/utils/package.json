@@ -8,9 +8,11 @@
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
-    "dev": "tsc -b --watch",
-    "clean": "rm -fr .next .turbo node_modules dist",
-    "build": "tsc"
+    "dev": "npm run clear:dist && tsc -b --watch",
+    "build": "npm run clear:dist && tsc",
+    "clear:dist": "rm -fr dist",
+    "format": "prettier --check . --ignore-path ../../.gitignore",
+    "clean": "rm -fr .next .turbo node_modules dist"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",

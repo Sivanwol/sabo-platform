@@ -9,8 +9,10 @@
   },
   "scripts": {
     "lint": "eslint . --max-warnings 0",
-    "build": "tsc",
-    "dev": "tsc -b --watch",
+    "dev": "npm run clear:dist && tsc -b --watch",
+    "build": "npm run clear:dist && tsc",
+    "clear:dist": "rm -fr dist",
+    "format": "prettier --check . --ignore-path ../../.gitignore",
     "clean": "rm -fr .next .turbo node_modules dist",
     "generate:component": "turbo gen react-component"
   },

@@ -6,7 +6,7 @@ export function useClickOutside<T extends HTMLElement = HTMLElement>(
   handler: Handler,
   exceptionRef?: React.RefObject<HTMLElement>,
 ): React.RefObject<T> {
-  const ref = useRef<T>(null)
+  const ref = useRef<T>(null) as React.RefObject<T>
 
   useEffect(() => {
     const listener = (event: MouseEvent) => {
