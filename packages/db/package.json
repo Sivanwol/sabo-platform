@@ -15,7 +15,7 @@
     "build": "tsc",
     "format": "prettier --check . --ignore-path ../../.gitignore",
     "db:generate": "prisma generate",
-    "db:migrate": "prisma migrate dev --skip-generate",
+    "db:migrate": "prisma migrate dev --skip-generate --create-only",
     "db:seed": "prisma db seed --preview-feature",
     "db:push": "prisma db push",
     "db:pull": "prisma db pull",

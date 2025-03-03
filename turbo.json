@@ -3,6 +3,7 @@
   "globalDependencies": [
     "**/.env.*local"
   ],
+  "ui": "tui",
   "tasks": {
     "dev": {
       "cache": false,
@@ -31,7 +32,8 @@
     },
     "db:migrate": {
       "cache": false,
-      "persistent": true
+      "persistent": true,
+      "interactive": true
     },
     "db:push": {
       "cache": false,
