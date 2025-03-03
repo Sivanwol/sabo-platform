@@ -1,37 +1,36 @@
-'use client'
-import { useEffect, useRef } from "react"
+'use client';
+import { useEffect, useRef } from 'react';
 
-type Handler = (event: MouseEvent) => void
+type Handler = (event: MouseEvent) => void;
 
 export function useClickOutside<T extends HTMLElement = HTMLElement>(
   handler: Handler,
   exceptionRef?: React.RefObject<HTMLElement>,
 ): React.RefObject<T> {
-  const ref = useRef<T>(null) as React.RefObject<T>
+  const ref = useRef<T>(null) as React.RefObject<T>;
 
   useEffect(() => {
     const listener = (event: MouseEvent) => {
-      const el = ref?.current
-      const exceptionEl = exceptionRef?.current
+      const el = ref?.current;
+      const exceptionEl = exceptionRef?.current;
 
       if (!el || el.contains(event.target as Node)) {
-        return
+        return;
       }
 
       if (exceptionEl && exceptionEl.contains(event.target as Node)) {
-        return
+        return;
       }
 
-      handler(event)
-    }
+      handler(event);
+    };
 
-    document.addEventListener("mousedown", listener)
+    document.addEventListener('mousedown', listener);
 
     return () => {
-      document.removeEventListener("mousedown", listener)
-    }
-  }, [handler, exceptionRef])
+      document.removeEventListener('mousedown', listener);
+    };
+  }, [handler, exceptionRef]);
 
-  return ref
+  return ref;
 }
-

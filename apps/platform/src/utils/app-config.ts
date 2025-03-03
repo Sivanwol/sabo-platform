@@ -1,4 +1,4 @@
 export const AppConfig = {
-    locales: ['en', 'he'],
-    defaultLocale: 'en',
-}
+  locales: ['en', 'he'],
+  defaultLocale: 'en',
+};

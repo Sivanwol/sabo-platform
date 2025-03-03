@@ -1,6 +1,5 @@
 // FIXME: This kinda stinks...
-/// <reference types="../../tooling/eslint/types.d.ts" />
 
-import baseConfig from "@app/eslint-config/base";
+import baseConfig from "./base";
 
 export default [...baseConfig];
