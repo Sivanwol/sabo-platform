@@ -1,0 +1,36 @@
+{
+  "name": "@repo/ws",
+  "version": "1.0.0",
+  "private": true,
+  "type": "module",
+  "exports": {
+    ".": "./dist/index.js"
+  },
+  "scripts": {
+    "lint": "eslint . --max-warnings 0",
+    "dev": "tsc -b --watch",
+    "build": "tsc",
+    "clean:dist": "rm -fr dist",
+    "format": "prettier --check . --ignore-path ../../.gitignore",
+    "clean": "rm -fr .next .turbo node_modules dist"
+  },
+  "devDependencies": {
+    "@repo/eslint-config": "*",
+    "@repo/typescript-config": "*",
+    "@types/socket.io": "^3.0.1",
+    "@types/socket.io-client": "^1.4.36",
+    "@types/node": "^22.13.8",
+    "eslint": "^9",
+    "typescript": "^5.5.3"
+  },
+  "dependencies": {
+    "@repo/db": "*",
+    "@repo/utils": "*",
+    "socket.io": "^4.8.1",
+    "socket.io-client": "^4.8.1"
+
+  },
+  "peerDependencies": {
+    "prisma": "^6.4.1"
+  }
+}
