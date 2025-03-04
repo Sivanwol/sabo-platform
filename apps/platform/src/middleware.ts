@@ -1,9 +1,10 @@
-// import { clerkMiddleware, createRouteMatcher } from '@clerk/nextjs/server'
+import '@/utils/logger';
 import createMiddleware from 'next-intl/middleware';
 import { betterFetch } from '@better-fetch/fetch';
 import { NextRequest, NextResponse } from 'next/server';
 import { auth } from '@repo/utils';
-import { AppConfig } from './utils/app-config';
+
+import { AppConfig } from '@/utils/app-config';
 
 const publicPages = ['/', '/auth', '/blog'];
 
