@@ -24,6 +24,7 @@
     "typescript": "^5.5.3"
   },
   "dependencies": {
+    "@repo/logger": "*",
     "@repo/db": "*",
     "@repo/utils": "*",
     "socket.io": "^4.8.1",

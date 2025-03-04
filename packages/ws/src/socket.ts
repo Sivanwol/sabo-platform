@@ -2,10 +2,11 @@ import { Server, Socket as IOSocket } from 'socket.io';
 import { NextApiResponse } from 'next';
 import { auth } from '@repo/utils';
 import { Server as HTTPServer } from 'http';
+import { logger } from '@repo/logger';
 
 // Define the message interface
 export interface Message {
-    text: string;
+    data: any;
     type: 'public' | 'secure';
     userId?: string;
     username?: string;
@@ -42,6 +43,7 @@ export const initializeSocket = async (res: SocketApiResponse) => {
 
             io.on('connection', async (socket: IOSocket) => {
                 const sessionToken = socket.handshake.auth.token;
+                logger.info('Client connected:', { sid: socket.id, auth: !!sessionToken });
                 if (sessionToken) {
                     try {
                         const session = await auth.api.getSession({ sessionToken });
@@ -56,13 +58,12 @@ export const initializeSocket = async (res: SocketApiResponse) => {
                     console.log('Unauthenticated client connected:', socket.id);
                 }
 
-                socket.on('preauth', (data: { text: string;, source: string, destination: string, type: 'public' | 'secure' }) => {
+                socket.on('preauth', (data: { data: any, source: string, destination: string, type: 'public' | 'secure' }) => {
                     const message: Message = {
-                        text: data.text,
+                        data: data.data,
                         type: data.type,
                         timestamp: new Date().toISOString(),
                     };
-
                     if (data.type === 'secure') {
                         if (!socket.data.user) {
                             socket.emit('error', { message: 'Authentication required for private messages' });
@@ -71,7 +72,7 @@ export const initializeSocket = async (res: SocketApiResponse) => {
                         message.userId = socket.data.user.id;
                         message.username = socket.data.user.name;
                     }
-                    
+                    logger.info(`perauth message,  type: ${data.type}, source: ${data.source}, destination: ${data.destination}`);
                     io?.emit('message', message);
                 });
 
