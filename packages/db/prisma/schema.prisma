@@ -485,6 +485,7 @@ model Deliveries {
   numberOfPallets Int
   title      String   @db.VarChar(100)
   content    String
+  initialPrice Float
   publishAt DateTime
   
   createdAt  DateTime @default(now())
@@ -539,8 +540,24 @@ model UserDeliveries {
   user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
   deliveryId Int
   delivery   Deliveries @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  offerPrice Float
+  status     UserDeliveriesStatus @default(Offer)
+  rate       Int? @db.SmallInt(1) @default(3) // 1-5
+  feedback   String? @db.VarChar(500)
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("user_deliveries")
+}
+enum UserDeliveriesStatus {
+  Offer
+  Accepted
+  Rejected
+  Completed
+  Cancelled
+  OnPickupLocation
+  StartDelivery
+  OnDeliveryRoute
+  UnableToDeliver
+  CompletedWithIssues
 }
