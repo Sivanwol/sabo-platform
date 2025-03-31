@@ -10,9 +10,9 @@ model Plan {
     metadata     Json?
     createdAt    DateTime       @default(now())
     updatedAt    DateTime       @default(now()) @updatedAt
+    Extras       PlanExtras[]
     Subscription Subscription[]
     User         User[]
-    Extras       PlanExtras[]
 
     @@map("plan")
 }
@@ -20,7 +20,6 @@ model Plan {
 model PlanExtras {
     id                 Int                  @id @default(autoincrement())
     planId             Int
-    plan               Plan                 @relation(fields: [planId], references: [id])
     name               String               @db.VarChar(255)
     description        String?
     price              Float
@@ -29,6 +28,7 @@ model PlanExtras {
     metadata           Json?
     createdAt          DateTime             @default(now())
     updatedAt          DateTime             @default(now()) @updatedAt
+    plan               Plan                 @relation(fields: [planId], references: [id])
     SubscriptionExtras SubscriptionExtras[]
 
     @@unique([planId, name])
@@ -52,14 +52,14 @@ model Product {
 model Subscription {
     id                 Int                  @id @default(autoincrement())
     userId             Int
-    user               User                 @relation(fields: [userId], references: [id])
     planId             Int
-    plan               Plan                 @relation(fields: [planId], references: [id])
     status             SubscriptionStatus   @default(Inactive)
     startDate          DateTime
     endDate            DateTime
     createdAt          DateTime             @default(now())
     updatedAt          DateTime             @default(now()) @updatedAt
+    plan               Plan                 @relation(fields: [planId], references: [id])
+    user               User                 @relation(fields: [userId], references: [id])
     SubscriptionExtras SubscriptionExtras[]
     Transaction        Transaction[]
 
@@ -70,12 +70,12 @@ model Subscription {
 
 model SubscriptionExtras {
     subscriptionId Int
-    subscription   Subscription @relation(fields: [subscriptionId], references: [id])
     planExtrasId   Int
-    planExtras     PlanExtras   @relation(fields: [planExtrasId], references: [id])
     quantity       Int
     createdAt      DateTime     @default(now())
     updatedAt      DateTime     @default(now()) @updatedAt
+    planExtras     PlanExtras   @relation(fields: [planExtrasId], references: [id])
+    subscription   Subscription @relation(fields: [subscriptionId], references: [id])
 
     @@unique([subscriptionId, planExtrasId])
     @@map("subscription_extras")
@@ -84,11 +84,8 @@ model SubscriptionExtras {
 model Transaction {
     id               Int           @id @default(autoincrement())
     userId           Int?
-    user             User?         @relation(fields: [userId], references: [id])
     subscriptionId   Int?
-    subscription     Subscription? @relation(fields: [subscriptionId], references: [id])
     ProductId        Int?
-    product          Product?      @relation(fields: [ProductId], references: [id])
     externalTxId     String        @unique @db.VarChar(255)
     paymentRequestId String        @db.VarChar(255)
     amount           Float
@@ -98,9 +95,11 @@ model Transaction {
     invoiceId        String        @db.VarChar(255)
     invoiceUrl       String        @db.VarChar(255)
     metadata         Json?
-
-    createdAt DateTime @default(now())
-    updatedAt DateTime @default(now()) @updatedAt
+    createdAt        DateTime      @default(now())
+    updatedAt        DateTime      @default(now()) @updatedAt
+    product          Product?      @relation(fields: [ProductId], references: [id])
+    subscription     Subscription? @relation(fields: [subscriptionId], references: [id])
+    user             User?         @relation(fields: [userId], references: [id])
 
     @@index([userId])
     @@index([externalTxId])

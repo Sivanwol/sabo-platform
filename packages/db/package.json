@@ -20,18 +20,14 @@
     "db:push": "prisma db push",
     "db:pull": "prisma db pull",
     "db:deploy": "prisma migrate deploy",
-    "db:studio": "prisma studio",
-    "db:tunnel": "npx @prisma/ppg-tunnel --host 127.0.0.1 --port 52604"
+    "db:studio": "prisma studio"
   },
   "devDependencies": {
     "@repo/eslint-config": "*",
     "@repo/typescript-config": "*",
     "@types/node": "^22.13.8",
     "eslint": "^9",
-    "prisma": "^6.4.1",
-    "@prisma/extension-accelerate": "^1.2.1",
-    "@prisma/extension-optimize": "^1.1.4",
-    "@prisma/extension-pulse": "^1.2.0",
+    "prisma": "^6.5.0",
     "typescript": "^5.5.3"
   }
 }

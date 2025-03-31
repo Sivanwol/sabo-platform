@@ -30,8 +30,5 @@
     "socket.io": "^4.8.1",
     "socket.io-client": "^4.8.1"
 
-  },
-  "peerDependencies": {
-    "prisma": "^6.4.1"
   }
 }

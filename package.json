@@ -21,7 +21,6 @@
     "db:generate": " turbo -F @repo/db db:generate",
     "db:seed": " turbo -F @repo/db db:seed",
     "db:deploy": " turbo -F @repo/db db:deploy",
-    "db:tunnel": " turbo -F @repo/db db:tunnel",
     "uuid": "openssl rand -base64 32",
     "generateSecret": "node -e \"console.log(require('crypto').randomBytes(32).toString('hex'))\""
   },
