@@ -1,0 +1,70 @@
+enum LicenseType {
+    EBike
+    A
+    B
+    C1
+    C
+    D
+}
+
+enum Gender {
+    Male
+    Female
+}
+
+enum Day {
+    Sunday
+    Monday
+    Tuesday
+    Wednesday
+    Thursday
+    Friday
+    Saturday
+}
+
+enum PaymentStatus {
+    Pending
+    Paid
+    Failed
+}
+
+enum SubscriptionStatus {
+    Active
+    Inactive
+}
+
+enum PlanType {
+    Monthly
+    Yearly
+}
+
+enum PaymentMethod {
+    PayPlus
+    Paddle
+    PayPal
+}
+
+enum VehicleType {
+    Scooter
+    Motorcycle
+    Mini
+    Family
+    Suv
+    VanShort
+    VanLong
+    Truck
+    SemiTruck
+}
+
+enum UserDeliveriesStatus {
+    Offer
+    Accepted
+    Rejected
+    Completed
+    Cancelled
+    OnPickupLocation
+    StartDelivery
+    OnDeliveryRoute
+    UnableToDeliver
+    CompletedWithIssues
+}

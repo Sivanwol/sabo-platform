@@ -1,0 +1,276 @@
+
+model User {
+    id                  Int                  @id @default(autoincrement())
+    name                String
+    email               String               @db.VarChar(255)
+    emailVerified       Boolean
+    image               String?              @db.VarChar(255)
+    normalizedEmail     String?              @db.VarChar(255)
+    phoneNumber         String?              @db.VarChar(15)
+    phoneNumberVerified Boolean?
+    role                String?
+    banned              Boolean?
+    banReason           String?
+    banExpires          DateTime?
+    twoFactorEnabled    Boolean?
+    subscriptionStatus  SubscriptionStatus   @default(Inactive)
+    subscriptionEndDate DateTime?
+    subscriptionPlanId  Int?
+    subscriptionPlan    Plan?                @relation(fields: [subscriptionPlanId], references: [id])
+    subscriptionRenew   Boolean              @default(false)
+    createdAt           DateTime             @default(now())
+    updatedAt           DateTime             @default(now()) @updatedAt
+    sessions            Session[]
+    accounts            Account[]
+    members             Member[]
+    invitations         Invitation[]
+    twofactors          TwoFactor[]
+    UserOperatingHours  UserOperatingHours[]
+    Business            Business[]
+    UserSettings        UserSettings[]
+    Transaction         Transaction[]
+    Subscription        Subscription[]
+    SentMessages        Messages[]           @relation("SentMessages")
+    ReceivedMessages    Messages[]           @relation("ReceivedMessages")
+    Vehicles            Vehicles[]
+    Deliveries          Deliveries[]
+    UserDeliveries      UserDeliveries[]
+
+    @@unique([email])
+    @@unique([normalizedEmail])
+    @@unique([phoneNumber])
+    @@map("user")
+}
+
+model UserProfile {
+    id              Int          @id @default(autoincrement())
+    gender          Gender?
+    bio             String       @default("")
+    birthDate       DateTime?
+    address         String?      @default("") @db.VarChar(50)
+    city            String?      @default("") @db.VarChar(50)
+    state           String?      @default("") @db.VarChar(50)
+    country         String?      @default("IL") @db.VarChar(50)
+    zip             String?      @default("") @db.VarChar(10)
+    houseNumber     String?      @default("") @db.VarChar(10)
+    houseFloor      String?      @default("") @db.VarChar(10)
+    apartmentNumber String?      @default("") @db.VarChar(10)
+    addressNotes    String?      @default("") @db.VarChar(500)
+    hasElevator     Boolean      @default(false)
+    hasParking      Boolean      @default(false)
+    licenseType     LicenseType?
+    createdAt       DateTime     @default(now())
+    updatedAt       DateTime     @default(now()) @updatedAt
+
+    @@map("user_profile")
+}
+
+model UserSettings {
+    id            Int      @id @default(autoincrement())
+    userId        Int      @unique
+    user          User     @relation(fields: [userId], references: [id])
+    isOnBoard     Boolean  @default(false)
+    isDelivery    Boolean  @default(false)
+    isBusiness    Boolean  @default(false)
+    isWorkHoliday Boolean  @default(false)
+    createdAt     DateTime @default(now())
+    updatedAt     DateTime @default(now()) @updatedAt
+
+    @@map("user_settings")
+}
+
+model Business {
+    id                     Int                      @id @default(autoincrement())
+    ownerId                Int
+    owner                  User                     @relation(fields: [ownerId], references: [id], onDelete: Cascade)
+    logo                   String?                  @db.VarChar(255)
+    isDelivery             Boolean                  @default(false)
+    name                   String
+    phone                  String
+    contactName            String
+    contactPhone           String
+    slug                   String?                  @db.VarChar(255)
+    address                String?                  @default("") @db.VarChar(50)
+    city                   String?                  @default("") @db.VarChar(50)
+    state                  String?                  @default("") @db.VarChar(50)
+    country                String?                  @default("IL") @db.VarChar(50)
+    zip                    String?                  @default("") @db.VarChar(10)
+    houseNumber            String?                  @default("") @db.VarChar(10)
+    houseFloor             String?                  @default("") @db.VarChar(10)
+    apartmentNumber        String?                  @default("") @db.VarChar(10)
+    addressNotes           String?                  @default("") @db.VarChar(500)
+    hasElevator            Boolean                  @default(false)
+    hasParking             Boolean                  @default(false)
+    metadata               Json?
+    createdAt              DateTime                 @default(now())
+    updatedAt              DateTime                 @default(now()) @updatedAt
+    BusinessOperatingHours BusinessOperatingHours[]
+    Deliveries             Deliveries[]
+
+    @@unique([name, slug])
+    @@map("business")
+}
+
+model BusinessOperatingHours {
+    id         Int      @id @default(autoincrement())
+    businessId Int
+    business   Business @relation(fields: [businessId], references: [id], onDelete: Cascade)
+    day        Day      @default(Sunday)
+    open       String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
+    close      String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
+    createdAt  DateTime @default(now())
+    updatedAt  DateTime @default(now()) @updatedAt
+
+    @@map("business_operating_hours")
+}
+
+model UserOperatingHours {
+    id        Int      @id @default(autoincrement())
+    userId    Int
+    user      User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    day       Day      @default(Sunday)
+    open      String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
+    close     String   @db.VarChar(10) // Added @db.VarChar(10) for consistency
+    createdAt DateTime @default(now())
+    updatedAt DateTime @default(now()) @updatedAt
+
+    @@map("user_operating_hours")
+}
+
+model Session {
+    id                   Int      @id @default(autoincrement())
+    expiresAt            DateTime
+    token                String
+    createdAt            DateTime
+    updatedAt            DateTime
+    ipAddress            String?  @db.VarChar(50)
+    userAgent            String?  @db.VarChar(255)
+    userId               Int
+    user                 User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+    impersonatedBy       Int?
+    activeOrganizationId Int?
+
+    @@unique([token])
+    @@map("session")
+}
+
+model Account {
+    id                    Int       @id @default(autoincrement())
+    accountId             Int
+    providerId            Int
+    userId                Int
+    user                  User      @relation(fields: [userId], references: [id], onDelete: Cascade)
+    accessToken           String?
+    refreshToken          String?
+    idToken               String?
+    accessTokenExpiresAt  DateTime?
+    refreshTokenExpiresAt DateTime?
+    scope                 String?
+    password              String?
+    createdAt             DateTime
+    updatedAt             DateTime
+
+    @@map("account")
+}
+
+model Verification {
+    id         Int       @id @default(autoincrement())
+    identifier String    @db.VarChar(255)
+    value      String
+    expiresAt  DateTime
+    createdAt  DateTime?
+    updatedAt  DateTime?
+
+    @@map("verification")
+}
+
+model Jwks {
+    id         Int      @id @default(autoincrement())
+    publicKey  String
+    privateKey String
+    createdAt  DateTime
+
+    @@map("jwks")
+}
+
+model Organization {
+    id          Int          @id @default(autoincrement())
+    name        String       @db.VarChar(255)
+    slug        String?      @db.VarChar(100) // Added @db.VarChar(100) for consistency
+    logo        String?      @db.VarChar(255) // Added @db.VarChar(255) for consistency
+    createdAt   DateTime     @default(now())
+    metadata    String?
+    members     Member[]
+    invitations Invitation[]
+
+    @@unique([slug])
+    @@map("organization")
+}
+
+model Member {
+    id             Int          @id @default(autoincrement())
+    organizationId Int
+    organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+    userId         Int
+    user           User         @relation(fields: [userId], references: [id], onDelete: Cascade)
+    role           String       @db.VarChar(255)
+    teamId         Int?
+    createdAt      DateTime
+
+    @@map("member")
+}
+
+model Invitation {
+    id             Int          @id @default(autoincrement())
+    organizationId Int
+    organization   Organization @relation(fields: [organizationId], references: [id], onDelete: Cascade)
+    email          String       @db.VarChar(255)
+    role           String?
+    teamId         Int?
+    status         String
+    expiresAt      DateTime
+    inviterId      Int
+    user           User         @relation(fields: [inviterId], references: [id], onDelete: Cascade)
+
+    @@map("invitation")
+}
+
+model TwoFactor {
+    id          Int    @id @default(autoincrement())
+    secret      String
+    backupCodes String
+    userId      Int
+    user        User   @relation(fields: [userId], references: [id], onDelete: Cascade)
+
+    @@map("twoFactor")
+}
+
+model Vehicles {
+    id         Int         @id @default(autoincrement())
+    userId     Int
+    user       User        @relation(fields: [userId], references: [id], onDelete: Cascade)
+    type       VehicleType
+    hasCooler  Boolean     @default(false)
+    hasRack    Boolean     @default(false)
+    hasBox     Boolean     @default(false)
+    hasTrailer Boolean     @default(false)
+    createdAt  DateTime    @default(now())
+    updatedAt  DateTime    @default(now()) @updatedAt
+
+    @@map("vehicles")
+}
+
+model Messages {
+    id         Int      @id @default(autoincrement())
+    title      String   @db.VarChar(100)
+    content    String
+    isRead     Boolean  @default(false)
+    senderId   Int
+    sender     User     @relation("SentMessages", fields: [senderId], references: [id], onDelete: Cascade)
+    receiverId Int
+    receiver   User     @relation("ReceivedMessages", fields: [receiverId], references: [id], onDelete: Cascade)
+    createdAt  DateTime @default(now())
+    updatedAt  DateTime @default(now()) @updatedAt
+
+    @@map("messages")
+}

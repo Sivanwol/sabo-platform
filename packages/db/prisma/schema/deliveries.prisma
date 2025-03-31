@@ -1,0 +1,92 @@
+
+
+model Deliveries {
+  id         Int      @id @default(autoincrement())
+  byUserId   Int
+  byUser     User     @relation(fields: [byUserId], references: [id], onDelete: Cascade)
+  byBusinessId Int?
+  byBusiness Business? @relation(fields: [byBusinessId], references: [id], onDelete: Cascade)
+  IsPickupOnBussiness Boolean  @default(false)
+  pickupAddress String? @db.VarChar(50)
+  pickupCity    String? @db.VarChar(50)
+  pickupState   String? @db.VarChar(50)
+  pickupCountry String? @db.VarChar(50)
+  pickupZip     String? @db.VarChar(10)
+  pickupHouseNumber String? @db.VarChar(10)
+  pickupHouseFloor  String? @db.VarChar(10)
+  pickupApartmentNumber String? @db.VarChar(10)
+  pickupAddressNotes String? @db.VarChar(500)
+  pickupHasElevator Boolean @default(false)
+  pickupHasParking  Boolean @default(false)
+  numberOfPackages Int
+  numberOfPallets Int
+  content    String
+  initialPrice Float
+  allowCounterOffer Boolean @default(true)
+  publishAt DateTime
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("deliveries")
+  PublishItemImages DeliveriesImages[]
+  deliveryStatus UserDeliveriesStatus @default(Offer)
+  UserDeliveries UserDeliveries[]
+  DeliveriesDropOff DeliveriesDropOff[]
+}
+
+model DeliveriesImages {
+  id         Int      @id @default(autoincrement())
+  publishItemId Int
+  publishItem Deliveries @relation(fields: [publishItemId], references: [id], onDelete: Cascade)
+  imageUrl   String   @db.VarChar(255)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("deliveries_images")
+}
+
+model DeliveriesDropOff {
+  id         Int      @id @default(autoincrement())
+  deliveryId Int
+  delivery   Deliveries @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  address String? @db.VarChar(50)
+  city    String? @db.VarChar(50)
+  state   String? @db.VarChar(50)
+  country String? @db.VarChar(50)
+  zip     String? @db.VarChar(10)
+  houseNumber String? @db.VarChar(10)
+  houseFloor  String? @db.VarChar(10)
+  apartmentNumber String? @db.VarChar(10)
+  addressNotes String? @db.VarChar(500)
+  hasElevator Boolean @default(false)
+  hasParking  Boolean @default(false)
+  contactName String? @db.VarChar(50)
+  contactPhone String? @db.VarChar(50)
+  contactEmail String? @db.VarChar(50)
+  contactNotes String? @db.VarChar(500)
+  position Int @default(0) @db.SmallInt
+
+  createdAt DateTime @default(now())
+  updatedAt DateTime @default(now()) @updatedAt
+
+  @@map("deliveries_drop_off")
+
+}
+
+model UserDeliveries {
+  id         Int      @id @default(autoincrement())
+  userId     Int
+  user       User     @relation(fields: [userId], references: [id], onDelete: Cascade)
+  deliveryId Int
+  delivery   Deliveries @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
+  offerPrice Float
+  acceptedPriceFromDeliveryOwner Boolean @default(false)
+  acceptedPriceFromDeliveryUser Boolean @default(false)
+  status     UserDeliveriesStatus @default(Offer)
+  rate       Int? @db.SmallInt @default(3) // 1-5
+  feedback   String? @db.VarChar(500)
+  createdAt  DateTime @default(now())
+  updatedAt  DateTime @default(now()) @updatedAt
+
+  @@map("user_deliveries")
+}
