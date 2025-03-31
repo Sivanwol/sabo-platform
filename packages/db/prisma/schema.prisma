@@ -483,16 +483,16 @@ model Deliveries {
   pickupHasParking  Boolean @default(false)
   numberOfPackages Int
   numberOfPallets Int
-  title      String   @db.VarChar(100)
   content    String
   initialPrice Float
+  allowCounterOffer Boolean @default(true)
   publishAt DateTime
-  
   createdAt  DateTime @default(now())
   updatedAt  DateTime @default(now()) @updatedAt
 
   @@map("deliveries")
   PublishItemImages DeliveriesImages[]
+  deliveryStatus UserDeliveriesStatus @default(Offer)
 }
 
 model DeliveriesImages {
@@ -541,6 +541,8 @@ model UserDeliveries {
   deliveryId Int
   delivery   Deliveries @relation(fields: [deliveryId], references: [id], onDelete: Cascade)
   offerPrice Float
+  acceptedPriceFromDeliveryOwner Boolean @default(false)
+  acceptedPriceFromDeliveryUser Boolean @default(false)
   status     UserDeliveriesStatus @default(Offer)
   rate       Int? @db.SmallInt(1) @default(3) // 1-5
   feedback   String? @db.VarChar(500)
