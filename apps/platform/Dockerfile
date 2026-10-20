@@ -20,8 +20,13 @@ CMD ["pnpm", "run", "dev", "--hostname", "0.0.0.0"]
 
 FROM base AS production
 
+# Railway only injects service vars into Dockerfile builds when declared as ARG.
+# PLATFORM_API_URL must be a publicly reachable URL — railway.internal is not
+# available on the build host while Next prerenders "use cache" pages.
+ARG PLATFORM_API_URL
 ARG NEXT_PUBLIC_PLATFORM_API_URL
-ENV NEXT_PUBLIC_PLATFORM_API_URL=${NEXT_PUBLIC_PLATFORM_API_URL} \
+ENV PLATFORM_API_URL=${PLATFORM_API_URL} \
+    NEXT_PUBLIC_PLATFORM_API_URL=${NEXT_PUBLIC_PLATFORM_API_URL} \
     NODE_ENV=production
 
 RUN pnpm install --frozen-lockfile \

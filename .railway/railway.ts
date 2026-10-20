@@ -172,11 +172,14 @@ export default defineRailway(() => {
         },
     });
 
-    const platform = service("platform", {
+    // Named platform-web in Railway until the old Platform service is removed.
+    // PLATFORM_API_URL must be the public https URL (not railway.internal) so
+    // Next "use cache" prerender can fetch during the Docker build.
+    const platform = service("platform-web", {
         source: github(REPO, { branch: BRANCH }),
         env: {
             APP_ENV: "develop",
-            PLATFORM_API_URL: platformApi.env.RAILWAY_PRIVATE_DOMAIN,
+            PLATFORM_API_URL: preserve(),
             NEXT_PUBLIC_PLATFORM_API_URL: preserve(),
             REVALIDATE_TOKEN: preserve(),
         },
