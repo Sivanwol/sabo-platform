@@ -1,0 +1,36 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "sabo/options.proto";
+
+// Stores registration facts. Sending OTP and mail stays on platform-api.
+service IdentityService {
+  // Persist a new esek or shaliach account.
+  rpc Register(RegisterRequest) returns (RegisterResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6003;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Registration payload after platform-api field checks.
+message RegisterRequest {
+  // advertiser or delivery.
+  string account_type = 1;
+  // Email address.
+  string email = 2;
+  // Israeli phone.
+  string phone = 3;
+  // Idempotency key from the caller.
+  string idempotency_key = 4;
+}
+
+// Stored account.
+message RegisterResponse {
+  // User id.
+  string user_id = 1;
+  // Page key to open after registration.
+  string landing_page_key = 2;
+}

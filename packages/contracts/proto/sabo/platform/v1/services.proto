@@ -1,0 +1,140 @@
+syntax = "proto3";
+
+package sabo.platform.v1;
+
+import "sabo/options.proto";
+
+// Mail preview and test send for the back office.
+service MailService {
+  // Render a template without sending it.
+  rpc Preview(MailPreviewRequest) returns (MailPreviewResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 5001;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Send one template to a staff address.
+  rpc TestSend(MailTestSendRequest) returns (MailTestSendResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 5002;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+}
+
+// Purge platform-api cache and ask Next.js to revalidate.
+service CacheService {
+  // Drop the named tags.
+  rpc Invalidate(InvalidateRequest) returns (InvalidateResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 5003;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Drop marketing cache tags and revalidate the Next.js marketing pages.
+  rpc InvalidateMarketing(InvalidateMarketingRequest) returns (InvalidateResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 5006;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+}
+
+// Failed queue jobs.
+service JobService {
+  // List failed jobs.
+  rpc ListFailed(ListFailedRequest) returns (ListFailedResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 5004;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Draft preview tokens.
+service ContentService {
+  // Mint a short-lived preview token.
+  rpc CreatePreviewToken(PreviewTokenRequest) returns (PreviewTokenResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 5005;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Template name and sample tags.
+message MailPreviewRequest {
+  // Template key.
+  string template = 1;
+}
+
+// Rendered subject and HTML.
+message MailPreviewResponse {
+  // Subject line.
+  string subject = 1;
+  // HTML body.
+  string html = 2;
+}
+
+// Test-send input.
+message MailTestSendRequest {
+  // Template key.
+  string template = 1;
+  // Staff inbox.
+  string to = 2;
+}
+
+// Whether the provider accepted the message.
+message MailTestSendResponse {
+  // True when the mailer accepted it.
+  bool accepted = 1;
+}
+
+// Tags to drop.
+message InvalidateRequest {
+  // Cache tags.
+  repeated string tags = 1;
+}
+
+// Marketing cache purge (fixed tag set on the server).
+message InvalidateMarketingRequest {}
+
+// How many entries were removed.
+message InvalidateResponse {
+  // Removed entries.
+  int32 removed = 1;
+}
+
+// Failed-job list query.
+message ListFailedRequest {
+  // Page number.
+  int32 page = 1;
+}
+
+// One failed job.
+message FailedJob {
+  // Job id.
+  string id = 1;
+  // Display name.
+  string name = 2;
+}
+
+// Page of failed jobs.
+message ListFailedResponse {
+  // Jobs on this page.
+  repeated FailedJob items = 1;
+}
+
+// Preview token request.
+message PreviewTokenRequest {
+  // Content page id.
+  string page_id = 1;
+}
+
+// Signed token the staff browser opens on the platform.
+message PreviewTokenResponse {
+  // Token.
+  string token = 1;
+  // Absolute preview URL.
+  string url = 2;
+}

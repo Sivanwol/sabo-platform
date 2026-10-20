@@ -1,0 +1,120 @@
+syntax = "proto3";
+
+package sabo.registry;
+
+import "sabo/options.proto";
+import "sabo/route_options.proto";
+
+// The only place route and RPC numbers are assigned.
+enum ServiceCode {
+  // Unset.
+  SERVICE_CODE_UNSPECIFIED = 0;
+  // Public SEO metadata for one page key.
+  GUEST_SEO_PAGE_SHOW = 1001 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 600, tags: ["seo"] }];
+  // Start esek registration.
+  GUEST_REGISTER_ESEK_START = 1003 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Start shaliach registration.
+  GUEST_REGISTER_SHALIACH_START = 1004 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Marketing homepage JSON.
+  GUEST_MARKETING_HOME_SHOW = 1005 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] }];
+  // Marketing courier landing JSON.
+  GUEST_MARKETING_COURIER_SHOW = 1006 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] }];
+  // Marketing deliveries list JSON.
+  GUEST_MARKETING_DELIVERIES_LIST = 1007 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 60, tags: ["marketing"] }];
+  // Published content page by slug.
+  GUEST_CONTENT_PAGE_SHOW = 1100 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["content"] }];
+  // Slug to page-key map.
+  GUEST_ROUTE_MAP = 1101 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["routes"] }];
+  // Footer links.
+  GUEST_FOOTER = 1102 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["footer"] }];
+  // Courier notification list.
+  SHALIACH_NOTIFICATIONS_LIST = 2104 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Authenticated file upload.
+  FILES_STORE = 2105 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Advertiser ads.
+  ESEK_ADS_LIST = 3001 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Staff cache purge.
+  STAFF_CACHE_INVALIDATE = 4001 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Staff draft preview.
+  STAFF_PREVIEW = 4002 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Signed payment webhook.
+  WEBHOOK_PAYMENT = 9001 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Preview a mail template.
+  PLATFORM_MAIL_PREVIEW = 5001;
+  // Send a test mail.
+  PLATFORM_MAIL_TEST_SEND = 5002;
+  // Purge cache tags and revalidate.
+  PLATFORM_CACHE_INVALIDATE = 5003;
+  // List failed jobs.
+  PLATFORM_JOBS_LIST_FAILED = 5004;
+  // Mint a content preview token.
+  PLATFORM_CONTENT_PREVIEW_TOKEN = 5005;
+  // Purge marketing cache and revalidate Next.js.
+  PLATFORM_CACHE_INVALIDATE_MARKETING = 5006;
+  // Read SEO from the domain.
+  DOMAIN_SEO_GET = 6001;
+  // Write SEO on the domain.
+  DOMAIN_SEO_UPSERT = 6002;
+  // Store a registration on the domain.
+  DOMAIN_IDENTITY_REGISTER = 6003;
+  // Staff login check on the domain.
+  DOMAIN_STAFF_LOGIN = 6004;
+  // Expire ads whose window has ended.
+  DOMAIN_EXPIRE_DUE_ADS = 6101;
+  // Publish ads that reached their start time.
+  DOMAIN_PUBLISH_SCHEDULED_ADS = 6102;
+  // Close applicant windows.
+  DOMAIN_CLOSE_APPLICANT_WINDOWS = 6103;
+  // Expire credit lots.
+  DOMAIN_EXPIRE_CREDIT_LOTS = 6104;
+  // Grant monthly credits.
+  DOMAIN_GRANT_MONTHLY_CREDITS = 6105;
+  // Process account deletions.
+  DOMAIN_PROCESS_ACCOUNT_DELETIONS = 6106;
+  // List users on the domain.
+  DOMAIN_LIST_USERS = 6201;
+  // List cities on the domain.
+  DOMAIN_LIST_CITIES = 6202;
+  // List published ads on the domain.
+  DOMAIN_LIST_PUBLISHED_ADS = 6203;
+  // Register a stored file row.
+  DOMAIN_FILE_REGISTER = 6301;
+  // Read file metadata.
+  DOMAIN_FILE_GET = 6302;
+  // Authorize a file view.
+  DOMAIN_FILE_AUTHORIZE_VIEW = 6303;
+  // Move one file.
+  DOMAIN_FILE_MOVE = 6304;
+  // Move a folder tree.
+  DOMAIN_FILE_MOVE_FOLDER = 6305;
+  // Delete one file.
+  DOMAIN_FILE_DELETE = 6306;
+  // Delete a folder tree.
+  DOMAIN_FILE_DELETE_FOLDER = 6307;
+  // List public URLs nearing expiry.
+  DOMAIN_FILE_LIST_EXPIRING_PUBLIC = 6308;
+  // Mark a renewed public URL.
+  DOMAIN_FILE_MARK_RENEWED = 6309;
+  // Marketing homepage payload.
+  DOMAIN_MARKETING_HOME_GET = 6401;
+  // Marketing courier payload.
+  DOMAIN_MARKETING_COURIER_GET = 6402;
+  // Marketing deliveries list.
+  DOMAIN_MARKETING_DELIVERIES_LIST = 6403;
+  // List marketing FAQs.
+  DOMAIN_MARKETING_FAQ_LIST = 6404;
+  // Upsert one marketing FAQ.
+  DOMAIN_MARKETING_FAQ_UPSERT = 6405;
+  // Delete one marketing FAQ.
+  DOMAIN_MARKETING_FAQ_DELETE = 6406;
+  // Read marketing home settings.
+  DOMAIN_MARKETING_HOME_SETTINGS_GET = 6407;
+  // Upsert marketing home settings.
+  DOMAIN_MARKETING_HOME_SETTINGS_UPSERT = 6408;
+  // List marketing recommendations.
+  DOMAIN_MARKETING_RECOMMENDATION_LIST = 6409;
+  // Upsert one marketing recommendation.
+  DOMAIN_MARKETING_RECOMMENDATION_UPSERT = 6410;
+  // Delete one marketing recommendation.
+  DOMAIN_MARKETING_RECOMMENDATION_DELETE = 6411;
+}

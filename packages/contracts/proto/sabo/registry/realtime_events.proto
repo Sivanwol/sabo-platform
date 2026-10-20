@@ -1,0 +1,31 @@
+syntax = "proto3";
+
+package sabo.registry;
+
+// Events broadcast by RealtimeService. Payloads are signals, not source of truth.
+enum RealtimeEvent {
+  // Unset.
+  REALTIME_EVENT_UNSPECIFIED = 0;
+  // A notification was stored.
+  NOTIFICATION_CREATED = 1;
+  // A user-started flow failed.
+  FLOW_FAILED = 2;
+  // An ad changed and the UI should refetch.
+  AD_CHANGED = 3;
+}
+
+// Signal that a notification exists.
+message NotificationCreated {
+  // Notification id.
+  string id = 1;
+  // Short title safe to show.
+  string title = 2;
+}
+
+// Signal that a flow failed.
+message FlowFailed {
+  // Support reference. Same value for the whole flow.
+  string source_id = 1;
+  // ErrorCode name.
+  string code = 2;
+}

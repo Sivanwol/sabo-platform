@@ -1,0 +1,27 @@
+syntax = "proto3";
+
+package sabo.registry;
+
+// Pages the platform can link to. Slugs come from the CMS, not from this enum.
+enum PageKey {
+  // Unset.
+  PAGE_KEY_UNSPECIFIED = 0;
+  // Fixed at /.
+  HOME = 1;
+  // Advertiser landing.
+  LANDING_ESEK = 2;
+  // Courier landing.
+  LANDING_SHALIACH = 3;
+  // Advertiser registration.
+  REGISTER_ESEK = 4;
+  // Courier registration.
+  REGISTER_SHALIACH = 5;
+  // Terms of use. Content is code.
+  TERMS = 6;
+  // Privacy. Content is code.
+  PRIVACY = 7;
+  // Cookies. Content is code.
+  COOKIES = 8;
+  // Accessibility statement. Content is code.
+  ACCESSIBILITY = 9;
+}

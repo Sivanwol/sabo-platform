@@ -1,0 +1,11 @@
+syntax = "proto3";
+
+package sabo.route;
+
+import "google/protobuf/descriptor.proto";
+import "sabo/options.proto";
+
+extend google.protobuf.EnumValueOptions {
+  // Cache policy for an HTTP ServiceCode.
+  sabo.options.CachePolicy cache = 51001;
+}

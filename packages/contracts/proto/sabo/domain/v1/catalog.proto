@@ -1,0 +1,50 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "sabo/options.proto";
+
+// Read-only catalog lists for platform-api and backoffice.
+service CatalogService {
+  // Staff user directory.
+  rpc ListUsers(ListCatalogRequest) returns (ListCatalogResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, BACKOFFICE] };
+    option (sabo.options.service_code) = 6201;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Pickup and delivery cities.
+  rpc ListCities(ListCatalogRequest) returns (ListCatalogResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, BACKOFFICE] };
+    option (sabo.options.service_code) = 6202;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 3600, tags: ["cities"] };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Published ads for marketing showcase.
+  rpc ListPublishedAds(ListCatalogRequest) returns (ListCatalogResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, BACKOFFICE] };
+    option (sabo.options.service_code) = 6203;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 60, tags: ["ads"] };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Shared list query.
+message ListCatalogRequest {
+  // Optional page number.
+  int32 page = 1;
+}
+
+// Generic id and label rows.
+message ListCatalogResponse {
+  // Rows for the caller.
+  repeated CatalogRow items = 1;
+}
+
+// One catalog row.
+message CatalogRow {
+  // Stable id.
+  string id = 1;
+  // Display label.
+  string label = 2;
+}

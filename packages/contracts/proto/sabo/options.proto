@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package sabo.options;
+
+import "google/protobuf/descriptor.proto";
+
+// Who may call an RPC.
+enum Caller {
+  // Unset. Rejected by both servers.
+  CALLER_UNSPECIFIED = 0;
+  // The public HTTP API and its workers.
+  PLATFORM_API = 1;
+  // Queue worker and scheduler processes.
+  PLATFORM_WORKER = 2;
+  // Filament staff app.
+  BACKOFFICE = 3;
+}
+
+// Cache scope declared next to a route or RPC.
+enum CacheScope {
+  // Do not cache. Default for mutations and sensitive reads.
+  CACHE_SCOPE_NONE = 0;
+  // Shared by every caller.
+  CACHE_SCOPE_PUBLIC = 1;
+  // Keyed by the actor id.
+  CACHE_SCOPE_PER_ACTOR = 2;
+}
+
+// How long a response may be reused.
+message CachePolicy {
+  // Who the entry is shared with.
+  CacheScope scope = 1;
+  // Lifetime in seconds. Zero means do not store.
+  int32 ttl_seconds = 2;
+  // Tags purged when a mutation names them.
+  repeated string tags = 3;
+}
+
+// Callers allowed to invoke one RPC.
+message Access {
+  // Services that may call the RPC.
+  repeated Caller callers = 1;
+}
+
+
+extend google.protobuf.MethodOptions {
+  // Who may call this RPC.
+  Access access = 51002;
+  // ServiceCode number from the shared registry.
+  int32 service_code = 51003;
+  // Cache policy for this RPC.
+  CachePolicy cache = 51004;
+  // Deadline in milliseconds.
+  int32 deadline_ms = 51005;
+}

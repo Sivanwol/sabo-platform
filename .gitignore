@@ -1,0 +1,46 @@
+# OS / editor
+.DS_Store
+.idea
+.vscode
+.fleet
+.zed
+.nova
+*.swp
+
+# Env and secrets
+.env
+.env.*
+!.env.example
+scripts/env/*.env
+!scripts/env/*.env.example
+auth.json
+
+# PHP
+**/vendor/
+**/.phpunit.cache
+**/.phpunit.result.cache
+**/storage/*.key
+**/storage/logs/*
+!**/storage/logs/.gitignore
+**/storage/framework/cache/*
+!**/storage/framework/cache/.gitignore
+**/storage/framework/sessions/*
+!**/storage/framework/sessions/.gitignore
+**/storage/framework/views/*
+!**/storage/framework/views/.gitignore
+**/bootstrap/cache/*.php
+!**/bootstrap/cache/.gitignore
+
+# Node / Next
+**/node_modules/
+**/.next/
+**/.pnpm-store/
+**/dist/
+**/coverage/
+**/tsconfig.tsbuildinfo
+npm-debug.log*
+yarn-error.log*
+
+# Local tooling
+.opensrc
+.cursor/hooks/state/

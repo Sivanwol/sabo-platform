@@ -1,0 +1,213 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "sabo/options.proto";
+
+// Visibility of one stored file.
+enum FileVisibility {
+  // Unset. Rejected on write.
+  FILE_VISIBILITY_UNSPECIFIED = 0;
+  // Anyone holding a valid app signature may view.
+  FILE_VISIBILITY_PUBLIC = 1;
+  // Only the uploader, assigned users, and staff may view.
+  FILE_VISIBILITY_PRIVATE = 2;
+  // Users whose role matches one of the audiences may view.
+  FILE_VISIBILITY_AUDIENCE = 3;
+}
+
+// Role group allowed to view an audience file.
+enum FileAudience {
+  // Unset. Rejected on write.
+  FILE_AUDIENCE_UNSPECIFIED = 0;
+  // Business users (esek).
+  FILE_AUDIENCE_BUSINESS = 1;
+  // Courier users (shaliach).
+  FILE_AUDIENCE_COURIER = 2;
+}
+
+// File records, allow lists, and access decisions. Rows live only in the
+// domain database; bytes live in the private bucket owned by platform-api.
+service FileService {
+  // Create the record for one uploaded object.
+  rpc RegisterFile(RegisterFileRequest) returns (StoredFile) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6301;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Read one file record.
+  rpc GetFile(GetFileRequest) returns (StoredFile) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6302;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Whether one user may view one file.
+  rpc AuthorizeFileView(AuthorizeFileViewRequest) returns (AuthorizeFileViewResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6303;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Rewrite the path of one file after a bucket move.
+  rpc MoveFile(MoveFileRequest) returns (StoredFile) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6304;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Rewrite every path under a folder prefix.
+  rpc MoveFolder(MoveFolderRequest) returns (FolderMutationResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6305;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+  // Remove one file record.
+  rpc DeleteFile(DeleteFileRequest) returns (FolderMutationResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6306;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Remove every record under a folder prefix.
+  rpc DeleteFolder(DeleteFolderRequest) returns (FolderMutationResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6307;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+  // Public files whose signed URL expires within renew_before_days.
+  rpc ListExpiringPublicFiles(ListExpiringPublicFilesRequest) returns (ListExpiringPublicFilesResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6308;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Store the new signed URL expiry after a renewal.
+  rpc MarkPublicUrlRenewed(MarkPublicUrlRenewedRequest) returns (StoredFile) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6309;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Record for one uploaded object.
+message RegisterFileRequest {
+  // Bucket-relative path.
+  string path = 1;
+  // Original filename.
+  string original_name = 2;
+  // MIME type.
+  string mime = 3;
+  // Size in bytes.
+  int64 size = 4;
+  // Visibility of the file.
+  FileVisibility visibility = 5;
+  // Uploader user id. Empty when the uploader is a system process.
+  string owner_id = 6;
+  // Extra users allowed to view a private file.
+  repeated string allowed_user_ids = 7;
+  // Role groups allowed to view an audience file.
+  repeated FileAudience audiences = 8;
+}
+
+// Lookup one record by id.
+message GetFileRequest {
+  // File id.
+  string id = 1;
+}
+
+// One view check.
+message AuthorizeFileViewRequest {
+  // File id.
+  string file_id = 1;
+  // User asking to view. Empty for a guest holding a public signature.
+  string user_id = 2;
+}
+
+// View decision.
+message AuthorizeFileViewResponse {
+  // Whether the user may view.
+  bool allowed = 1;
+}
+
+// New path for one file.
+message MoveFileRequest {
+  // File id.
+  string id = 1;
+  // New bucket-relative path.
+  string new_path = 2;
+}
+
+// New prefix for a folder.
+message MoveFolderRequest {
+  // Current folder prefix.
+  string from_prefix = 1;
+  // New folder prefix.
+  string to_prefix = 2;
+}
+
+// Remove one record by id.
+message DeleteFileRequest {
+  // File id.
+  string id = 1;
+}
+
+// Remove every record under a prefix.
+message DeleteFolderRequest {
+  // Folder prefix.
+  string prefix = 1;
+}
+
+// Count of records changed.
+message FolderMutationResponse {
+  // Records moved or deleted.
+  int32 count = 1;
+}
+
+// Expiring public files query.
+message ListExpiringPublicFilesRequest {
+  // Files expiring within this many days are returned.
+  int32 renew_before_days = 1;
+}
+
+// Expiring public files.
+message ListExpiringPublicFilesResponse {
+  // Matching records.
+  repeated StoredFile files = 1;
+}
+
+// Renewed expiry for one public file.
+message MarkPublicUrlRenewedRequest {
+  // File id.
+  string id = 1;
+  // New expiry, unix seconds.
+  int64 expires_at = 2;
+}
+
+// One stored file row.
+message StoredFile {
+  // File id.
+  string id = 1;
+  // Bucket-relative path.
+  string path = 2;
+  // Original filename.
+  string original_name = 3;
+  // MIME type.
+  string mime = 4;
+  // Size in bytes.
+  int64 size = 5;
+  // Visibility of the file.
+  FileVisibility visibility = 6;
+  // Uploader user id. Empty for system uploads.
+  string owner_id = 7;
+  // Extra users allowed to view a private file.
+  repeated string allowed_user_ids = 8;
+  // Role groups allowed to view an audience file.
+  repeated FileAudience audiences = 9;
+  // Public signed URL expiry, unix seconds. Zero when not public.
+  int64 public_url_expires_at = 10;
+}

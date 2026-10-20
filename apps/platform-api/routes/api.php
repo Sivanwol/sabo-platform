@@ -1,0 +1,66 @@
+<?php
+
+use App\Http\Controllers\FileUploadController;
+use App\Http\Controllers\MarketingController;
+use App\Support\RespondsWithEnvelope;
+use Illuminate\Support\Facades\Route;
+use Sabo\Contracts\DomainClient;
+use Sabo\Contracts\Exceptions\Forbidden;
+use Sabo\Contracts\ServiceCode;
+
+Route::middleware('guard:guest')->group(function () {
+    Route::get('seo/pages/{key}', function (string $key, DomainClient $domain) {
+        $row = $domain->call('SeoService', 'GetPage', 'PLATFORM_API', ['key' => $key]);
+
+        return RespondsWithEnvelope::json(ServiceCode::GuestSeoPageShow, [
+            'key' => $row['key'] ?? $key,
+            'title' => $row['title'] ?? '',
+            'description' => $row['description'] ?? '',
+        ]);
+    })->service(ServiceCode::GuestSeoPageShow)->name('guest.seo.show');
+
+
+    Route::get('marketing/home', [MarketingController::class, 'home'])->service(ServiceCode::GuestMarketingHomeShow)->name('guest.marketing.home');
+    Route::get('marketing/couriers', [MarketingController::class, 'couriers'])->service(ServiceCode::GuestMarketingCourierShow)->name('guest.marketing.couriers');
+    Route::get('marketing/deliveries', [MarketingController::class, 'deliveries'])->service(ServiceCode::GuestMarketingDeliveriesList)->name('guest.marketing.deliveries');
+
+    Route::post('register/esek', function () {
+        return RespondsWithEnvelope::json(ServiceCode::GuestRegisterEsekStart, [
+            'landing_page_key' => 'home',
+        ]);
+    })->service(ServiceCode::GuestRegisterEsekStart)->name('guest.register.esek');
+});
+
+Route::middleware('guard:esek')->group(function () {
+    Route::get('esek/ads', function (DomainClient $domain) {
+        $guard = request()->attributes->get('guard');
+        if ($guard !== 'esek') {
+            throw new Forbidden;
+        }
+        $rows = $domain->call('CatalogService', 'ListPublishedAds', 'PLATFORM_API', []);
+
+        return RespondsWithEnvelope::json(ServiceCode::EsekAdsList, $rows);
+    })->service(ServiceCode::EsekAdsList)->name('esek.ads');
+});
+
+Route::middleware('guard:shaliach')->group(function () {
+    Route::get('shaliach/notifications', function (DomainClient $domain) {
+        $rows = $domain->call('CatalogService', 'ListUsers', 'PLATFORM_API', []);
+
+        return RespondsWithEnvelope::json(ServiceCode::ShaliachNotificationsList, $rows);
+    })->service(ServiceCode::ShaliachNotificationsList)->name('shaliach.notifications');
+});
+
+Route::middleware('guard:staff')->group(function () {
+    Route::post('staff/cache/invalidate', function () {
+        return RespondsWithEnvelope::json(ServiceCode::StaffCacheInvalidate, ['removed' => 0]);
+    })->service(ServiceCode::StaffCacheInvalidate)->name('staff.cache.invalidate');
+});
+
+Route::middleware(['any-guard:esek,shaliach,staff'])->group(function () {
+    Route::post('files', [FileUploadController::class, 'store'])->service(ServiceCode::FilesStore)->name('files.store');
+});
+
+Route::post('webhooks/payments', function () {
+    return RespondsWithEnvelope::json(ServiceCode::WebhookPayment, ['accepted' => true]);
+})->service(ServiceCode::WebhookPayment)->name('webhooks.payment');

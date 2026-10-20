@@ -1,0 +1,55 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "sabo/options.proto";
+
+// SEO metadata owned by the domain.
+service SeoService {
+  // Read one page's SEO row.
+  rpc GetPage(GetSeoPageRequest) returns (SeoPage) {
+    option (sabo.options.access) = { callers: [PLATFORM_API, BACKOFFICE] };
+    option (sabo.options.service_code) = 6001;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 600, tags: ["seo"] };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Create or replace SEO for a page key.
+  rpc UpsertPage(SeoPage) returns (SeoPage) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6002;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Lookup by page key.
+message GetSeoPageRequest {
+  // Page key such as home.
+  string key = 1;
+}
+
+// SEO fields edited in the back office.
+message SeoPage {
+  // Stable page key.
+  string key = 1;
+  // Document title.
+  string title = 2;
+  // Meta description.
+  string description = 3;
+  // Comma-separated keywords.
+  string keywords = 4;
+  // Canonical URL.
+  string canonical = 5;
+  // Robots directive.
+  string robots = 6;
+  // Open Graph title.
+  string og_title = 7;
+  // Open Graph description.
+  string og_description = 8;
+  // Open Graph image URL.
+  string og_image = 9;
+  // Twitter card type.
+  string twitter_card = 10;
+  // Optimistic lock.
+  int32 version = 11;
+}

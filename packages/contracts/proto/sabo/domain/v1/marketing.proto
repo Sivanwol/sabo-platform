@@ -1,0 +1,382 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "sabo/options.proto";
+
+// Where a marketing FAQ appears on the public site.
+enum FaqPlacement {
+  // Unset.
+  FAQ_PLACEMENT_UNSPECIFIED = 0;
+  // Homepage FAQ accordion.
+  FAQ_PLACEMENT_HOME = 1;
+  // Courier page highlight cards.
+  FAQ_PLACEMENT_COURIER_HIGHLIGHTS = 2;
+  // Courier page FAQ accordion.
+  FAQ_PLACEMENT_COURIER_QUESTIONS = 3;
+}
+
+// Billing period shown on package cards.
+enum BillingPeriod {
+  // Unset.
+  BILLING_PERIOD_UNSPECIFIED = 0;
+  // Monthly pricing.
+  BILLING_PERIOD_MONTHLY = 1;
+  // Yearly pricing.
+  BILLING_PERIOD_YEARLY = 2;
+}
+
+// Public marketing payloads and back-office marketing edits.
+service MarketingService {
+  // Homepage marketing payload for platform-api.
+  rpc GetHomePayload(MarketingPayloadRequest) returns (MarketingHomePayload) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6401;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Courier landing payload for platform-api.
+  rpc GetCourierPayload(MarketingPayloadRequest) returns (MarketingCourierPayload) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6402;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Active deliveries sample with optional city and search filters.
+  rpc ListDeliveries(ListDeliveriesRequest) returns (DeliveriesPayload) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6403;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 60, tags: ["marketing"] };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // All FAQs for staff screens.
+  rpc ListFaqs(ListFaqsRequest) returns (ListFaqsResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6404;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Create or replace one FAQ.
+  rpc UpsertFaq(MarketingFaq) returns (MarketingFaq) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6405;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Remove one FAQ.
+  rpc DeleteFaq(DeleteFaqRequest) returns (DeleteFaqResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6406;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Read marketing home settings.
+  rpc GetHomeSettings(GetHomeSettingsRequest) returns (MarketingHomeSettings) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6407;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Replace marketing home settings.
+  rpc UpsertHomeSettings(MarketingHomeSettings) returns (MarketingHomeSettings) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6408;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Published recommendations for staff screens.
+  rpc ListRecommendations(ListRecommendationsRequest) returns (ListRecommendationsResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6409;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Create or replace one recommendation.
+  rpc UpsertRecommendation(MarketingRecommendation) returns (MarketingRecommendation) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6410;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Remove one recommendation.
+  rpc DeleteRecommendation(DeleteRecommendationRequest) returns (DeleteRecommendationResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6411;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Optional city and search filters for home and courier payloads.
+message MarketingPayloadRequest {
+  // City id filter. Empty means all cities.
+  string city_id = 1;
+  // Free-text search over delivery titles and addresses.
+  string q = 2;
+}
+
+// Deliveries-only query.
+message ListDeliveriesRequest {
+  // City id filter.
+  string city_id = 1;
+  // Free-text search.
+  string q = 2;
+}
+
+// One FAQ row.
+message MarketingFaq {
+  // FAQ id. Empty on create.
+  string id = 1;
+  // Where it appears.
+  FaqPlacement placement = 2;
+  // Question text.
+  string question = 3;
+  // Answer text.
+  string answer = 4;
+  // Whether guests may see it.
+  bool is_published = 5;
+  // Sort order, ascending.
+  int32 sort_order = 6;
+  // Public image file id. Empty when none.
+  string image_file_id = 7;
+}
+
+// Staff FAQ list query.
+message ListFaqsRequest {
+  // Optional placement filter. Unset means all.
+  FaqPlacement placement = 1;
+}
+
+// Staff FAQ list.
+message ListFaqsResponse {
+  // FAQ rows.
+  repeated MarketingFaq items = 1;
+}
+
+// Delete FAQ input.
+message DeleteFaqRequest {
+  // FAQ id.
+  string id = 1;
+}
+
+// Delete FAQ result.
+message DeleteFaqResponse {
+  // True when a row was removed.
+  bool deleted = 1;
+}
+
+// Empty settings read.
+message GetHomeSettingsRequest {}
+
+// One package card.
+message MarketingPackage {
+  // Card title.
+  string title = 1;
+  // Short subtitle.
+  string subtitle = 2;
+  // Price in ILS. Zero means contact-us style.
+  int32 price_ils = 3;
+  // Whether the price is monthly or yearly.
+  BillingPeriod period = 4;
+  // Period label shown next to the price.
+  string period_label = 5;
+  // Note under the price.
+  string price_note = 6;
+  // Feature bullets.
+  repeated string features = 7;
+  // CTA button label.
+  string cta_label = 8;
+}
+
+// Copy above the package cards.
+message PackagesSection {
+  // Section heading.
+  string heading = 1;
+  // Section subheading.
+  string subheading = 2;
+  // VAT note.
+  string vat_note = 3;
+  // Monthly toggle label.
+  string monthly_label = 4;
+  // Yearly toggle label.
+  string yearly_label = 5;
+  // Default period when the page loads.
+  BillingPeriod default_period = 6;
+}
+
+// Package recommendation strip.
+message PackageRecommendation {
+  // Label text.
+  string label = 1;
+  // Minimum ILS.
+  int32 min_ils = 2;
+  // Maximum ILS.
+  int32 max_ils = 3;
+  // Disclaimer.
+  string disclaimer = 4;
+}
+
+// Marketing home settings stored on the domain.
+message MarketingHomeSettings {
+  // Contact email.
+  string contact_email = 1;
+  // Contact phone.
+  string contact_phone = 2;
+  // Carousel flip interval in seconds.
+  int32 carousel_interval_seconds = 3;
+  // Courier package cards.
+  repeated MarketingPackage courier_packages = 4;
+  // Customer package cards.
+  repeated MarketingPackage customer_packages = 5;
+  // Packages section copy.
+  PackagesSection packages_section = 6;
+  // Package recommendation strip.
+  PackageRecommendation package_recommendation = 7;
+}
+
+// One published recommendation shown on the homepage.
+message MarketingRecommendation {
+  // Recommendation id. Empty on create.
+  string id = 1;
+  // Advertiser profile id.
+  string advertiser_profile_id = 2;
+  // Quote body.
+  string body = 3;
+  // Whether guests may see it.
+  bool is_published = 4;
+  // Display name resolved for the public payload.
+  string name = 5;
+  // Advertiser type label.
+  string type = 6;
+  // Category or fallback title.
+  string title = 7;
+  // Logo file id. Empty when none.
+  string logo_file_id = 8;
+}
+
+// Staff recommendation list query.
+message ListRecommendationsRequest {}
+
+// Staff recommendation list.
+message ListRecommendationsResponse {
+  // Recommendation rows.
+  repeated MarketingRecommendation items = 1;
+}
+
+// Delete recommendation input.
+message DeleteRecommendationRequest {
+  // Recommendation id.
+  string id = 1;
+}
+
+// Delete recommendation result.
+message DeleteRecommendationResponse {
+  // True when a row was removed.
+  bool deleted = 1;
+}
+
+// One city row.
+message MarketingCity {
+  // City id.
+  string id = 1;
+  // City name.
+  string name = 2;
+}
+
+// One sample delivery card.
+message MarketingDelivery {
+  // Ad id.
+  string id = 1;
+  // Public number.
+  string public_number = 2;
+  // Title.
+  string title = 3;
+  // City name.
+  string city = 4;
+  // Pickup address.
+  string pickup = 5;
+  // Destination address.
+  string destination = 6;
+  // Compensation in minor units.
+  int32 compensation_amount_minor = 7;
+  // Currency code.
+  string compensation_currency = 8;
+  // Total pickup weight in kg.
+  double weight_kg = 9;
+}
+
+// Deliveries sample for the showcase.
+message DeliveriesPayload {
+  // Active count matching the filters.
+  int32 active_count = 1;
+  // Cities that have active ads.
+  repeated MarketingCity cities = 2;
+  // Distinct city names on the sample items.
+  repeated string locations = 3;
+  // Sample items.
+  repeated MarketingDelivery items = 4;
+}
+
+// One sample courier card.
+message MarketingCourier {
+  // User id.
+  string id = 1;
+  // Display name.
+  string name = 2;
+  // City name.
+  string city = 3;
+  // Short bio.
+  string bio = 4;
+  // Profile image file id.
+  string profile_image_file_id = 5;
+  // Vehicle type labels.
+  repeated string vehicles = 6;
+}
+
+// Shared homepage and courier fields.
+message MarketingSharedPayload {
+  // Contact email.
+  string contact_email = 1;
+  // Contact phone.
+  string contact_phone = 2;
+  // Carousel interval.
+  int32 carousel_interval_seconds = 3;
+  // Courier packages.
+  repeated MarketingPackage courier_packages = 4;
+  // Customer packages.
+  repeated MarketingPackage customer_packages = 5;
+  // Packages section copy.
+  PackagesSection packages_section = 6;
+  // Package recommendation strip.
+  PackageRecommendation package_recommendation = 7;
+  // Public recommendations.
+  repeated MarketingRecommendation recommendations = 8;
+  // All active cities.
+  repeated MarketingCity cities = 9;
+  // Deliveries sample.
+  DeliveriesPayload deliveries = 10;
+  // Couriers sample.
+  repeated MarketingCourier couriers = 11;
+  // Applied city filter.
+  string filter_city_id = 12;
+  // Applied search filter.
+  string filter_q = 13;
+}
+
+// Homepage payload.
+message MarketingHomePayload {
+  // Shared fields.
+  MarketingSharedPayload shared = 1;
+  // Homepage FAQs.
+  repeated MarketingFaq faqs = 2;
+}
+
+// Courier landing payload.
+message MarketingCourierPayload {
+  // Shared fields.
+  MarketingSharedPayload shared = 1;
+  // Courier FAQ accordion.
+  repeated MarketingFaq faqs = 2;
+  // Courier highlight cards.
+  repeated MarketingFaq faq_highlights = 3;
+}

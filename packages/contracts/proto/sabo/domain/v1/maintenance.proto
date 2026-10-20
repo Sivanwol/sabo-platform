@@ -1,0 +1,65 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "sabo/options.proto";
+
+// Atomic commands the scheduler calls. No jobs live here.
+service MaintenanceService {
+  // Expire ads past their end time.
+  rpc ExpireDueAds(CommandRequest) returns (CommandResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6101;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+  // Publish ads that reached their start time.
+  rpc PublishScheduledAds(CommandRequest) returns (CommandResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6102;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+  // Close applicant windows that have ended.
+  rpc CloseApplicantWindows(CommandRequest) returns (CommandResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6103;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+  // Expire credit lots.
+  rpc ExpireCreditLots(CommandRequest) returns (CommandResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6104;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+  // Grant monthly advertiser credits.
+  rpc GrantMonthlyCredits(CommandRequest) returns (CommandResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6105;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+  // Finish due account deletions.
+  rpc ProcessAccountDeletions(CommandRequest) returns (CommandResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_WORKER] };
+    option (sabo.options.service_code) = 6106;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+}
+
+// Empty command body. The clock is the domain clock.
+message CommandRequest {
+  // Idempotency key for this run.
+  string idempotency_key = 1;
+}
+
+// How many rows the command changed.
+message CommandResponse {
+  // Rows updated.
+  int32 changed = 1;
+  // Cache tags to purge.
+  repeated string tags = 2;
+}

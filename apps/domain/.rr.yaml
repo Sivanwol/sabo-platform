@@ -1,0 +1,17 @@
+version: "3"
+
+grpc:
+  listen: tcp://0.0.0.0:9001
+  proto:
+    - "../../packages/contracts/proto/sabo/domain/v1/seo.proto"
+    - "../../packages/contracts/proto/sabo/domain/v1/identity.proto"
+    - "../../packages/contracts/proto/sabo/domain/v1/maintenance.proto"
+    - "../../packages/contracts/proto/sabo/domain/v1/catalog.proto"
+    - "../../packages/contracts/proto/sabo/domain/v1/files.proto"
+
+server:
+  command: "php grpc-server.php"
+
+logs:
+  level: info
+  mode: production

@@ -1,0 +1,29 @@
+syntax = "proto3";
+
+package sabo.registry;
+
+// Shared error codes. The wire value is the name.
+enum ErrorCode {
+  // Unset.
+  ERROR_CODE_UNSPECIFIED = 0;
+  // Input failed schema or field rules.
+  VALIDATION_FAILED = 1;
+  // The record does not exist.
+  NOT_FOUND = 2;
+  // The actor may not do this.
+  FORBIDDEN = 3;
+  // The version is older than the stored row.
+  CONFLICT_STALE = 4;
+  // A lock was not acquired in time.
+  RESOURCE_BUSY = 5;
+  // Too many attempts.
+  RATE_LIMITED = 6;
+  // An external provider failed.
+  PROVIDER_FAILED = 7;
+  // Unexpected failure. Safe message only.
+  INTERNAL = 8;
+  // The transaction failed after every attempt.
+  TRANSACTION_FAILED = 9;
+  // The caller is not in the RPC access list.
+  PERMISSION_DENIED = 10;
+}
