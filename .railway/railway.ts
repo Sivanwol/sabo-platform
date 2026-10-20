@@ -161,6 +161,10 @@ export default defineRailway(() => {
             // Must be the public https:// domain — http APP_URL makes Filament
             // emit mixed-content asset URLs on Railway's TLS edge.
             APP_URL: preserve(),
+            // Filament login reads the shared users table; domain owns schema.
+            DB_CONNECTION: "pgsql",
+            DB_URL: db.env.DATABASE_URL,
+            AUTH_MODEL: "App\\Models\\User",
             DOMAIN_GRPC_ADDR: domain.env.RAILWAY_PRIVATE_DOMAIN,
             PLATFORM_API_GRPC_ADDR: platformApi.env.RAILWAY_PRIVATE_DOMAIN,
             REDIS_URL: cache.env.REDIS_URL,
