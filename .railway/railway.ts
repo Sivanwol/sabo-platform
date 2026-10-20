@@ -158,6 +158,8 @@ export default defineRailway(() => {
             APP_ENV: "develop",
             APP_DEBUG: "false",
             APP_KEY: preserve(),
+            // Must be the public https:// domain — http APP_URL makes Filament
+            // emit mixed-content asset URLs on Railway's TLS edge.
             APP_URL: preserve(),
             DOMAIN_GRPC_ADDR: domain.env.RAILWAY_PRIVATE_DOMAIN,
             PLATFORM_API_GRPC_ADDR: platformApi.env.RAILWAY_PRIVATE_DOMAIN,
