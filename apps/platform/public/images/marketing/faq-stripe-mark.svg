@@ -1,0 +1,7 @@
+<svg width="80" height="28" viewBox="0 0 80 28" fill="none" xmlns="http://www.w3.org/2000/svg" aria-hidden="true">
+  <!-- Figma 87:5139 — yellow / dark / red ticks, authored flat-left / rounded-right.
+       marketing-faq.tsx mirrors with -scale-x-100 so the flat edge tucks into the pill's physical RIGHT (RTL start). -->
+  <path d="M0 0h62a6 6 0 0 1 0 12H0V0Z" fill="#FFC800"/>
+  <path d="M0 8h47a6 6 0 0 1 0 12H0V8Z" fill="#152217"/>
+  <path d="M0 16h74a6 6 0 0 1 0 12H0V16Z" fill="#EE2418"/>
+</svg>

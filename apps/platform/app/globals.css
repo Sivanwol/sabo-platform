@@ -1,0 +1,77 @@
+@import "tailwindcss";
+
+@theme {
+  --font-sans: "Instrument Sans", ui-sans-serif, system-ui, sans-serif,
+    "Apple Color Emoji", "Segoe UI Emoji", "Segoe UI Symbol", "Noto Color Emoji";
+  --font-marketing: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
+
+  --color-sabo-yellow: #ffc800;
+  --color-sabo-red: #ee2418;
+  --color-sabo-black: #1e1e1e;
+  --color-sabo-gray: #7c7878;
+  --color-sabo-surface-muted: #f8f8f8;
+  --color-sabo-surface: #fcfcfc;
+  --color-sabo-green: #2a4e30;
+  --color-sabo-dark: #152217;
+  --color-sabo-cream: #fff7eb;
+  --color-sabo-green-deep: #1f3823;
+  --color-sabo-border: #e8e8e8;
+  --color-sabo-positive: #60ba79;
+
+  --shadow-sabo-card: 0 0 9.8px rgb(92 123 185 / 0.25);
+  --shadow-sabo-card-soft: 0 0 9.8px rgb(92 123 185 / 0.15);
+  --radius-sabo-card: 25px;
+  --radius-sabo-panel: 35px;
+
+  --color-background: var(--background);
+  --color-foreground: var(--foreground);
+  --color-card: var(--card);
+  --color-card-foreground: var(--card-foreground);
+  --color-popover: var(--popover);
+  --color-popover-foreground: var(--popover-foreground);
+  --color-primary: var(--primary);
+  --color-primary-foreground: var(--primary-foreground);
+  --color-secondary: var(--secondary);
+  --color-secondary-foreground: var(--secondary-foreground);
+  --color-muted: var(--muted);
+  --color-muted-foreground: var(--muted-foreground);
+  --color-accent: var(--accent);
+  --color-accent-foreground: var(--accent-foreground);
+  --color-destructive: var(--destructive);
+  --color-destructive-foreground: var(--destructive-foreground);
+  --color-border: var(--border);
+  --color-input: var(--input);
+  --color-ring: var(--ring);
+}
+
+:root {
+  --background: oklch(0.985 0.018 94);
+  --foreground: oklch(0.24 0.04 248);
+  --card: oklch(1 0 0);
+  --card-foreground: oklch(0.24 0.04 248);
+  --popover: oklch(1 0 0);
+  --popover-foreground: oklch(0.24 0.04 248);
+  --primary: oklch(0.55 0.15 176);
+  --primary-foreground: oklch(0.99 0.01 96);
+  --secondary: oklch(0.94 0.06 51);
+  --secondary-foreground: oklch(0.32 0.06 35);
+  --muted: oklch(0.95 0.025 210);
+  --muted-foreground: oklch(0.48 0.045 240);
+  --accent: oklch(0.91 0.08 333);
+  --accent-foreground: oklch(0.32 0.07 333);
+  --destructive: oklch(0.6 0.19 24);
+  --destructive-foreground: oklch(0.99 0.01 96);
+  --border: oklch(0.88 0.035 205);
+  --input: oklch(0.9 0.035 205);
+  --ring: oklch(0.65 0.16 176);
+}
+
+@layer base {
+  * {
+    @apply border-border;
+  }
+
+  body {
+    @apply bg-background text-foreground;
+  }
+}

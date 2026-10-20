@@ -1,0 +1,14 @@
+<svg width="168" height="320" viewBox="0 0 168 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!--
+    Figma Group 90 side accent — horizontal capsule bars (0°), mirrored for the right edge.
+    Paths are authored horizontal so CSS never needs rotate/skew.
+  -->
+  <path d="M168 18 H20 A20 20 0 0 0 20 58 H168 Z" fill="#172217"/>
+  <path d="M168 46 H50 A20 20 0 0 0 50 86 H168 Z" fill="#172217"/>
+  <path d="M168 74 H10 A20 20 0 0 0 10 114 H168 Z" fill="#FEC800"/>
+  <path d="M168 102 H36 A20 20 0 0 0 36 142 H168 Z" fill="#172217"/>
+  <path d="M168 130 H70 A18 18 0 0 0 70 166 H168 Z" fill="#FEC800"/>
+  <path d="M168 158 H28 A18 18 0 0 0 28 194 H168 Z" fill="#172217"/>
+  <path d="M168 210 H80 A16 16 0 0 0 80 242 H168 Z" fill="#EF231A"/>
+  <path d="M168 236 H104 A16 16 0 0 0 104 268 H168 Z" fill="#EF231A"/>
+</svg>

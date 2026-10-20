@@ -1,0 +1,8 @@
+<svg width="322" height="113" viewBox="0 0 322 113" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!-- yellow top bar: 273.7 × 48.3, rounded on the right -->
+  <path d="M0 0 H249.55 A24.15 24.15 0 0 1 249.55 48.3 H0 Z" fill="#FEC800"/>
+  <!-- white mid bar: 213.325 × 48.3 -->
+  <path d="M0 36.22 H189.175 A24.15 24.15 0 0 1 189.175 84.52 H0 Z" fill="#FFFFFF"/>
+  <!-- red bottom bar: 322 × 48.3 -->
+  <path d="M0 64.4 H297.85 A24.15 24.15 0 0 1 297.85 112.7 H0 Z" fill="#EF231A"/>
+</svg>

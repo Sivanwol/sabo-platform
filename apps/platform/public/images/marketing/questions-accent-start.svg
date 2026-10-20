@@ -1,0 +1,15 @@
+<svg width="168" height="320" viewBox="0 0 168 320" fill="none" xmlns="http://www.w3.org/2000/svg">
+  <!--
+    Figma Group 92 side accent — horizontal capsule bars (0°).
+    Yellow blends into the board; black/red read as edge strokes.
+    Paths are authored horizontal so CSS never needs rotate/skew.
+  -->
+  <path d="M0 18 H148 A20 20 0 0 1 148 58 H0 Z" fill="#172217"/>
+  <path d="M0 46 H118 A20 20 0 0 1 118 86 H0 Z" fill="#172217"/>
+  <path d="M0 74 H158 A20 20 0 0 1 158 114 H0 Z" fill="#FEC800"/>
+  <path d="M0 102 H132 A20 20 0 0 1 132 142 H0 Z" fill="#172217"/>
+  <path d="M0 130 H98 A18 18 0 0 1 98 166 H0 Z" fill="#FEC800"/>
+  <path d="M0 158 H140 A18 18 0 0 1 140 194 H0 Z" fill="#172217"/>
+  <path d="M0 210 H88 A16 16 0 0 1 88 242 H0 Z" fill="#EF231A"/>
+  <path d="M0 236 H64 A16 16 0 0 1 64 268 H0 Z" fill="#EF231A"/>
+</svg>
