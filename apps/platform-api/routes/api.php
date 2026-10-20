@@ -3,14 +3,22 @@
 use App\Http\Controllers\FileUploadController;
 use App\Http\Controllers\MarketingController;
 use App\Support\RespondsWithEnvelope;
+use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Sabo\Contracts\DomainClient;
 use Sabo\Contracts\Exceptions\Forbidden;
+use Sabo\Contracts\Exceptions\ProviderFailed;
 use Sabo\Contracts\ServiceCode;
 
 Route::middleware('guard:guest')->group(function () {
     Route::get('seo/pages/{key}', function (string $key, DomainClient $domain) {
-        $row = $domain->call('SeoService', 'GetPage', 'PLATFORM_API', ['key' => $key]);
+        try {
+            $row = $domain->call('SeoService', 'GetPage', 'PLATFORM_API', ['key' => $key]);
+        } catch (ProviderFailed $e) {
+            // ponytail: missing seo_pages (or domain down) must not 503 marketing pages
+            Log::warning('SEO page provider unavailable', ['key' => $key, 'message' => $e->getMessage()]);
+            $row = [];
+        }
 
         return RespondsWithEnvelope::json(ServiceCode::GuestSeoPageShow, [
             'key' => $row['key'] ?? $key,
@@ -18,7 +26,6 @@ Route::middleware('guard:guest')->group(function () {
             'description' => $row['description'] ?? '',
         ]);
     })->service(ServiceCode::GuestSeoPageShow)->name('guest.seo.show');
-
 
     Route::get('marketing/home', [MarketingController::class, 'home'])->service(ServiceCode::GuestMarketingHomeShow)->name('guest.marketing.home');
     Route::get('marketing/couriers', [MarketingController::class, 'couriers'])->service(ServiceCode::GuestMarketingCourierShow)->name('guest.marketing.couriers');
