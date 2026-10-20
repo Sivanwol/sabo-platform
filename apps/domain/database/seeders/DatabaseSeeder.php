@@ -153,8 +153,12 @@ class DatabaseSeeder extends Seeder
             ],
         );
 
-        $this->call(DemoPublishedAdSeeder::class);
-        $this->call(FulfillmentExportSeeder::class);
+        // Factories need fakerphp/faker (require-dev). Skip demo factory seeds
+        // on production images built with composer --no-dev.
+        if (class_exists(\Faker\Generator::class)) {
+            $this->call(DemoPublishedAdSeeder::class);
+            $this->call(FulfillmentExportSeeder::class);
+        }
     }
 
     private function demoEmailDomain(): string

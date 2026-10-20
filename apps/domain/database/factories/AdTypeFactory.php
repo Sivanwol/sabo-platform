@@ -19,12 +19,12 @@ class AdTypeFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->words(2, true),
-            'slug' => $this->faker->unique()->slug(),
-            'kind' => $this->faker->randomElement(AdTypeKind::values()),
+            'name' => fake()->words(2, true),
+            'slug' => fake()->unique()->slug(),
+            'kind' => fake()->randomElement(AdTypeKind::values()),
             'is_active' => true,
             'is_public' => true,
-            'sort_order' => $this->faker->numberBetween(1, 50),
+            'sort_order' => fake()->numberBetween(1, 50),
         ];
     }
 
