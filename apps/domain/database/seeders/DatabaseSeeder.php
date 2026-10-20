@@ -34,6 +34,7 @@ class DatabaseSeeder extends Seeder
     {
         $this->call(RoleAndPermissionSeeder::class);
         $this->call(MarketingHomeSeeder::class);
+        $this->call(SeoPagesSeeder::class);
         $this->seedCreditAndPricingDefaults();
 
         $israelCitiesPath = env(
