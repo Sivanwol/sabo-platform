@@ -5,6 +5,7 @@ namespace App\Filament\Resources\MarketingFaqs\Tables;
 use App\Enums\FaqPlacement;
 use App\Filament\Resources\MarketingFaqs\MarketingFaqsResource;
 use App\Grpc\MarketingWriteGateway;
+use App\Models\MarketingFaqRecord;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -54,7 +55,7 @@ class MarketingFaqsTable
                         ->action(function (Collection $records): void {
                             $writer = app(MarketingWriteGateway::class);
                             foreach ($records as $record) {
-                                $id = is_array($record) ? (string) ($record['id'] ?? '') : (string) $record;
+                                $id = (string) $record->getKey();
                                 if ($id !== '') {
                                     $writer->deleteFaq(['id' => $id]);
                                 }
@@ -64,6 +65,6 @@ class MarketingFaqsTable
                         }),
                 ]),
             ])
-            ->recordUrl(fn (array $record): string => MarketingFaqsResource::getUrl('edit', ['record' => $record['id']]));
+            ->recordUrl(fn (MarketingFaqRecord $record): string => MarketingFaqsResource::getUrl('edit', ['record' => $record->getKey()]));
     }
 }

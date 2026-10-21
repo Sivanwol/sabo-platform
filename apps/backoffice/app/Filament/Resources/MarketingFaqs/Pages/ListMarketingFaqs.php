@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MarketingFaqs\Pages;
 
 use App\Filament\Resources\MarketingFaqs\MarketingFaqsResource;
 use App\Grpc\DomainGateway;
+use App\Models\MarketingFaqRecord;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Table;
@@ -24,14 +25,21 @@ class ListMarketingFaqs extends ListRecords
     public function table(Table $table): Table
     {
         return parent::table($table)
-            ->records(fn (): array => collect(app(DomainGateway::class)->listFaqs())
-                ->keyBy('id')
-                ->all())
+            ->records(fn (): array => $this->faqRecords())
             ->resolveSelectedRecordsUsing(fn (array $keys): Collection => collect(
-                Arr::only(
-                    collect(app(DomainGateway::class)->listFaqs())->keyBy('id')->all(),
-                    $keys,
-                ),
+                Arr::only($this->faqRecords(), $keys),
             ));
+    }
+
+    /**
+     * @return array<string, MarketingFaqRecord>
+     */
+    private function faqRecords(): array
+    {
+        return collect(app(DomainGateway::class)->listFaqs())
+            ->mapWithKeys(fn (array $row): array => [
+                (string) $row['id'] => MarketingFaqRecord::fromRow($row),
+            ])
+            ->all();
     }
 }

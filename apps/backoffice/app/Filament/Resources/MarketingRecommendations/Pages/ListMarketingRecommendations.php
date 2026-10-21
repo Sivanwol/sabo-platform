@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MarketingRecommendations\Pages;
 
 use App\Filament\Resources\MarketingRecommendations\MarketingRecommendationsResource;
 use App\Grpc\DomainGateway;
+use App\Models\MarketingRecommendationRecord;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Table;
@@ -24,14 +25,21 @@ class ListMarketingRecommendations extends ListRecords
     public function table(Table $table): Table
     {
         return parent::table($table)
-            ->records(fn (): array => collect(app(DomainGateway::class)->listRecommendations())
-                ->keyBy('id')
-                ->all())
+            ->records(fn (): array => $this->recommendationRecords())
             ->resolveSelectedRecordsUsing(fn (array $keys): Collection => collect(
-                Arr::only(
-                    collect(app(DomainGateway::class)->listRecommendations())->keyBy('id')->all(),
-                    $keys,
-                ),
+                Arr::only($this->recommendationRecords(), $keys),
             ));
+    }
+
+    /**
+     * @return array<string, MarketingRecommendationRecord>
+     */
+    private function recommendationRecords(): array
+    {
+        return collect(app(DomainGateway::class)->listRecommendations())
+            ->mapWithKeys(fn (array $row): array => [
+                (string) $row['id'] => MarketingRecommendationRecord::fromRow($row),
+            ])
+            ->all();
     }
 }

@@ -4,6 +4,7 @@ namespace App\Filament\Resources\MarketingRecommendations\Tables;
 
 use App\Filament\Resources\MarketingRecommendations\MarketingRecommendationsResource;
 use App\Grpc\MarketingWriteGateway;
+use App\Models\MarketingRecommendationRecord;
 use Filament\Actions\BulkActionGroup;
 use Filament\Actions\DeleteBulkAction;
 use Filament\Actions\EditAction;
@@ -47,7 +48,7 @@ class MarketingRecommendationsTable
                         ->action(function (Collection $records): void {
                             $writer = app(MarketingWriteGateway::class);
                             foreach ($records as $record) {
-                                $id = is_array($record) ? (string) ($record['id'] ?? '') : (string) $record;
+                                $id = (string) $record->getKey();
                                 if ($id !== '') {
                                     $writer->deleteRecommendation(['id' => $id]);
                                 }
@@ -57,6 +58,6 @@ class MarketingRecommendationsTable
                         }),
                 ]),
             ])
-            ->recordUrl(fn (array $record): string => MarketingRecommendationsResource::getUrl('edit', ['record' => $record['id']]));
+            ->recordUrl(fn (MarketingRecommendationRecord $record): string => MarketingRecommendationsResource::getUrl('edit', ['record' => $record->getKey()]));
     }
 }
