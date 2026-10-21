@@ -23,7 +23,7 @@ class PublishedAdFactory extends Factory
     public function definition(): array
     {
         return [
-            'public_number' => $this->faker->unique()->numberBetween(1000000, 9999999),
+            'public_number' => fake()->unique()->numberBetween(1000000, 9999999),
             'advertiser_profile_id' => AdvertiserProfile::factory(),
             'ad_type_id' => AdType::factory(),
             'city_id' => City::factory(),
@@ -71,7 +71,7 @@ class PublishedAdFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'category_id' => null,
-            'custom_category' => $value ?? $this->faker->words(2, true),
+            'custom_category' => $value ?? fake()->words(2, true),
         ]);
     }
 }

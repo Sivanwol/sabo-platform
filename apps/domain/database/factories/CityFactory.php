@@ -17,11 +17,11 @@ class CityFactory extends Factory
      */
     public function definition(): array
     {
-        $name = $this->faker->city().' '.$this->faker->unique()->numberBetween(1000, 9999);
+        $name = fake()->city().' '.fake()->unique()->numberBetween(1000, 9999);
 
         return [
             'name' => $name,
-            'slug' => str($name)->slug()->append('-'.$this->faker->unique()->numberBetween(1000, 9999))->toString(),
+            'slug' => str($name)->slug()->append('-'.fake()->unique()->numberBetween(1000, 9999))->toString(),
             'status' => 'active',
         ];
     }

@@ -18,12 +18,12 @@ class CategoryFactory extends Factory
     public function definition(): array
     {
         return [
-            'name' => $this->faker->unique()->word(),
-            'slug' => $this->faker->unique()->slug(),
+            'name' => fake()->unique()->word(),
+            'slug' => fake()->unique()->slug(),
             'icon_key' => 'store',
             'color_key' => 'slate',
             'is_active' => true,
-            'sort_order' => $this->faker->numberBetween(50, 500),
+            'sort_order' => fake()->numberBetween(50, 500),
         ];
     }
 }

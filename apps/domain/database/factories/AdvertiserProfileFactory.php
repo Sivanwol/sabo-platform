@@ -26,9 +26,9 @@ class AdvertiserProfileFactory extends Factory
             'category_id' => Category::query()->inRandomOrder()->value('id') ?? Category::factory()->create()->id,
             'custom_category' => null,
             'advertiser_type' => 'business',
-            'display_name' => $this->faker->company(),
-            'street' => $this->faker->streetName(),
-            'building_number' => (string) $this->faker->buildingNumber(),
+            'display_name' => fake()->company(),
+            'street' => fake()->streetName(),
+            'building_number' => (string) fake()->buildingNumber(),
         ];
     }
 
@@ -41,7 +41,7 @@ class AdvertiserProfileFactory extends Factory
     {
         return $this->state(fn (array $attributes): array => [
             'category_id' => null,
-            'custom_category' => $value ?? $this->faker->words(2, true),
+            'custom_category' => $value ?? fake()->words(2, true),
         ]);
     }
 }
