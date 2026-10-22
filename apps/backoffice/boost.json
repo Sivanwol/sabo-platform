@@ -1,0 +1,22 @@
+{
+    "agents": [
+        "claude_code",
+        "cursor"
+    ],
+    "cloud": false,
+    "guidelines": true,
+    "mcp": true,
+    "nightwatch": true,
+    "packages": [
+        "filament/filament"
+    ],
+    "sail": false,
+    "skills": [
+        "infer-conventions",
+        "laravel-best-practices",
+        "testing-best-practices",
+        "configure-nightwatch",
+        "tailwindcss-development",
+        "filament-development"
+    ]
+}
