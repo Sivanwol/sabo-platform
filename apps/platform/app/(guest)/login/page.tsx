@@ -1,6 +1,5 @@
 import type { Metadata } from "next";
 import { MarketingLoginPage } from "@/components/marketing/marketing-login-page";
-import { loadMarketingHome } from "@/lib/load-marketing";
 import { marketingRoutes } from "@/lib/marketing-routes";
 import { metadataFor } from "@/lib/seo";
 
@@ -11,14 +10,11 @@ export const metadata: Metadata = metadataFor({
 });
 
 /** Public login placeholder: header + footer until auth UI exists. */
-export default async function Page() {
-    const home = await loadMarketingHome();
-    const routes = marketingRoutes();
-
+export default function Page() {
     return (
         <MarketingLoginPage
-            contact={home.contact}
-            routes={routes}
+            contact={{ email: null, phone: null }}
+            routes={marketingRoutes()}
             title="התחברות"
         />
     );
