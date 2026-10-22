@@ -14,6 +14,15 @@ class DomainGatewayTest extends TestCase
         {
             public function call(string $service, string $rpc, string $caller, array $payload): array
             {
+                if ($service === 'IdentityService' && $rpc === 'AuthenticateStaff') {
+                    return [
+                        'user_id' => 'user-1',
+                        'name' => 'Admin',
+                        'email' => (string) $payload['email'],
+                        'roles' => ['admin'],
+                    ];
+                }
+
                 return [
                     'key' => 'home',
                     'title' => 'Sabo',
@@ -26,5 +35,8 @@ class DomainGatewayTest extends TestCase
 
         $this->assertSame('home', $gateway->seoPages()[0]['key']);
         $this->assertSame('Haifa', $gateway->listResource('CitiesResource')[0]['name']);
+        $staff = $gateway->authenticateStaff('admin@example.com', 'password');
+        $this->assertSame('user-1', $staff['user_id']);
+        $this->assertSame(['admin'], $staff['roles']);
     }
 }

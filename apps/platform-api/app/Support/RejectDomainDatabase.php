@@ -12,10 +12,12 @@ final class RejectDomainDatabase
     /**
      * Throw when a domain database URL is configured.
      */
-    public static function check(?string $url): void
+    public static function check(?string $databaseUrl = null, ?string $dbUrl = null): void
     {
-        if (is_string($url) && $url !== '') {
-            throw new RuntimeException('platform-api must not use the domain database');
+        foreach ([$databaseUrl, $dbUrl] as $url) {
+            if (is_string($url) && $url !== '') {
+                throw new RuntimeException('platform-api must not use the domain database');
+            }
         }
     }
 }

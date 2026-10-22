@@ -16,6 +16,31 @@ final class DomainGateway
     ) {}
 
     /**
+     * Staff login check. Password is verified on the domain only.
+     *
+     * @return array{user_id: string, name: string, email: string, roles: list<string>}
+     */
+    public function authenticateStaff(string $email, string $password): array
+    {
+        $result = $this->client->call(
+            'IdentityService',
+            'AuthenticateStaff',
+            'BACKOFFICE',
+            fn (): array => $this->domain()->call('IdentityService', 'AuthenticateStaff', 'BACKOFFICE', [
+                'email' => $email,
+                'password' => $password,
+            ]),
+        );
+
+        return [
+            'user_id' => (string) ($result['user_id'] ?? ''),
+            'name' => (string) ($result['name'] ?? ''),
+            'email' => (string) ($result['email'] ?? $email),
+            'roles' => array_values(array_map('strval', $result['roles'] ?? [])),
+        ];
+    }
+
+    /**
      * SEO page keys the editor can open.
      *
      * @return list<array{key: string, title: string}>

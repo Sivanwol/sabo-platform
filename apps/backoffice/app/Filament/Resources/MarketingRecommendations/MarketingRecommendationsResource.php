@@ -75,10 +75,12 @@ class MarketingRecommendationsResource extends Resource
     }
 
     /**
+     * Recommendations load through domain gRPC, never Eloquent.
+     *
      * @return Builder<MarketingRecommendationRecord>
      */
     public static function getEloquentQuery(): Builder
     {
-        return MarketingRecommendationRecord::query();
+        throw new \RuntimeException('Marketing recommendations load through domain gRPC');
     }
 }

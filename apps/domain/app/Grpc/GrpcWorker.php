@@ -11,6 +11,7 @@ final class GrpcWorker
         private readonly CallerGuard $callers = new CallerGuard,
         private readonly CatalogHandler $catalog = new CatalogHandler,
         private readonly FileHandler $files = new FileHandler,
+        private readonly IdentityHandler $identity = new IdentityHandler,
         private readonly MarketingHandler $marketing = new MarketingHandler,
     ) {}
 
@@ -56,6 +57,12 @@ final class GrpcWorker
             };
         }
 
+        if ($service === 'IdentityService') {
+            return match ($rpc) {
+                'AuthenticateStaff' => $this->identity->authenticateStaff($payload),
+                default => null,
+            };
+        }
 
         if ($service === 'MarketingService') {
             return match ($rpc) {

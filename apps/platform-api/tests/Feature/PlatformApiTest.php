@@ -75,10 +75,10 @@ class PlatformApiTest extends TestCase
 
     public function test_domain_database_url_is_rejected(): void
     {
-        RejectDomainDatabase::check(null);
-        RejectDomainDatabase::check('');
+        RejectDomainDatabase::check(null, null);
+        RejectDomainDatabase::check('', '');
         $this->expectException(RuntimeException::class);
-        RejectDomainDatabase::check('postgres://domain');
+        RejectDomainDatabase::check('postgres://domain', null);
     }
 
     public function test_shaliach_token_is_rejected_on_staff_routes(): void

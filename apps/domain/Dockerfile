@@ -21,6 +21,7 @@ EXPOSE 9001
 
 CMD ["sh", "-c", "php artisan migrate --force && exec php grpc-server.php"]
 
+# Final stage = Railway default. PR and develop must not migrate shared Postgres.
 FROM base AS production
 
 RUN composer install --no-interaction --prefer-dist --no-dev --optimize-autoloader \

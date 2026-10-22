@@ -7,6 +7,15 @@
  *   domain/platform-api/worker/scheduler → apps/{domain|platform-api}/Dockerfile
  *   backoffice → apps/backoffice/Dockerfile
  *   platform → apps/platform/Dockerfile
+ * Domain must build the `production` stage (no migrate-on-boot). That is the
+ * Dockerfile's final stage, so leaving Docker Target empty is correct.
+ *
+ * PR environments (Project Settings → Environments):
+ *   - Enable PR environments with base environment `develop`
+ *   - Enable Focused PR environments so Postgres is skipped when nothing
+ *     references `${{Postgres.*}}` (domain uses a preserved public DB URL)
+ * Set domain DB_URL once in develop to the Postgres public proxy URL. PR
+ * copies keep that value and do not get a fresh database volume.
  */
 import {
     bucket,
@@ -74,7 +83,9 @@ export default defineRailway(() => {
             APP_KEY: preserve(),
             APP_URL: "http://domain.railway.internal",
             DB_CONNECTION: "pgsql",
-            DB_URL: db.env.DATABASE_URL,
+            // Public proxy URL of develop Postgres (not ${{Postgres.DATABASE_URL}}).
+            // preserve() keeps the same URL on PR environment copies.
+            DB_URL: preserve(),
             DOMAIN_GRPC_LISTEN: "tcp://[::]:9001",
             QUEUE_CONNECTION: "database",
             CACHE_STORE: "database",
@@ -161,10 +172,7 @@ export default defineRailway(() => {
             // Must be the public https:// domain — http APP_URL makes Filament
             // emit mixed-content asset URLs on Railway's TLS edge.
             APP_URL: preserve(),
-            // Filament login reads the shared users table; domain owns schema.
-            DB_CONNECTION: "pgsql",
-            DB_URL: db.env.DATABASE_URL,
-            AUTH_MODEL: "App\\Models\\User",
+            // Staff auth and all data go through domain gRPC — no Postgres URL.
             DOMAIN_GRPC_ADDR: domain.env.RAILWAY_PRIVATE_DOMAIN,
             PLATFORM_API_GRPC_ADDR: platformApi.env.RAILWAY_PRIVATE_DOMAIN,
             REDIS_URL: cache.env.REDIS_URL,

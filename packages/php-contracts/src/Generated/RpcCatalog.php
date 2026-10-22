@@ -170,6 +170,17 @@ final class RpcCatalog
   ),
   13 => 
   array (
+    'service' => 'IdentityService',
+    'rpc' => 'AuthenticateStaff',
+    'code' => 6004,
+    'deadline' => 3000,
+    'callers' => 
+    array (
+      0 => 'BACKOFFICE',
+    ),
+  ),
+  14 => 
+  array (
     'service' => 'MaintenanceService',
     'rpc' => 'ExpireDueAds',
     'code' => 6101,
@@ -179,7 +190,7 @@ final class RpcCatalog
       0 => 'PLATFORM_WORKER',
     ),
   ),
-  14 => 
+  15 => 
   array (
     'service' => 'MaintenanceService',
     'rpc' => 'PublishScheduledAds',
@@ -190,7 +201,7 @@ final class RpcCatalog
       0 => 'PLATFORM_WORKER',
     ),
   ),
-  15 => 
+  16 => 
   array (
     'service' => 'MaintenanceService',
     'rpc' => 'CloseApplicantWindows',
@@ -201,7 +212,7 @@ final class RpcCatalog
       0 => 'PLATFORM_WORKER',
     ),
   ),
-  16 => 
+  17 => 
   array (
     'service' => 'MaintenanceService',
     'rpc' => 'ExpireCreditLots',
@@ -212,7 +223,7 @@ final class RpcCatalog
       0 => 'PLATFORM_WORKER',
     ),
   ),
-  17 => 
+  18 => 
   array (
     'service' => 'MaintenanceService',
     'rpc' => 'GrantMonthlyCredits',
@@ -223,7 +234,7 @@ final class RpcCatalog
       0 => 'PLATFORM_WORKER',
     ),
   ),
-  18 => 
+  19 => 
   array (
     'service' => 'MaintenanceService',
     'rpc' => 'ProcessAccountDeletions',
@@ -234,7 +245,7 @@ final class RpcCatalog
       0 => 'PLATFORM_WORKER',
     ),
   ),
-  19 => 
+  20 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'GetHomePayload',
@@ -245,7 +256,7 @@ final class RpcCatalog
       0 => 'PLATFORM_API',
     ),
   ),
-  20 => 
+  21 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'GetCourierPayload',
@@ -256,7 +267,7 @@ final class RpcCatalog
       0 => 'PLATFORM_API',
     ),
   ),
-  21 => 
+  22 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'ListDeliveries',
@@ -267,7 +278,7 @@ final class RpcCatalog
       0 => 'PLATFORM_API',
     ),
   ),
-  22 => 
+  23 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'ListFaqs',
@@ -278,7 +289,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  23 => 
+  24 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'UpsertFaq',
@@ -289,7 +300,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  24 => 
+  25 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'DeleteFaq',
@@ -300,7 +311,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  25 => 
+  26 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'GetHomeSettings',
@@ -311,7 +322,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  26 => 
+  27 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'UpsertHomeSettings',
@@ -322,7 +333,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  27 => 
+  28 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'ListRecommendations',
@@ -333,7 +344,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  28 => 
+  29 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'UpsertRecommendation',
@@ -344,7 +355,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  29 => 
+  30 => 
   array (
     'service' => 'MarketingService',
     'rpc' => 'DeleteRecommendation',
@@ -355,7 +366,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  30 => 
+  31 => 
   array (
     'service' => 'SeoService',
     'rpc' => 'GetPage',
@@ -367,7 +378,7 @@ final class RpcCatalog
       1 => 'BACKOFFICE',
     ),
   ),
-  31 => 
+  32 => 
   array (
     'service' => 'SeoService',
     'rpc' => 'UpsertPage',
@@ -378,7 +389,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  32 => 
+  33 => 
   array (
     'service' => 'MailService',
     'rpc' => 'Preview',
@@ -389,7 +400,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  33 => 
+  34 => 
   array (
     'service' => 'MailService',
     'rpc' => 'TestSend',
@@ -400,7 +411,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  34 => 
+  35 => 
   array (
     'service' => 'CacheService',
     'rpc' => 'Invalidate',
@@ -411,7 +422,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  35 => 
+  36 => 
   array (
     'service' => 'CacheService',
     'rpc' => 'InvalidateMarketing',
@@ -422,7 +433,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  36 => 
+  37 => 
   array (
     'service' => 'JobService',
     'rpc' => 'ListFailed',
@@ -433,7 +444,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  37 => 
+  38 => 
   array (
     'service' => 'ContentService',
     'rpc' => 'CreatePreviewToken',

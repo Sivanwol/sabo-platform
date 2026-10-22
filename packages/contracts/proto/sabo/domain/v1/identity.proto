@@ -13,6 +13,14 @@ service IdentityService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 3000;
   }
+
+  // Staff login for the back office. Password hash never leaves the domain.
+  rpc AuthenticateStaff(AuthenticateStaffRequest) returns (AuthenticateStaffResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6004;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
 }
 
 // Registration payload after platform-api field checks.
@@ -33,4 +41,24 @@ message RegisterResponse {
   string user_id = 1;
   // Page key to open after registration.
   string landing_page_key = 2;
+}
+
+// Staff credentials from the Filament login form.
+message AuthenticateStaffRequest {
+  // Email address.
+  string email = 1;
+  // Plain password. Checked on the domain only.
+  string password = 2;
+}
+
+// Session fields for a staff member. No password hash.
+message AuthenticateStaffResponse {
+  // User id.
+  string user_id = 1;
+  // Display name.
+  string name = 2;
+  // Email address.
+  string email = 3;
+  // Staff role names: super_admin, admin, operator.
+  repeated string roles = 4;
 }

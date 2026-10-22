@@ -75,10 +75,12 @@ class MarketingFaqsResource extends Resource
     }
 
     /**
+     * FAQs load through domain gRPC, never Eloquent.
+     *
      * @return Builder<MarketingFaqRecord>
      */
     public static function getEloquentQuery(): Builder
     {
-        return MarketingFaqRecord::query();
+        throw new \RuntimeException('Marketing FAQs load through domain gRPC');
     }
 }
