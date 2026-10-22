@@ -64,6 +64,19 @@ final class StaffUser implements Authenticatable, FilamentUser, HasAvatar, HasNa
         return null;
     }
 
+    /**
+     * Filament notifications / auth helpers expect Eloquent's getKey() on the auth user.
+     */
+    public function getKey(): string
+    {
+        return $this->id;
+    }
+
+    public function getRouteKey(): string
+    {
+        return $this->id;
+    }
+
     public function getAuthIdentifierName(): string
     {
         return 'id';

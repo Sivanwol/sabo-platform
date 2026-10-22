@@ -25,5 +25,7 @@ class StaffUserFilamentContractsTest extends TestCase
         $this->assertNull($user->getFilamentAvatarUrl());
         $this->assertSame('מנהל מערכת', Filament::getUserName($user));
         $this->assertNotSame('', Filament::getUserAvatarUrl($user));
+        $this->assertSame('user-1', $user->getKey());
+        $this->assertSame('user-1', $user->getRouteKey());
     }
 }
