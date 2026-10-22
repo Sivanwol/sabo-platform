@@ -3,13 +3,15 @@
 namespace App\Models;
 
 use Filament\Models\Contracts\FilamentUser;
+use Filament\Models\Contracts\HasAvatar;
+use Filament\Models\Contracts\HasName;
 use Filament\Panel;
 use Illuminate\Contracts\Auth\Authenticatable;
 
 /**
  * In-session staff identity. Persistence and passwords live on the domain.
  */
-final class StaffUser implements Authenticatable, FilamentUser
+final class StaffUser implements Authenticatable, FilamentUser, HasAvatar, HasName
 {
     /**
      * @param  list<string>  $roles
@@ -50,6 +52,16 @@ final class StaffUser implements Authenticatable, FilamentUser
     public function canAccessPanel(Panel $panel): bool
     {
         return array_intersect($this->roles, ['super_admin', 'admin', 'operator']) !== [];
+    }
+
+    public function getFilamentName(): string
+    {
+        return $this->name;
+    }
+
+    public function getFilamentAvatarUrl(): ?string
+    {
+        return null;
     }
 
     public function getAuthIdentifierName(): string

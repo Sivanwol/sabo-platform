@@ -8,8 +8,6 @@ use App\Models\MarketingRecommendationRecord;
 use Filament\Actions\CreateAction;
 use Filament\Resources\Pages\ListRecords;
 use Filament\Tables\Table;
-use Illuminate\Database\Eloquent\Builder;
-use Illuminate\Database\Eloquent\Relations\Relation;
 use Illuminate\Support\Arr;
 use Illuminate\Support\Collection;
 
@@ -25,12 +23,12 @@ class ListMarketingRecommendations extends ListRecords
     }
 
     /**
-     * Filament still wires a query() closure on list pages; returning null
-     * keeps mount from calling getEloquentQuery() when records() is used.
+     * Clear ListRecords' typed Builder query closure so filter-form boot
+     * does not call getTableQuery() when this page uses records().
      */
-    protected function getTableQuery(): Builder|Relation|null
+    protected function makeTable(): Table
     {
-        return null;
+        return parent::makeTable()->query(null);
     }
 
     public function table(Table $table): Table
