@@ -34,6 +34,17 @@ final class SystemWriteGateway
     }
 
     /**
+     * Create a user (name, email, role). Domain queues the password-reset mail.
+     *
+     * @param  array{name: string, email: string, role: string}  $data
+     * @return array<string, mixed>
+     */
+    public function createUser(array $data): array
+    {
+        return $this->domain->staffModeration('CreateUser', $data);
+    }
+
+    /**
      * @return array<string, mixed>
      */
     public function resolveVehicleDuplicate(string $id): array

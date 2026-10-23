@@ -78,6 +78,7 @@ enum ServiceCode: int
     case DomainStaffUserPasswordReset = 6523;
     case DomainStaffUserSetRole = 6524;
     case DomainStaffVehicleDuplicateResolve = 6525;
+    case DomainStaffUserCreate = 6526;
     case DomainMarketplaceSettingsGet = 6540;
     case DomainMarketplaceSettingsSave = 6541;
     case DomainMarketplacePricingSimulate = 6542;

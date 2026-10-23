@@ -149,6 +149,8 @@ enum ServiceCode {
   DOMAIN_STAFF_USER_SET_ROLE = 6524;
   // Resolve a vehicle duplicate report.
   DOMAIN_STAFF_VEHICLE_DUPLICATE_RESOLVE = 6525;
+  // Create a user from the back office.
+  DOMAIN_STAFF_USER_CREATE = 6526;
   // Read marketplace and pricing settings.
   DOMAIN_MARKETPLACE_SETTINGS_GET = 6540;
   // Save marketplace and pricing settings.

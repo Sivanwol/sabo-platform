@@ -42,6 +42,13 @@ service StaffModerationService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
   }
+  // Create a user with a temporary password and queue a reset email.
+  rpc CreateUser(StaffCreateUserRequest) returns (StaffModerationResult) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6526;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
 }
 
 // System screens that are not plain table CRUD. Back office only.
@@ -113,6 +120,16 @@ message StaffSetUserRoleRequest {
   string user_id = 1;
   // Role name, for example operator.
   string role = 2;
+}
+
+// Create-user input.
+message StaffCreateUserRequest {
+  // Display name.
+  string name = 1;
+  // Login email.
+  string email = 2;
+  // Role the actor may assign, for example advertiser_user.
+  string role = 3;
 }
 
 // Duplicate report id.

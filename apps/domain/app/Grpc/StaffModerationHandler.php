@@ -11,7 +11,9 @@ use App\Support\StaffRoleHierarchy;
 use App\Support\UserModerationManager;
 use App\Support\UserProfileConsistency;
 use Carbon\Carbon;
+use Illuminate\Support\Facades\Hash;
 use Illuminate\Support\Facades\Password;
+use Illuminate\Support\Str;
 use Sabo\Contracts\Exceptions\Forbidden;
 use Sabo\Contracts\Exceptions\NotFound;
 use Sabo\Contracts\Exceptions\ValidationFailed;
@@ -109,6 +111,73 @@ final class StaffModerationHandler
         $this->moderation->record($actor, $target, 'password_reset_link_sent', $target->status, $target->status, metadata: ['password_status' => 'queued']);
 
         return $this->result($target);
+    }
+
+    /**
+     * Create a user the actor may assign a role to. Temporary password + reset mail.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{id: string, status: string}
+     */
+    public function createUser(array $payload): array
+    {
+        $wire = CurrentStaffActor::require();
+        $actor = $this->staff->requireStaff($wire);
+        $name = trim((string) ($payload['name'] ?? ''));
+        $email = strtolower(trim((string) ($payload['email'] ?? '')));
+        $role = trim((string) ($payload['role'] ?? ''));
+
+        if ($name === '') {
+            throw $this->invalid('name', 'יש להזין שם');
+        }
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            throw $this->invalid('email', 'כתובת דוא״ל לא תקינה');
+        }
+        $this->staff->requireCanAssignRole($wire, $role);
+
+        try {
+            Role::findByName($role, 'web');
+        } catch (RoleDoesNotExist) {
+            throw $this->invalid('role', 'התפקיד אינו קיים');
+        }
+
+        if (User::query()->where('email', $email)->exists()) {
+            throw $this->invalid('email', 'כתובת הדוא״ל כבר בשימוש');
+        }
+
+        $accountType = match ($role) {
+            'advertiser_user' => 'advertiser',
+            'delivery_user' => 'delivery',
+            default => null,
+        };
+
+        $user = User::query()->create([
+            'name' => $name,
+            'email' => $email,
+            'password' => Hash::make(Str::password()),
+            'account_type' => $accountType,
+            'status' => 'pending',
+            'must_change_password' => true,
+            'password_changed_at' => null,
+        ]);
+        $user->syncRoles([$role]);
+
+        $this->mail->sendTemplate('auth.password_reset', $user->email, [
+            'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
+            'reset_url' => rtrim((string) config('services.platform.url', config('app.url')), '/').'/reset-password/'.Password::broker()->createToken($user).'?email='.urlencode((string) $user->email),
+        ]);
+
+        $this->moderation->record(
+            $actor,
+            $user,
+            'user_created',
+            null,
+            $user->status,
+            metadata: ['role' => $role, 'password_status' => 'queued'],
+        );
+        $this->staff->log($actor, 'staff.user.created', $user, ['id' => $user->id, 'role' => $role]);
+
+        return $this->result($user);
     }
 
     /**

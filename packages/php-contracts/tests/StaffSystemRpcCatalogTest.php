@@ -22,6 +22,7 @@ class StaffSystemRpcCatalogTest extends TestCase
             'StaffModerationService.Ban' => 6522,
             'StaffModerationService.SendPasswordReset' => 6523,
             'StaffModerationService.SetRole' => 6524,
+            'StaffModerationService.CreateUser' => 6526,
             'StaffSystemService.ResolveVehicleDuplicate' => 6525,
             'StaffSystemService.GetSettings' => 6620,
             'StaffSystemService.UpsertSettings' => 6621,

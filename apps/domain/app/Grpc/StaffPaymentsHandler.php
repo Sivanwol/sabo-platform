@@ -44,10 +44,19 @@ final class StaffPaymentsHandler
             throw new ValidationFailed('הנתונים אינם תקינים (type, description)');
         }
 
+        if ($wallet->advertiserProfile === null) {
+            throw new NotFound;
+        }
+
         try {
             $entry = $this->wallets->adminAdjust($wallet->advertiserProfile, $type, (int) ($payload['credits_delta'] ?? 0), $description, ['actor_id' => (string) $actor->getKey()]);
         } catch (RuntimeException $e) {
-            throw new ValidationFailed($e->getMessage() === 'Insufficient advertiser credits.' ? 'אין מספיק קרדיטים בארנק' : 'הנתונים אינם תקינים (credits_delta)');
+            throw new ValidationFailed(match ($e->getMessage()) {
+                'Insufficient advertiser credits.' => 'אין מספיק קרדיטים בארנק',
+                'Admin credit adjustment cannot be zero.' => 'הנתונים אינם תקינים (credits_delta)',
+                'Unsupported admin credit entry type.' => 'הנתונים אינם תקינים (type)',
+                default => 'הנתונים אינם תקינים (credits_delta)',
+            });
         }
         $this->staff->log($actor, 'staff.credits.adjusted', $wallet, ['entry_id' => $entry->id, 'type' => $type->value, 'credits_delta' => $entry->credits_delta]);
 

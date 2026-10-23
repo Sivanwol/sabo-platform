@@ -95,6 +95,10 @@ class SystemGroupTest extends TestCase
                 'UpsertSettings' => ['group' => $payload['group'], 'values' => ['enabled' => false, 'site_name' => 'חדש']],
                 default => ['id' => (string) $payload['id'], 'status' => 'resolved'],
             },
+            'StaffModerationService' => match ($rpc) {
+                'CreateUser' => ['id' => 'u-new', 'status' => 'pending'],
+                default => ['id' => (string) ($payload['user_id'] ?? ''), 'status' => 'suspended'],
+            },
             default => ['id' => (string) ($payload['user_id'] ?? ''), 'status' => 'suspended'],
         };
     }
@@ -204,6 +208,45 @@ class SystemGroupTest extends TestCase
         $this->assertSame(['user_id' => 'user-1', 'roles' => ['admin']], $suspend[3]);
     }
 
+    public function test_admin_creates_a_user_through_create_user_rpc(): void
+    {
+        Livewire::test(ManageUsers::class)
+            ->assertActionVisible('create')
+            ->callAction('create', [
+                'name' => 'שליח חדש',
+                'email' => 'new@example.com',
+                'role' => 'delivery_user',
+            ]);
+
+        $this->assertSame(['StaffModerationService.CreateUser'], $this->rpcs());
+        $create = collect($this->domainCalls)->firstWhere(1, 'CreateUser');
+        $this->assertSame([
+            'name' => 'שליח חדש',
+            'email' => 'new@example.com',
+            'role' => 'delivery_user',
+        ], $create[2]);
+    }
+
+    public function test_operator_cannot_create_users_and_can_export_moderation_csv(): void
+    {
+        $this->actAs('operator');
+
+        Livewire::test(ManageUsers::class)->assertActionHidden('create');
+        Livewire::test(ManageUserModerationEvents::class)
+            ->assertActionVisible('export_csv')
+            ->assertSee(__('admin.actions.download_csv'));
+
+        $response = $this->get(route('admin.user-moderation-events.export'));
+        $response->assertOk();
+        $response->assertHeader('content-disposition');
+        $this->assertStringContainsString('created_at', $response->streamedContent());
+        $this->assertStringContainsString('courier@example.com', $response->streamedContent());
+        $this->assertContains('StaffResourceService.List', array_map(
+            fn (array $call): string => $call[0].'.'.$call[1],
+            $this->domainCalls,
+        ));
+    }
+
     public function test_edit_saves_the_profile_then_changes_the_role_only_when_it_changed(): void
     {
         Livewire::test(ManageUsers::class)
@@ -272,7 +315,10 @@ class SystemGroupTest extends TestCase
     {
         $this->actAs('operator');
 
-        Livewire::test(ManageUserModerationEvents::class)->assertCanSeeTableRecords(['1'])->assertSee('השהיה')->assertActionHidden('create');
+        Livewire::test(ManageUserModerationEvents::class)
+            ->assertCanSeeTableRecords(['1'])
+            ->assertSee('השהיה')
+            ->assertActionVisible('export_csv');
         Livewire::test(ManageActivities::class)->assertCanSeeTableRecords(['1'])->assertActionHidden('create');
         Livewire::test(ManageMailDeliveryEvents::class)->assertCanSeeTableRecords(['1'])->assertSee('נכשל')->assertActionHidden('create');
 

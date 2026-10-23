@@ -2,6 +2,7 @@
 
 namespace App\Providers\Filament;
 
+use App\Filament\Auth\StaffLogin;
 use App\Filament\Pages\Dashboard;
 use App\Filament\Widgets\UserSignupsChart;
 use App\Filament\Widgets\UserTotalsOverview;
@@ -28,7 +29,7 @@ class AdminPanelProvider extends PanelProvider
             ->default()
             ->id('admin')
             ->path('admin')
-            ->login()
+            ->login(StaffLogin::class)
             ->brandName('ניהול סאבו')
             ->colors([
                 'primary' => Color::Amber,

@@ -787,6 +787,17 @@ final class RpcCatalog
   ),
   69 => 
   array (
+    'service' => 'StaffModerationService',
+    'rpc' => 'CreateUser',
+    'code' => 6526,
+    'deadline' => 5000,
+    'callers' => 
+    array (
+      0 => 'BACKOFFICE',
+    ),
+  ),
+  70 => 
+  array (
     'service' => 'StaffSystemService',
     'rpc' => 'ResolveVehicleDuplicate',
     'code' => 6525,
@@ -796,7 +807,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  70 => 
+  71 => 
   array (
     'service' => 'StaffSystemService',
     'rpc' => 'GetSettings',
@@ -807,7 +818,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  71 => 
+  72 => 
   array (
     'service' => 'StaffSystemService',
     'rpc' => 'UpsertSettings',
@@ -818,7 +829,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  72 => 
+  73 => 
   array (
     'service' => 'MailService',
     'rpc' => 'Preview',
@@ -829,7 +840,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  73 => 
+  74 => 
   array (
     'service' => 'MailService',
     'rpc' => 'TestSend',
@@ -840,7 +851,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  74 => 
+  75 => 
   array (
     'service' => 'CacheService',
     'rpc' => 'Invalidate',
@@ -851,7 +862,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  75 => 
+  76 => 
   array (
     'service' => 'CacheService',
     'rpc' => 'InvalidateMarketing',
@@ -862,7 +873,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  76 => 
+  77 => 
   array (
     'service' => 'CacheService',
     'rpc' => 'InvalidateTags',
@@ -873,7 +884,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  77 => 
+  78 => 
   array (
     'service' => 'FileUrlService',
     'rpc' => 'Sign',
@@ -884,7 +895,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  78 => 
+  79 => 
   array (
     'service' => 'JobService',
     'rpc' => 'ListFailed',
@@ -895,7 +906,7 @@ final class RpcCatalog
       0 => 'BACKOFFICE',
     ),
   ),
-  79 => 
+  80 => 
   array (
     'service' => 'ContentService',
     'rpc' => 'CreatePreviewToken',

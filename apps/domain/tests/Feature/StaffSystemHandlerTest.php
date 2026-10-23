@@ -39,6 +39,9 @@ class StaffSystemHandlerTest extends TestCase
             $table->string('public_number')->nullable();
             $table->string('account_type')->nullable();
             $table->string('status')->default('active');
+            $table->string('password')->nullable();
+            $table->boolean('must_change_password')->default(false);
+            $table->timestamp('password_changed_at')->nullable();
             $table->timestamp('email_verified_at')->nullable();
             $table->timestamp('onboarding_completed_at')->nullable();
             $table->timestamp('suspended_at')->nullable();
@@ -181,6 +184,62 @@ class StaffSystemHandlerTest extends TestCase
         $this->assertSame($courier->email, LaravelOutboundMailService::$pending[0]['recipients']);
         $this->assertDatabaseHas('password_reset_tokens', ['email' => $courier->email]);
         $this->assertDatabaseHas('user_moderation_events', ['action' => 'password_reset_link_sent', 'target_user_id' => $courier->id]);
+    }
+
+    public function test_admin_creates_a_courier_and_queues_password_reset(): void
+    {
+        $admin = $this->staff('admin');
+        Role::findOrCreate('delivery_user', 'web');
+
+        $created = $this->moderation('CreateUser', [
+            'name' => 'שליח חדש',
+            'email' => 'new-courier@example.com',
+            'role' => 'delivery_user',
+        ], $admin);
+
+        $user = User::query()->findOrFail($created['id']);
+        $this->assertSame('pending', $created['status']);
+        $this->assertSame('delivery', $user->account_type);
+        $this->assertTrue((bool) $user->must_change_password);
+        $this->assertTrue($user->hasRole('delivery_user'));
+        $this->assertSame('auth.password_reset', LaravelOutboundMailService::$pending[0]['template']);
+        $this->assertDatabaseHas('user_moderation_events', [
+            'action' => 'user_created',
+            'target_user_id' => $user->id,
+            'actor_user_id' => $admin->id,
+        ]);
+    }
+
+    public function test_operator_cannot_create_users_and_admin_cannot_assign_super_admin(): void
+    {
+        $operator = $this->staff('operator');
+        $admin = $this->staff('admin');
+        Role::findOrCreate('delivery_user', 'web');
+        Role::findOrCreate('super_admin', 'web');
+
+        try {
+            $this->moderation('CreateUser', [
+                'name' => 'x',
+                'email' => 'op-create@example.com',
+                'role' => 'delivery_user',
+            ], $operator);
+            $this->fail('operator CreateUser must be refused');
+        } catch (Forbidden) {
+            // expected
+        }
+
+        try {
+            $this->moderation('CreateUser', [
+                'name' => 'x',
+                'email' => 'super-create@example.com',
+                'role' => 'super_admin',
+            ], $admin);
+            $this->fail('CreateUser super_admin must be refused');
+        } catch (Forbidden) {
+            // expected
+        }
+
+        $this->assertSame(0, User::query()->whereIn('email', ['op-create@example.com', 'super-create@example.com'])->count());
     }
 
     public function test_operator_is_denied_every_moderation_action_and_it_is_logged(): void

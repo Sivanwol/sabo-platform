@@ -25,7 +25,7 @@ class UsersResource extends DomainResource
 
     protected static string $groupKey = 'system';
 
-    // Create is not ported; edit, moderation and role change go through their own domain RPCs.
+    // Create uses StaffModerationService.CreateUser; edit/moderation use their own RPCs.
     protected static bool $writable = false;
 
     protected static string|BackedEnum|null $navigationIcon = Heroicon::OutlinedUsers;

@@ -147,6 +147,7 @@ final class GrpcWorker
                 'Ban' => $this->staffModeration->ban($payload),
                 'SendPasswordReset' => $this->staffModeration->sendPasswordReset($payload),
                 'SetRole' => $this->staffModeration->setRole($payload),
+                'CreateUser' => $this->staffModeration->createUser($payload),
                 default => null,
             };
         }

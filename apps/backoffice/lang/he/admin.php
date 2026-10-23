@@ -809,6 +809,7 @@ return [
         'staff_action_not_allowed' => 'אין הרשאה לבצע פעולה על המשתמש הזה.',
         'user_banned' => 'המשתמש נחסם לצמיתות.',
         'user_saved' => 'פרטי המשתמש נשמרו.',
+        'user_created' => 'המשתמש נוצר ונשלח קישור לאיפוס סיסמה.',
         'duplicate_resolved' => 'הדיווח סומן כטופל.',
         'settings_saved' => 'ההגדרות נשמרו.',
         'user_released' => 'ההשהיה שוחררה.',
