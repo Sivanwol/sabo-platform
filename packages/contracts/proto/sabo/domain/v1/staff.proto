@@ -1,0 +1,100 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "google/protobuf/struct.proto";
+import "sabo/options.proto";
+
+// Generic staff CRUD over domain resources (cities, users, ...). Back office only.
+service StaffResourceService {
+  // One page of rows for a named resource.
+  rpc List(StaffResourceListRequest) returns (StaffResourceListResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6501;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // One row by id.
+  rpc Get(StaffResourceKey) returns (StaffResourceRecord) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6502;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Create (empty id) or update one row. Admin and above only.
+  rpc Save(StaffResourceSaveRequest) returns (StaffResourceRecord) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6503;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Remove one row. Admin and above only.
+  rpc Delete(StaffResourceKey) returns (StaffResourceDeleteResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6504;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Table query for one resource.
+message StaffResourceListRequest {
+  // Resource name, for example cities or users.
+  string resource = 1;
+  // 1-based page.
+  int32 page = 2;
+  // Page size, capped on the domain.
+  int32 records_per_page = 3;
+  // Free-text search.
+  string search = 4;
+  // Column to sort by. Must be sortable for the resource.
+  string sort_column = 5;
+  // asc or desc.
+  string sort_direction = 6;
+  // Resource-specific filters, column to value.
+  google.protobuf.Struct filters = 7;
+}
+
+// One page of rows in paginator shape.
+message StaffResourceListResponse {
+  // Rows on this page.
+  repeated google.protobuf.Struct data = 1;
+  // Rows across all pages.
+  int32 total = 2;
+  // Page size used.
+  int32 per_page = 3;
+  // Page returned.
+  int32 current_page = 4;
+  // Last page number.
+  int32 last_page = 5;
+}
+
+// Resource name plus row id.
+message StaffResourceKey {
+  // Resource name.
+  string resource = 1;
+  // Row id.
+  string id = 2;
+}
+
+// Create or update input.
+message StaffResourceSaveRequest {
+  // Resource name.
+  string resource = 1;
+  // Row id. Empty on create.
+  string id = 2;
+  // Fillable fields for the resource.
+  google.protobuf.Struct data = 3;
+}
+
+// One row.
+message StaffResourceRecord {
+  // Row fields.
+  google.protobuf.Struct data = 1;
+}
+
+// Delete result.
+message StaffResourceDeleteResponse {
+  // True when a row was removed.
+  bool deleted = 1;
+}

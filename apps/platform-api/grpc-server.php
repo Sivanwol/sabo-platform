@@ -1,10 +1,9 @@
 <?php
 
+use App\Domain\Cache\TagInvalidator;
 use App\Domain\Files\FileStorage;
 use App\Support\GrpcListenAddress;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 
 require __DIR__.'/vendor/autoload.php';
 
@@ -55,25 +54,11 @@ while (true) {
             );
             fwrite($connection, json_encode(['ok' => true, 'result' => $record])."\n");
         } elseif ($rpc === 'InvalidateMarketing') {
-            $removed = 0;
-            try {
-                Cache::tags(['marketing'])->flush();
-                $removed = 1;
-            } catch (Throwable) {
-                Cache::flush();
-            }
-
-            $url = (string) (getenv('NEXT_REVALIDATE_URL') ?: 'http://platform:3000/api/revalidate');
-            $token = (string) (getenv('REVALIDATE_TOKEN') ?: '');
-            try {
-                Http::withHeaders(['x-revalidate-token' => $token])
-                    ->timeout(3)
-                    ->post($url, ['tags' => ['marketing', 'seo']]);
-            } catch (Throwable $e) {
-                fwrite(STDERR, 'revalidate failed: '.$e->getMessage()."\n");
-            }
-
-            fwrite($connection, json_encode(['ok' => true, 'result' => ['removed' => $removed]])."\n");
+            fwrite($connection, json_encode(['ok' => true, 'result' => $app->make(TagInvalidator::class)->invalidateMarketing()])."\n");
+        } elseif ($rpc === 'SignFileUrl') {
+            fwrite($connection, json_encode(['ok' => true, 'result' => ['url' => $app->make(FileStorage::class)->url((string) ($payload['file_id'] ?? ''))]])."\n");
+        } elseif ($rpc === 'InvalidateTags') {
+            fwrite($connection, json_encode(['ok' => true, 'result' => $app->make(TagInvalidator::class)->invalidate((array) ($payload['tags'] ?? []))])."\n");
         } else {
             fwrite($connection, json_encode(['ok' => false, 'error' => 'unknown rpc or caller'])."\n");
         }

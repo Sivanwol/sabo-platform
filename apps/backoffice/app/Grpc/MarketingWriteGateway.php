@@ -64,6 +64,18 @@ final class MarketingWriteGateway
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
+    public function upsertSeoPage(array $payload): array
+    {
+        $result = $this->domain->upsertSeoPage($payload);
+        $this->platformApi->invalidateTags(['seo']);
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
     public function upsertHomeSettings(array $payload): array
     {
         $result = $this->domain->upsertHomeSettings($payload);

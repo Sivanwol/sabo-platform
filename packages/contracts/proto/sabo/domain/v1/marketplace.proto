@@ -1,0 +1,128 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "google/protobuf/struct.proto";
+import "sabo/options.proto";
+
+// Ad pricing settings and ad moderation. Back office only.
+// Plain table CRUD (cities, categories, ad types, ...) goes through StaffResourceService.
+service StaffMarketplaceService {
+  // Marketplace lifecycle, applicant pool and pricing settings.
+  rpc GetSettings(MarketplaceSettingsRequest) returns (MarketplaceSettings) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6540;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Save the settings. Admin and above only.
+  rpc SaveSettings(MarketplaceSettings) returns (MarketplaceSettings) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6541;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Quote an ad in credits without creating anything.
+  rpc SimulatePricing(SimulatePricingRequest) returns (PricingQuote) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6542;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Suspend, remove or promote one ad. Admin and above only.
+  rpc ModerateAd(ModerateAdRequest) returns (ModerateAdResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6543;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Rewrite the ad body with the Hebrew copy generator. Admin and above only.
+  rpc ImproveAdText(AdKey) returns (ModerateAdResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6544;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Check staff may download a lead export, audit it, and return the stored file id to sign.
+  rpc AuthorizeExportDownload(ExportKey) returns (ExportDownload) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6545;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Empty request.
+message MarketplaceSettingsRequest {}
+
+// Settings as stored. Unknown keys are ignored on save.
+message MarketplaceSettings {
+  // Flat values: lifetime_days, vat_percent, default_city_credits and the other scalar settings.
+  google.protobuf.Struct values = 1;
+}
+
+// Inputs for a price quote.
+message SimulatePricingRequest {
+  // Ad type kind, for example single_delivery.
+  string kind = 1;
+  // Pickup city ids.
+  repeated int64 pickup_city_ids = 2;
+  // Drop-off city ids.
+  repeated int64 dropoff_city_ids = 3;
+  // Vehicle type slugs.
+  repeated string vehicle_types = 4;
+  // Extra delivery packages beyond the included ones.
+  int32 extra_delivery_packages = 5;
+}
+
+// Credits an ad would cost.
+message PricingQuote {
+  // Total credits.
+  int32 total = 1;
+  // Total in shekels.
+  double total_ils = 2;
+  // Credits per component.
+  google.protobuf.Struct components = 3;
+}
+
+// One moderation action.
+message ModerateAdRequest {
+  // Ad id.
+  string id = 1;
+  // suspend, remove or promote.
+  string action = 2;
+  // Why. Written to the ad's internal note.
+  string reason = 3;
+}
+
+// The ad after the change.
+message ModerateAdResponse {
+  // Ad id.
+  string id = 1;
+  // Status after the change.
+  string status = 2;
+  // Display weight after the change.
+  int32 weight = 3;
+  // Body after the change.
+  string body = 4;
+}
+
+// Ad id.
+message AdKey {
+  // Ad id.
+  string id = 1;
+}
+
+// Export id.
+message ExportKey {
+  // Export id.
+  string id = 1;
+}
+
+// What platform-api needs to sign a download.
+message ExportDownload {
+  // Stored file id.
+  string file_id = 1;
+  // Download file name.
+  string filename = 2;
+}

@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\ContentController;
 use App\Http\Controllers\FileUploadController;
 use App\Http\Controllers\MarketingController;
 use App\Support\RespondsWithEnvelope;
@@ -30,6 +31,11 @@ Route::middleware('guard:guest')->group(function () {
     Route::get('marketing/home', [MarketingController::class, 'home'])->service(ServiceCode::GuestMarketingHomeShow)->name('guest.marketing.home');
     Route::get('marketing/couriers', [MarketingController::class, 'couriers'])->service(ServiceCode::GuestMarketingCourierShow)->name('guest.marketing.couriers');
     Route::get('marketing/deliveries', [MarketingController::class, 'deliveries'])->service(ServiceCode::GuestMarketingDeliveriesList)->name('guest.marketing.deliveries');
+
+    Route::get('content/pages/{slug}', [ContentController::class, 'show'])->service(ServiceCode::GuestContentPageShow)->name('guest.content.show');
+    Route::get('content/pages/{slug}/markdown', [ContentController::class, 'markdown'])->service(ServiceCode::GuestContentPageMarkdown)->name('guest.content.markdown');
+    Route::get('content/footer', [ContentController::class, 'footer'])->service(ServiceCode::GuestFooter)->name('guest.content.footer');
+    Route::get('content/preview/{token}', [ContentController::class, 'preview'])->service(ServiceCode::GuestContentPagePreview)->name('guest.content.preview');
 
     Route::post('register/esek', function () {
         return RespondsWithEnvelope::json(ServiceCode::GuestRegisterEsekStart, [

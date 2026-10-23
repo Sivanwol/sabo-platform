@@ -1,0 +1,78 @@
+import { z } from 'zod';
+
+export const titlePropsSchema = z.object({
+    text: z.string().min(1),
+    level: z.enum(['h1', 'h2', 'h3']),
+});
+
+export const richTextPropsSchema = z.object({
+    html: z.string().min(1),
+});
+
+export const imagePropsSchema = z.object({
+    src: z.string().min(1),
+    alt: z.string().min(1),
+    caption: z.string().optional(),
+});
+
+export const youTubePropsSchema = z.object({
+    video_id: z.string().regex(/^[a-zA-Z0-9_-]{11}$/),
+});
+
+export const bulletsPropsSchema = z.object({
+    items: z
+        .array(z.object({ text: z.string().min(1) }))
+        .min(1)
+        .max(20),
+});
+
+export const carouselPropsSchema = z.object({
+    slides: z
+        .array(
+            z.object({
+                src: z.string().min(1),
+                alt: z.string().min(1),
+                caption: z.string().optional(),
+            }),
+        )
+        .min(1)
+        .max(12),
+});
+
+export const qaPropsSchema = z.object({
+    items: z
+        .array(
+            z.object({
+                question: z.string().min(1),
+                answer: z.string().min(1),
+            }),
+        )
+        .min(1)
+        .max(10),
+});
+
+export const ctaPropsSchema = z.object({
+    label: z.string().min(1),
+    href: z.string().min(1),
+    variant: z.enum(['primary', 'secondary']).optional(),
+});
+
+export const puckBlockSchema = z.discriminatedUnion('type', [
+    z.object({ type: z.literal('Title'), props: titlePropsSchema }),
+    z.object({ type: z.literal('RichText'), props: richTextPropsSchema }),
+    z.object({ type: z.literal('Image'), props: imagePropsSchema }),
+    z.object({ type: z.literal('YouTube'), props: youTubePropsSchema }),
+    z.object({ type: z.literal('Bullets'), props: bulletsPropsSchema }),
+    z.object({ type: z.literal('Carousel'), props: carouselPropsSchema }),
+    z.object({ type: z.literal('QA'), props: qaPropsSchema }),
+    z.object({ type: z.literal('Cta'), props: ctaPropsSchema }),
+]);
+
+export const puckDataSchema = z.object({
+    root: z.object({ props: z.record(z.string(), z.unknown()).optional() }),
+    content: z.array(puckBlockSchema),
+    zones: z.record(z.string(), z.array(puckBlockSchema)).optional(),
+});
+
+/** JSON Schema for domain-side validation of Puck documents. */
+export const puckDataJsonSchema = z.toJSONSchema(puckDataSchema);

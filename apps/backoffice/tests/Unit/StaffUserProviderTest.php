@@ -7,6 +7,7 @@ use App\Grpc\DomainGateway;
 use App\Models\StaffUser;
 use Sabo\Contracts\DomainClient;
 use Sabo\Contracts\Exceptions\ProviderFailed;
+use Sabo\Contracts\Staff\StaffActor;
 use Tests\TestCase;
 
 class StaffUserProviderTest extends TestCase
@@ -15,7 +16,7 @@ class StaffUserProviderTest extends TestCase
     {
         $domain = new class('domain:9001') extends DomainClient
         {
-            public function call(string $service, string $rpc, string $caller, array $payload): array
+            public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
             {
                 return [
                     'user_id' => 'user-1',
@@ -42,7 +43,7 @@ class StaffUserProviderTest extends TestCase
     {
         $domain = new class('domain:9001') extends DomainClient
         {
-            public function call(string $service, string $rpc, string $caller, array $payload): array
+            public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
             {
                 throw new ProviderFailed('forbidden');
             }

@@ -21,6 +21,22 @@ service IdentityService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 3000;
   }
+
+  // Email an OTP for staff MFA after password check.
+  rpc SendStaffLoginCode(SendStaffLoginCodeRequest) returns (SendStaffLoginCodeResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6005;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+
+  // Verify the staff MFA OTP and optionally trust the device.
+  rpc VerifyStaffLoginCode(VerifyStaffLoginCodeRequest) returns (AuthenticateStaffResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6006;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
 }
 
 // Registration payload after platform-api field checks.
@@ -61,4 +77,28 @@ message AuthenticateStaffResponse {
   string email = 3;
   // Staff role names: super_admin, admin, operator.
   repeated string roles = 4;
+  // True when the device is not trusted and an email OTP is required.
+  bool mfa_required = 5;
+}
+
+// Request a staff MFA email code for a user who already passed the password check.
+message SendStaffLoginCodeRequest {
+  // Staff user id from AuthenticateStaff.
+  string user_id = 1;
+}
+
+// Cooldown remaining before another code can be sent.
+message SendStaffLoginCodeResponse {
+  // Seconds until resend is allowed.
+  int32 cooldown_seconds = 1;
+}
+
+// Verify staff MFA OTP.
+message VerifyStaffLoginCodeRequest {
+  // Staff user id.
+  string user_id = 1;
+  // One-time code from email.
+  string code = 2;
+  // Optional device fingerprint to trust after success.
+  string device_key = 3;
 }

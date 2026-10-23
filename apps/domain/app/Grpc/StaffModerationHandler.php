@@ -1,0 +1,208 @@
+<?php
+
+namespace App\Grpc;
+
+use App\Domain\Mail\Contracts\OutboundMailService;
+use App\Domain\Mail\LaravelOutboundMailService;
+use App\Models\User;
+use App\Support\CurrentStaffActor;
+use App\Support\StaffAuthorizer;
+use App\Support\StaffRoleHierarchy;
+use App\Support\UserModerationManager;
+use App\Support\UserProfileConsistency;
+use Carbon\Carbon;
+use Illuminate\Support\Facades\Password;
+use Sabo\Contracts\Exceptions\Forbidden;
+use Sabo\Contracts\Exceptions\NotFound;
+use Sabo\Contracts\Exceptions\ValidationFailed;
+use Spatie\Permission\Exceptions\RoleDoesNotExist;
+use Spatie\Permission\Models\Role;
+
+/**
+ * Suspend, release, ban, password reset and role change. Admin and above only, on lower roles only;
+ * nobody moderates themselves. A refused attempt is kept in the moderation log.
+ */
+final class StaffModerationHandler
+{
+    private const REASON_CATEGORIES = ['behavior', 'ads', 'security', 'other'];
+
+    private const BAN_TARGETS = ['email', 'phone', 'both'];
+
+    public function __construct(
+        private readonly StaffAuthorizer $staff = new StaffAuthorizer,
+        private readonly UserModerationManager $moderation = new UserModerationManager(new StaffRoleHierarchy),
+        private readonly OutboundMailService $mail = new LaravelOutboundMailService,
+    ) {}
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{id: string, status: string}
+     */
+    public function suspend(array $payload): array
+    {
+        [$actor, $target] = $this->authorize($payload);
+        $reason = $this->reason($payload, required: true);
+        $category = $this->choice($payload, 'reason_category', self::REASON_CATEGORIES);
+        $until = trim((string) ($payload['suspended_until'] ?? ''));
+        if ($target->isSuspended()) {
+            throw $this->invalid('user_id', 'המשתמש כבר מושעה');
+        }
+        if ($until !== '' && rescue(fn () => Carbon::parse($until), report: false) === null) {
+            throw $this->invalid('suspended_until', 'תאריך לא תקין');
+        }
+
+        $this->moderation->suspend($actor, $target, $reason, $category, $until === '' ? null : $until);
+
+        return $this->result($target);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{id: string, status: string}
+     */
+    public function release(array $payload): array
+    {
+        [$actor, $target] = $this->authorize($payload);
+        if (! $target->isSuspended()) {
+            throw $this->invalid('user_id', 'המשתמש אינו מושעה');
+        }
+
+        $this->moderation->release($actor, $target, $this->reason($payload, required: false));
+
+        return $this->result($target);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{id: string, status: string}
+     */
+    public function ban(array $payload): array
+    {
+        [$actor, $target] = $this->authorize($payload);
+        $reason = $this->reason($payload, required: true);
+        $category = $this->choice($payload, 'reason_category', self::REASON_CATEGORIES);
+        $targets = $this->choice($payload, 'ban_targets', self::BAN_TARGETS);
+        if ($target->isBanned()) {
+            throw $this->invalid('user_id', 'המשתמש כבר חסום');
+        }
+
+        $this->moderation->ban($actor, $target, $targets, $reason, $category);
+
+        return $this->result($target);
+    }
+
+    /**
+     * Queues the reset mail; platform-api sends it.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{id: string, status: string}
+     */
+    public function sendPasswordReset(array $payload): array
+    {
+        [$actor, $target] = $this->authorize($payload);
+
+        $token = Password::broker()->createToken($target);
+        $this->mail->sendTemplate('auth.password_reset', $target->email, [
+            'user' => ['id' => $target->id, 'name' => $target->name, 'email' => $target->email],
+            'reset_url' => rtrim((string) config('services.platform.url', config('app.url')), '/').'/reset-password/'.$token.'?email='.urlencode((string) $target->email),
+        ]);
+        $this->moderation->record($actor, $target, 'password_reset_link_sent', $target->status, $target->status, metadata: ['password_status' => 'queued']);
+
+        return $this->result($target);
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{id: string, status: string}
+     */
+    public function setRole(array $payload): array
+    {
+        [$actor, $target] = $this->authorize($payload);
+        $role = trim((string) ($payload['role'] ?? ''));
+        // super_admin can never be assigned; the hierarchy also stops assigning a role at or above the actor's.
+        $this->staff->requireCanAssignRole(CurrentStaffActor::require(), $role);
+
+        try {
+            Role::findByName($role, 'web');
+        } catch (RoleDoesNotExist) {
+            throw $this->invalid('role', 'התפקיד אינו קיים');
+        }
+
+        $previous = $target->roles()->pluck('name')->all();
+        $target->syncRoles([$role]);
+        $this->moderation->record($actor, $target, 'role_updated', $target->status, $target->status, metadata: ['previous_roles' => $previous, 'new_role' => $role]);
+
+        $profiles = new UserProfileConsistency;
+        if ($target->advertiserProfile) {
+            $profiles->syncAdvertiserProfile($target->advertiserProfile);
+        }
+        if ($target->courierProfile) {
+            $profiles->syncCourierProfile($target->courierProfile);
+        }
+
+        return $this->result($target);
+    }
+
+    /**
+     * Staff actor plus a target they may moderate.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{0: User, 1: User}
+     */
+    private function authorize(array $payload): array
+    {
+        $wire = CurrentStaffActor::require();
+        $actor = $this->staff->requireStaff($wire);
+        $target = User::query()->find((string) ($payload['user_id'] ?? '')) ?? throw new NotFound;
+
+        try {
+            $this->staff->requireCanMutate($wire, $target);
+        } catch (Forbidden $e) {
+            $this->moderation->record($actor, $target, 'blocked_staff_action', $target->status, $target->status, reason: 'Hierarchy denied this moderation action.');
+
+            throw $e;
+        }
+
+        return [$actor, $target];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     */
+    private function reason(array $payload, bool $required): ?string
+    {
+        $reason = trim((string) ($payload['reason'] ?? ''));
+        if ($required && $reason === '') {
+            throw $this->invalid('reason', 'יש להזין סיבה');
+        }
+        if (mb_strlen($reason) > 1000) {
+            throw $this->invalid('reason', 'הסיבה ארוכה מדי');
+        }
+
+        return $reason === '' ? null : $reason;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @param  list<string>  $allowed
+     */
+    private function choice(array $payload, string $field, array $allowed): string
+    {
+        $value = (string) ($payload[$field] ?? '');
+
+        return in_array($value, $allowed, true) ? $value : throw $this->invalid($field, 'ערך לא תקין');
+    }
+
+    private function invalid(string $field, string $message): ValidationFailed
+    {
+        return new ValidationFailed($message, [['code' => 'invalid', 'message' => $message, 'field' => $field]]);
+    }
+
+    /**
+     * @return array{id: string, status: string}
+     */
+    private function result(User $target): array
+    {
+        return ['id' => (string) $target->id, 'status' => (string) $target->fresh()?->status];
+    }
+}

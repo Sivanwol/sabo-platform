@@ -28,13 +28,32 @@ final class PlatformApiGateway
     }
 
     /**
+     * Drop allowlisted cache tags (marketing, seo, content, cities, ads) and revalidate Next.
+     *
+     * @param  list<string>  $tags
+     * @return array{removed: int}
+     */
+    public function invalidateTags(array $tags): array
+    {
+        return $this->call('InvalidateTags', ['tags' => $tags]);
+    }
+
+    /**
+     * A short-lived signed download URL for one stored file.
+     */
+    public function signFileUrl(string $fileId): string
+    {
+        return (string) ($this->call('SignFileUrl', ['file_id' => $fileId], 'FileUrlService')['url'] ?? '');
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
-    private function call(string $rpc, array $payload): array
+    private function call(string $rpc, array $payload, string $service = 'CacheService'): array
     {
         if (is_callable($this->transport)) {
-            $result = ($this->transport)('CacheService', $rpc, $payload);
+            $result = ($this->transport)($service, $rpc, $payload);
 
             return is_array($result) ? $result : [];
         }
@@ -47,7 +66,7 @@ final class PlatformApiGateway
         }
 
         fwrite($socket, (string) json_encode([
-            'service' => 'CacheService',
+            'service' => $service,
             'rpc' => $rpc,
             'caller' => 'BACKOFFICE',
             'payload' => $payload,

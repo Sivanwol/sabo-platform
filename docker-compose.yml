@@ -137,6 +137,7 @@ services:
     volumes:
       - ./apps/backoffice:/app
       - ./packages/php-contracts:/packages/php-contracts
+      - ./packages/content-blocks:/packages/content-blocks
       - ./scripts/env/backoffice.env:/app/.env:ro
     depends_on:
       domain:
@@ -160,6 +161,7 @@ services:
     volumes:
       - ./apps/platform:/app
       - ./packages/ts-contracts:/packages/ts-contracts
+      - ./packages/content-blocks:/packages/content-blocks
     depends_on:
       platform-api:
         condition: service_started

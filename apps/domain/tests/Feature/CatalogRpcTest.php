@@ -55,7 +55,13 @@ class CatalogRpcTest extends TestCase
             'updated_at' => now(),
         ]);
 
-        $result = (new GrpcWorker)->handle('SeoService', 'GetPage', 'BACKOFFICE', ['key' => 'home']);
+        $result = (new GrpcWorker)->handle(
+            'SeoService',
+            'GetPage',
+            'BACKOFFICE',
+            ['key' => 'home'],
+            ['user_id' => 'staff-1', 'roles' => ['admin']],
+        );
 
         $this->assertSame('Sabo', $result['title']);
     }

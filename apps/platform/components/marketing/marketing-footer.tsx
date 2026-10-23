@@ -1,8 +1,10 @@
 'use client';
 
 import Link from 'next/link';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { useClipboard } from '@/hooks/use-clipboard';
+import { fetchContentFooterClient } from '@/lib/content/footer-client';
+import type { ContentFooterLink } from '@/lib/content/types';
 import { t } from '@/lib/i18n/he';
 import { toWhatsAppUrl } from '@/lib/marketing/whatsapp-url';
 import type {
@@ -13,11 +15,27 @@ import type {
 type MarketingFooterProps = {
     contact: MarketingHomePayload['contact'];
     routes: MarketingHomeRoutes;
+    /** CMS footer links. When omitted the footer loads them in the browser. */
+    cmsLinks?: ContentFooterLink[];
 };
 
-export function MarketingFooter({ contact, routes }: MarketingFooterProps) {
-    
+export function MarketingFooter({
+    contact,
+    routes,
+    cmsLinks,
+}: MarketingFooterProps) {
     const [, copy] = useClipboard();
+    const [fetchedLinks, setFetchedLinks] = useState<ContentFooterLink[]>([]);
+
+    useEffect(() => {
+        if (cmsLinks === undefined) {
+            void fetchContentFooterClient().then((footer) =>
+                setFetchedLinks(footer.links),
+            );
+        }
+    }, [cmsLinks]);
+
+    const contentLinks = cmsLinks ?? fetchedLinks;
     const [emailCopied, setEmailCopied] = useState(false);
     const whatsappHref = toWhatsAppUrl(contact.phone);
 
@@ -83,6 +101,7 @@ export function MarketingFooter({ contact, routes }: MarketingFooterProps) {
                     label: t('marketing.footer.refunds'),
                     href: routes.terms,
                 },
+                ...contentLinks,
             ],
         },
     ];
@@ -173,7 +192,7 @@ export function MarketingFooter({ contact, routes }: MarketingFooterProps) {
                                 </p>
                                 <ul className="mt-[clamp(1.5rem,3.37vw,51px)] flex flex-col gap-[clamp(1.25rem,2.38vw,36px)] text-[clamp(0.875rem,1.19vw,18px)] leading-normal font-light text-white">
                                     {column.links.map((link) => (
-                                        <li key={link.label}>
+                                        <li key={`${link.label}-${link.href}`}>
                                             <FooterLink href={link.href}>
                                                 {link.label}
                                             </FooterLink>

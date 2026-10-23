@@ -1,0 +1,14 @@
+@import 'tailwindcss';
+
+/* Shared CMS blocks come from the workspace package; Tailwind skips node_modules. */
+@source '../../node_modules/@sabo/content-blocks/src';
+
+/* Same brand tokens as apps/platform so the editor preview matches the live page. */
+@theme {
+    --color-sabo-yellow: #ffc800;
+    --color-sabo-red: #ee2418;
+    --color-sabo-black: #1e1e1e;
+    --color-sabo-gray: #7c7878;
+    --color-sabo-surface-muted: #f8f8f8;
+    --color-sabo-border: #e8e8e8;
+}

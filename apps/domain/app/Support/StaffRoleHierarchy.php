@@ -4,19 +4,16 @@ namespace App\Support;
 
 use App\Models\User;
 use Illuminate\Support\Collection;
+use Sabo\Contracts\Staff\StaffRoleHierarchy as SharedHierarchy;
 
+/**
+ * Eloquent adapter over the shared StaffRoleHierarchy rules.
+ */
 class StaffRoleHierarchy
 {
-    /**
-     * @var array<string, int>
-     */
-    private const ROLE_RANKS = [
-        'super_admin' => 50,
-        'admin' => 40,
-        'operator' => 30,
-        'advertiser_user' => 10,
-        'delivery_user' => 10,
-    ];
+    public function __construct(
+        private readonly SharedHierarchy $shared = new SharedHierarchy,
+    ) {}
 
     /**
      * @return array<string, string>
@@ -27,17 +24,14 @@ class StaffRoleHierarchy
             return [];
         }
 
-        $actorRank = $this->rank($actor);
-
-        return collect(self::ROLE_RANKS)
-            ->reject(fn (int $rank, string $role): bool => $role === 'super_admin' || $rank >= $actorRank)
-            ->mapWithKeys(fn (int $rank, string $role): array => [$role => __("admin.role_labels.{$role}")])
+        return collect($this->shared->assignableRoles($this->roleNames($actor)))
+            ->mapWithKeys(fn (string $role): array => [$role => __("admin.role_labels.{$role}")])
             ->all();
     }
 
     public function canCreateUsers(?User $actor): bool
     {
-        return $actor instanceof User && $this->rank($actor) >= self::ROLE_RANKS['admin'];
+        return $actor instanceof User && $this->shared->canCreateUsers($this->roleNames($actor));
     }
 
     public function canMutate(?User $actor, ?User $target): bool
@@ -46,60 +40,36 @@ class StaffRoleHierarchy
             return false;
         }
 
-        if ($actor->is($target)) {
-            return false;
-        }
-
-        if ($this->rank($actor) < self::ROLE_RANKS['admin']) {
-            return false;
-        }
-
-        return $this->rank($actor) > $this->rank($target);
+        return $this->shared->canMutate(
+            $this->roleNames($actor),
+            $this->roleNames($target),
+            $actor->is($target),
+        );
     }
 
     public function canViewStaffContext(?User $actor): bool
     {
-        return $actor instanceof User && $this->rank($actor) >= self::ROLE_RANKS['operator'];
+        return $actor instanceof User && $this->shared->canViewStaffContext($this->roleNames($actor));
     }
 
     public function canMutateAds(?User $actor): bool
     {
-        return $actor instanceof User && $this->rank($actor) >= self::ROLE_RANKS['admin'];
+        return $actor instanceof User && $this->shared->canMutateAds($this->roleNames($actor));
     }
 
     public function canAssignRole(?User $actor, string $role): bool
     {
-        if (! array_key_exists($role, self::ROLE_RANKS)) {
-            return false;
-        }
-
-        if ($role === 'super_admin') {
-            return false;
-        }
-
-        if (! $actor instanceof User) {
-            return false;
-        }
-
-        return $this->rank($actor) > self::ROLE_RANKS[$role]
-            && $this->rank($actor) >= self::ROLE_RANKS['admin'];
+        return $actor instanceof User && $this->shared->canAssignRole($this->roleNames($actor), $role);
     }
 
     public function primaryRole(?User $user): ?string
     {
-        if (! $user instanceof User) {
-            return null;
-        }
-
-        return collect(array_keys(self::ROLE_RANKS))
-            ->first(fn (string $role): bool => $user->hasRole($role));
+        return $user instanceof User ? $this->shared->primaryRole($this->roleNames($user)) : null;
     }
 
     public function rank(?User $user): int
     {
-        $role = $this->primaryRole($user);
-
-        return $role === null ? 0 : self::ROLE_RANKS[$role];
+        return $user instanceof User ? $this->shared->rank($this->roleNames($user)) : 0;
     }
 
     /**
@@ -107,9 +77,16 @@ class StaffRoleHierarchy
      */
     public function rolesFor(User $user): Collection
     {
-        return $user->roles()
-            ->pluck('name')
-            ->filter(fn (string $role): bool => array_key_exists($role, self::ROLE_RANKS))
+        return collect($this->roleNames($user))
+            ->filter(fn (string $role): bool => array_key_exists($role, SharedHierarchy::ROLE_RANKS))
             ->values();
+    }
+
+    /**
+     * @return list<string>
+     */
+    private function roleNames(User $user): array
+    {
+        return $user->getRoleNames()->map(fn ($name) => (string) $name)->values()->all();
     }
 }

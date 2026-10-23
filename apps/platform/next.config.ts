@@ -1,7 +1,7 @@
 import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
-  transpilePackages: ["@sabo/ts-contracts"],
+  transpilePackages: ["@sabo/ts-contracts", "@sabo/content-blocks"],
   cacheComponents: true,
   partialPrefetching: true,
   turbopack: {

@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Sabo\Contracts\DomainClient;
 use Sabo\Contracts\Exceptions\ProviderFailed;
+use Sabo\Contracts\Staff\StaffActor;
 use Tests\TestCase;
 
 class EnvelopeTest extends TestCase
@@ -12,7 +13,7 @@ class EnvelopeTest extends TestCase
     {
         $this->app->instance(DomainClient::class, new class('domain:9001') extends DomainClient
         {
-            public function call(string $service, string $rpc, string $caller, array $payload): array
+            public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
             {
                 return ['key' => $payload['key'] ?? '', 'title' => 'Sabo', 'description' => ''];
             }
@@ -31,7 +32,7 @@ class EnvelopeTest extends TestCase
     {
         $this->app->instance(DomainClient::class, new class('domain:9001') extends DomainClient
         {
-            public function call(string $service, string $rpc, string $caller, array $payload): array
+            public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
             {
                 throw new ProviderFailed('relation "seo_pages" does not exist');
             }

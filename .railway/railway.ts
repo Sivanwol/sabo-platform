@@ -172,9 +172,13 @@ export default defineRailway(() => {
             // Must be the public https:// domain — http APP_URL makes Filament
             // emit mixed-content asset URLs on Railway's TLS edge.
             APP_URL: preserve(),
+            APP_LOCALE: "he",
+            APP_FALLBACK_LOCALE: "he",
             // Staff auth and all data go through domain gRPC — no Postgres URL.
             DOMAIN_GRPC_ADDR: domain.env.RAILWAY_PRIVATE_DOMAIN,
             PLATFORM_API_GRPC_ADDR: platformApi.env.RAILWAY_PRIVATE_DOMAIN,
+            // Public https origin of the Next.js site, for content page previews.
+            PLATFORM_PUBLIC_URL: preserve(),
             REDIS_URL: cache.env.REDIS_URL,
             REDIS_CLIENT: "phpredis",
             QUEUE_CONNECTION: "redis",

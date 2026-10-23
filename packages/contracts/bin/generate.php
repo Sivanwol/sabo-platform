@@ -76,7 +76,14 @@ foreach ($enums as $name => $cases) {
     }
     $ts .= "} as const;\n\nexport type {$name} = (typeof {$name})[keyof typeof {$name}];\n\n";
 }
+// Slugs that a CMS page must not take. One list for the domain and the Next.js app.
+$reserved = json_decode((string) file_get_contents($root.'/reserved-slugs.json'), true, 512, JSON_THROW_ON_ERROR);
+$ts .= 'export const RESERVED_SLUGS = '.json_encode($reserved, JSON_UNESCAPED_SLASHES)." as const;\n\nexport type ReservedSlug = (typeof RESERVED_SLUGS)[number];\n";
 file_put_contents($tsDir.'/index.ts', $ts);
+file_put_contents(
+    $phpDir.'/ReservedSlugs.php',
+    "<?php\n\nnamespace Sabo\\Contracts\\Generated;\n\n/**\n * Generated from packages/contracts/reserved-slugs.json. Do not edit.\n */\nfinal class ReservedSlugs\n{\n    /**\n     * @return list<string>\n     */\n    public static function all(): array\n    {\n        return ".var_export($reserved, true).";\n    }\n}\n",
+);
 
 /**
  * @return list<array{name: string, body: string}>

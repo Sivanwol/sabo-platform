@@ -1,0 +1,152 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "google/protobuf/struct.proto";
+import "sabo/options.proto";
+
+// User moderation by staff. Back office only. Admin and above, on lower roles only.
+service StaffModerationService {
+  // Suspend a user and hide their active ads.
+  rpc Suspend(StaffSuspendUserRequest) returns (StaffModerationResult) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6520;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Lift a suspension.
+  rpc Release(StaffReleaseUserRequest) returns (StaffModerationResult) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6521;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Ban a user by email, phone or both and remove their active ads.
+  rpc Ban(StaffBanUserRequest) returns (StaffModerationResult) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6522;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Queue a password reset email for a user.
+  rpc SendPasswordReset(StaffUserKey) returns (StaffModerationResult) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6523;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Replace the role of a user with one the actor may assign.
+  rpc SetRole(StaffSetUserRoleRequest) returns (StaffModerationResult) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6524;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+}
+
+// System screens that are not plain table CRUD. Back office only.
+service StaffSystemService {
+  // Mark a vehicle duplicate report resolved. Admin and above.
+  rpc ResolveVehicleDuplicate(StaffResolveDuplicateRequest) returns (StaffModerationResult) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6525;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Read one settings group. Any staff role.
+  rpc GetSettings(StaffSettingsKey) returns (StaffSettings) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6620;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Save one settings group. Admin and above.
+  rpc UpsertSettings(StaffSettingsUpsertRequest) returns (StaffSettings) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6621;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// User id only.
+message StaffUserKey {
+  // User id.
+  string user_id = 1;
+}
+
+// Suspend input.
+message StaffSuspendUserRequest {
+  // User id.
+  string user_id = 1;
+  // behavior, ads, security or other.
+  string reason_category = 2;
+  // Free-text reason.
+  string reason = 3;
+  // Optional end of the suspension, ISO 8601.
+  string suspended_until = 4;
+}
+
+// Release input.
+message StaffReleaseUserRequest {
+  // User id.
+  string user_id = 1;
+  // Optional note.
+  string reason = 2;
+}
+
+// Ban input.
+message StaffBanUserRequest {
+  // User id.
+  string user_id = 1;
+  // email, phone or both.
+  string ban_targets = 2;
+  // behavior, ads, security or other.
+  string reason_category = 3;
+  // Free-text reason.
+  string reason = 4;
+}
+
+// Role change input.
+message StaffSetUserRoleRequest {
+  // User id.
+  string user_id = 1;
+  // Role name, for example operator.
+  string role = 2;
+}
+
+// Duplicate report id.
+message StaffResolveDuplicateRequest {
+  // Report id.
+  string id = 1;
+}
+
+// Outcome of a moderation or resolve action.
+message StaffModerationResult {
+  // Subject id.
+  string id = 1;
+  // Resulting status, or empty when the subject has none.
+  string status = 2;
+}
+
+// Settings group name.
+message StaffSettingsKey {
+  // general, credit_automation, maintenance, social_login, phone_mfa or sms_templates.
+  string group = 1;
+}
+
+// Save input.
+message StaffSettingsUpsertRequest {
+  // Settings group name.
+  string group = 1;
+  // Field values for the group.
+  google.protobuf.Struct values = 2;
+}
+
+// One settings group.
+message StaffSettings {
+  // Settings group name.
+  string group = 1;
+  // Field values for the group.
+  google.protobuf.Struct values = 2;
+}

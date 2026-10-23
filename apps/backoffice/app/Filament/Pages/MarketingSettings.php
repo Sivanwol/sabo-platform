@@ -82,6 +82,7 @@ class MarketingSettings extends Page
                         Repeater::make('courier_packages')
                             ->label('חבילות שליח')
                             ->schema($this->packageFields())
+                            ->itemLabel(self::packageItemLabel(...))
                             ->collapsed()
                             ->columnSpanFull(),
                     ]),
@@ -90,6 +91,7 @@ class MarketingSettings extends Page
                         Repeater::make('customer_packages')
                             ->label('חבילות לקוח')
                             ->schema($this->packageFields())
+                            ->itemLabel(self::packageItemLabel(...))
                             ->collapsed()
                             ->columnSpanFull(),
                     ]),
@@ -166,6 +168,16 @@ class MarketingSettings extends Page
                     ]),
             ])
             ->statePath('data');
+    }
+
+    /**
+     * Repeater row heading: the package title, or a Hebrew placeholder while it is empty.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    public static function packageItemLabel(array $state): string
+    {
+        return filled($state['title'] ?? null) ? (string) $state['title'] : 'חבילה חדשה';
     }
 
     /**
