@@ -16,7 +16,7 @@ export const BulletsBlock: FC<BulletsProps> = ({ items }) => {
         >
             {items.map((item, index) => (
                 <motion.li
-                    key={`${item.text}-${index}`}
+                    key={index}
                     initial={reduced ? false : { opacity: 0, x: 12 }}
                     animate={{ opacity: 1, x: 0 }}
                     transition={

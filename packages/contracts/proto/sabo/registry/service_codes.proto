@@ -31,6 +31,8 @@ enum ServiceCode {
   GUEST_CONTENT_PAGE_PREVIEW = 1103 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
   // Markdown of a published content page.
   GUEST_CONTENT_PAGE_MARKDOWN = 1104 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["content"] }];
+  // Save a draft from a live editor preview token.
+  GUEST_CONTENT_PAGE_PREVIEW_SAVE = 1105 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
   // Courier notification list.
   SHALIACH_NOTIFICATIONS_LIST = 2104 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
   // Authenticated file upload.
@@ -213,4 +215,6 @@ enum ServiceCode {
   DOMAIN_CONTENT_FOOTER_LINKS_LIST = 6714;
   // Read the markdown of a published page.
   DOMAIN_CONTENT_MARKDOWN_GET = 6715;
+  // Save a draft from a live editor preview token.
+  DOMAIN_CONTENT_PREVIEW_SAVE = 6716;
 }

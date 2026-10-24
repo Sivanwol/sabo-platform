@@ -19,6 +19,7 @@ enum ServiceCode: int
     case GuestFooter = 1102;
     case GuestContentPagePreview = 1103;
     case GuestContentPageMarkdown = 1104;
+    case GuestContentPagePreviewSave = 1105;
     case ShaliachNotificationsList = 2104;
     case FilesStore = 2105;
     case EsekAdsList = 3001;
@@ -110,4 +111,5 @@ enum ServiceCode: int
     case DomainContentPreviewGet = 6713;
     case DomainContentFooterLinksList = 6714;
     case DomainContentMarkdownGet = 6715;
+    case DomainContentPreviewSave = 6716;
 }

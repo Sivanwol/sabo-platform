@@ -17,6 +17,7 @@ class ContentPageRevision extends Model
             'content' => 'array',
             'seo' => 'array',
             'number' => 'integer',
+            'restored_from_number' => 'integer',
         ];
     }
 

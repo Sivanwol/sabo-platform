@@ -36,6 +36,7 @@ Route::middleware('guard:guest')->group(function () {
     Route::get('content/pages/{slug}/markdown', [ContentController::class, 'markdown'])->service(ServiceCode::GuestContentPageMarkdown)->name('guest.content.markdown');
     Route::get('content/footer', [ContentController::class, 'footer'])->service(ServiceCode::GuestFooter)->name('guest.content.footer');
     Route::get('content/preview/{token}', [ContentController::class, 'preview'])->service(ServiceCode::GuestContentPagePreview)->name('guest.content.preview');
+    Route::put('content/preview/{token}/draft', [ContentController::class, 'savePreviewDraft'])->middleware('throttle:content-draft-save')->service(ServiceCode::GuestContentPagePreviewSave)->name('guest.content.preview.save');
 
     Route::post('register/esek', function () {
         return RespondsWithEnvelope::json(ServiceCode::GuestRegisterEsekStart, [

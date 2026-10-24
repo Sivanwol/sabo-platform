@@ -6,7 +6,7 @@ import { useState } from 'react';
 import { useBlockMotion } from '../motion';
 import type { QaProps } from '../types';
 
-export const QaBlock: FC<QaProps> = ({ items }) => {
+export const QaBlock: FC<QaProps> = ({ items, editing = false }) => {
     const { reveal, transition, reduced } = useBlockMotion();
     const [open, setOpen] = useState<number | null>(0);
 
@@ -17,22 +17,23 @@ export const QaBlock: FC<QaProps> = ({ items }) => {
             className="space-y-3 px-4 py-6 md:px-8"
         >
             {items.map((item, index) => {
-                const isOpen = open === index;
+                const isOpen = editing || open === index;
+                const Head = editing ? 'div' : 'button';
 
                 return (
                     <div
-                        key={`${item.question}-${index}`}
+                        key={index}
                         className="overflow-hidden rounded-xl border border-sabo-border bg-white"
                     >
-                        <button
-                            type="button"
+                        <Head
+                            {...(editing ? {} : { type: 'button' as const })}
                             className="text-sabo-black flex w-full items-center justify-between gap-4 px-4 py-4 text-right text-lg font-medium"
-                            aria-expanded={isOpen}
-                            onClick={() => setOpen(isOpen ? null : index)}
+                            aria-expanded={editing ? undefined : isOpen}
+                            onClick={editing ? undefined : () => setOpen(isOpen ? null : index)}
                         >
                             <span>{item.question}</span>
                             <span aria-hidden>{isOpen ? '−' : '+'}</span>
-                        </button>
+                        </Head>
                         <AnimatePresence initial={false}>
                             {isOpen ? (
                                 <motion.div

@@ -185,6 +185,7 @@ final class GrpcWorker
             return match ($rpc) {
                 'GetPublishedBySlug' => $this->content->getPublishedBySlug($payload),
                 'GetPreview' => $this->content->getPreview($payload),
+                'SaveDraftFromPreview' => $this->content->saveDraftFromPreview($payload),
                 'ListFooterLinks' => $this->content->listFooterLinks(),
                 'GetMarkdown' => $this->content->getMarkdown($payload),
                 default => null,

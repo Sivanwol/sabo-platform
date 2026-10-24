@@ -9,4 +9,6 @@ enum ContentPageRevisionKind: string
 {
     case Autosave = 'autosave';
     case Publish = 'publish';
+    case Manual = 'manual';
+    case Restore = 'restore';
 }

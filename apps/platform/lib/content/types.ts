@@ -29,6 +29,10 @@ export const contentPageSchema = z.object({
     seo: seoSchema,
     published_at: z.string().nullish(),
     updated_at: z.string().nullish(),
+    // Draft previews only: the optimistic lock to send back on save, and whether the token may save.
+    version: z.coerce.number().int().optional(),
+    // Some bridges send 1/0; coerce so an edit token is not mistaken for view-only.
+    editable: z.preprocess((value) => value === true || value === 1 || value === "1" || value === "true", z.boolean()).optional(),
 });
 
 export type ContentPage = z.infer<typeof contentPageSchema>;

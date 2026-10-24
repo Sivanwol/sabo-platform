@@ -16,7 +16,7 @@ class ContentBlockValidator
     /**
      * @var list<string>
      */
-    private const ALLOWED_TYPES = ['Title', 'RichText', 'Image', 'YouTube', 'Bullets', 'Carousel', 'QA', 'Cta'];
+    private const ALLOWED_TYPES = ['Title', 'RichText', 'Image', 'YouTube', 'Bullets', 'Carousel', 'QA', 'Cta', 'Columns', 'Table'];
 
     /**
      * @var array<string, list<string>>
@@ -30,6 +30,9 @@ class ContentBlockValidator
         'Carousel' => ['id', 'slides'],
         'QA' => ['id', 'items'],
         'Cta' => ['id', 'label', 'href', 'variant'],
+        // Puck slot fields store nested blocks inline as prop arrays (not top-level zones).
+        'Columns' => ['id', 'columns', 'left', 'center', 'right'],
+        'Table' => ['id', 'headers', 'rows'],
     ];
 
     /**
@@ -49,13 +52,15 @@ class ContentBlockValidator
             return ['content must be a Puck document with a content array'];
         }
 
-        if (count($content['content']) > self::MAX_BLOCKS) {
+        $allBlocks = $this->flatBlocks($content);
+
+        if (count($allBlocks) > self::MAX_BLOCKS) {
             return ['content may contain at most '.self::MAX_BLOCKS.' blocks.'];
         }
 
         $h1Count = 0;
 
-        foreach ($content['content'] as $index => $block) {
+        foreach ($allBlocks as $index => $block) {
             if (! is_array($block)) {
                 $errors[] = "Block {$index} is invalid.";
 
@@ -95,9 +100,65 @@ class ContentBlockValidator
      */
     public function sanitizeContent(array $content): array
     {
-        $blocks = [];
+        return [
+            'root' => ['props' => []],
+            'content' => $this->sanitizeBlockList((array) ($content['content'] ?? [])),
+            // Legacy DropZone map (slots are inline); keep if present so old drafts still round-trip.
+            'zones' => $this->sanitizeZones(is_array($content['zones'] ?? null) ? $content['zones'] : []),
+        ];
+    }
 
-        foreach ((array) ($content['content'] ?? []) as $block) {
+    /**
+     * @param  array<string, mixed>  $content
+     * @return list<array<string, mixed>>
+     */
+    private function flatBlocks(array $content): array
+    {
+        $blocks = [];
+        $this->collectBlocks((array) ($content['content'] ?? []), $blocks);
+
+        foreach ((array) ($content['zones'] ?? []) as $zoneBlocks) {
+            if (! is_array($zoneBlocks)) {
+                continue;
+            }
+
+            $this->collectBlocks($zoneBlocks, $blocks);
+        }
+
+        return $blocks;
+    }
+
+    /**
+     * @param  list<mixed>  $list
+     * @param  list<array<string, mixed>>  $out
+     */
+    private function collectBlocks(array $list, array &$out): void
+    {
+        foreach ($list as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
+            $out[] = $block;
+            $props = is_array($block['props'] ?? null) ? $block['props'] : [];
+
+            foreach (['left', 'center', 'right'] as $slot) {
+                if (is_array($props[$slot] ?? null)) {
+                    $this->collectBlocks($props[$slot], $out);
+                }
+            }
+        }
+    }
+
+    /**
+     * @param  list<mixed>  $blocks
+     * @return list<array{type: string, props: array<string, mixed>}>
+     */
+    private function sanitizeBlockList(array $blocks): array
+    {
+        $clean = [];
+
+        foreach ($blocks as $block) {
             if (! is_array($block)) {
                 continue;
             }
@@ -107,7 +168,7 @@ class ContentBlockValidator
 
             // Keep unknown types so errors() can reject them; only known types are scrubbed.
             if (! in_array($type, self::ALLOWED_TYPES, true)) {
-                $blocks[] = [
+                $clean[] = [
                     'type' => $type,
                     'props' => $props,
                 ];
@@ -115,17 +176,32 @@ class ContentBlockValidator
                 continue;
             }
 
-            $blocks[] = [
+            $clean[] = [
                 'type' => $type,
                 'props' => $this->sanitizeProps($type, $props),
             ];
         }
 
-        return [
-            'root' => ['props' => []],
-            'content' => $blocks,
-            'zones' => [],
-        ];
+        return $clean;
+    }
+
+    /**
+     * @param  array<string, mixed>  $zones
+     * @return array<string, list<array{type: string, props: array<string, mixed>}>>
+     */
+    private function sanitizeZones(array $zones): array
+    {
+        $clean = [];
+
+        foreach ($zones as $key => $blocks) {
+            if (! is_string($key) || $key === '' || ! is_array($blocks)) {
+                continue;
+            }
+
+            $clean[$key] = $this->sanitizeBlockList($blocks);
+        }
+
+        return $clean;
     }
 
     public function youtubeId(string $url): ?string
@@ -242,7 +318,77 @@ class ContentBlockValidator
             $clean['level'] = 'h2';
         }
 
+        if ($type === 'Columns') {
+            $clean['columns'] = in_array($clean['columns'] ?? null, ['2', '3'], true)
+                ? (string) $clean['columns']
+                : '2';
+
+            foreach (['left', 'center', 'right'] as $slot) {
+                $clean[$slot] = $this->sanitizeBlockList(is_array($clean[$slot] ?? null) ? $clean[$slot] : []);
+            }
+        }
+
+        if ($type === 'Table') {
+            $clean['headers'] = $this->sanitizeTableCells($clean['headers'] ?? null);
+            $clean['rows'] = $this->sanitizeTableRows($clean['rows'] ?? null, count($clean['headers']));
+        }
+
         return $clean;
+    }
+
+    /**
+     * @return list<array{text: string}>
+     */
+    private function sanitizeTableCells(mixed $cells): array
+    {
+        if (! is_array($cells)) {
+            return [['text' => '']];
+        }
+
+        $clean = [];
+
+        foreach ($cells as $cell) {
+            if (count($clean) >= 6) {
+                break;
+            }
+
+            $clean[] = ['text' => is_array($cell) ? (string) ($cell['text'] ?? '') : ''];
+        }
+
+        return $clean === [] ? [['text' => '']] : $clean;
+    }
+
+    /**
+     * @return list<array{cells: list<array{text: string}>}>
+     */
+    private function sanitizeTableRows(mixed $rows, int $columns): array
+    {
+        if (! is_array($rows)) {
+            return [['cells' => array_fill(0, max(1, $columns), ['text' => ''])]];
+        }
+
+        $clean = [];
+        $width = max(1, min(6, $columns));
+
+        foreach ($rows as $row) {
+            if (count($clean) >= 40) {
+                break;
+            }
+
+            $cells = is_array($row) && is_array($row['cells'] ?? null) ? $row['cells'] : [];
+            $padded = [];
+
+            for ($i = 0; $i < $width; $i++) {
+                $cell = $cells[$i] ?? null;
+                $padded[] = ['text' => is_array($cell) ? (string) ($cell['text'] ?? '') : ''];
+            }
+
+            $clean[] = ['cells' => $padded];
+        }
+
+        return $clean === []
+            ? [['cells' => array_fill(0, $width, ['text' => ''])]]
+            : $clean;
     }
 
     /**
@@ -260,6 +406,8 @@ class ContentBlockValidator
             'Carousel' => $this->validateCarousel($props, $index),
             'QA' => $this->validateQa($props, $index),
             'Cta' => $this->validateCta($props, $index),
+            'Columns' => $this->validateColumns($props, $index),
+            'Table' => $this->validateTable($props, $index),
             default => [],
         };
     }
@@ -422,5 +570,36 @@ class ContentBlockValidator
         }
 
         return $errors;
+    }
+
+    /**
+     * @param  array<string, mixed>  $props
+     * @return list<string>
+     */
+    private function validateColumns(array $props, int $index): array
+    {
+        return in_array($props['columns'] ?? null, ['2', '3'], true)
+            ? []
+            : ["Columns block {$index} needs 2 or 3 columns."];
+    }
+
+    /**
+     * @param  array<string, mixed>  $props
+     * @return list<string>
+     */
+    private function validateTable(array $props, int $index): array
+    {
+        $headers = array_values(array_filter((array) ($props['headers'] ?? []), 'is_array'));
+        $rows = array_values(array_filter((array) ($props['rows'] ?? []), 'is_array'));
+
+        if ($headers === []) {
+            return ["Table block {$index} needs at least one header."];
+        }
+
+        if ($rows === []) {
+            return ["Table block {$index} needs at least one row."];
+        }
+
+        return [];
     }
 }

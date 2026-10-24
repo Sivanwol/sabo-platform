@@ -13,6 +13,7 @@ use Illuminate\Support\Facades\DB;
 use Illuminate\Support\Str;
 use Sabo\Contracts\Exceptions\ConflictStale;
 use Sabo\Contracts\Exceptions\NotFound;
+use Sabo\Contracts\Exceptions\PermissionDenied;
 use Sabo\Contracts\Exceptions\ValidationFailed;
 use Sabo\Contracts\Generated\ReservedSlugs;
 
@@ -22,6 +23,8 @@ use Sabo\Contracts\Generated\ReservedSlugs;
 class ContentPageService
 {
     public const PREVIEW_TTL_MINUTES = 30;
+
+    public const EDIT_TTL_MINUTES = 120;
 
     public function __construct(
         private readonly ContentBlockValidator $validator = new ContentBlockValidator,
@@ -60,7 +63,8 @@ class ContentPageService
      *     footer_label?: string|null,
      *     footer_order?: int,
      *     version?: int,
-     *     note?: string|null
+     *     note?: string|null,
+     *     revision_kind?: string|null
      * }  $input
      */
     public function saveDraft(ContentPage $page, array $input, ?User $actor = null, bool $writeRevision = true): ContentPage
@@ -68,6 +72,13 @@ class ContentPageService
         return DB::transaction(function () use ($page, $input, $actor, $writeRevision): ContentPage {
             $page = ContentPage::query()->lockForUpdate()->findOrFail($page->id);
             $this->assertVersion($page, $input['version'] ?? null);
+
+            $kind = filled($input['revision_kind'] ?? null)
+                ? ContentPageRevisionKind::tryFrom((string) $input['revision_kind'])
+                : ContentPageRevisionKind::Autosave;
+            if (! in_array($kind, [ContentPageRevisionKind::Autosave, ContentPageRevisionKind::Manual], true)) {
+                $this->fail('revision_kind', 'revision_kind must be manual or autosave');
+            }
 
             $title = array_key_exists('title', $input) ? trim((string) $input['title']) : $page->title;
             $slug = array_key_exists('slug', $input)
@@ -118,13 +129,10 @@ class ContentPageService
             $page->save();
 
             if ($writeRevision) {
-                $this->writeRevision(
-                    $page,
-                    ContentPageRevisionKind::Autosave,
-                    $actor,
-                    isset($input['note']) ? (string) $input['note'] : null,
-                );
-                $this->pruneAutosaves($page);
+                $this->writeRevision($page, $kind, $actor, isset($input['note']) ? (string) $input['note'] : null);
+                if ($kind === ContentPageRevisionKind::Autosave) {
+                    $this->pruneAutosaves($page);
+                }
             }
 
             return $page->refresh();
@@ -178,14 +186,18 @@ class ContentPageService
     {
         $this->assertOwns($page, $revision);
 
-        return $this->saveDraft($page, [
-            'title' => $revision->title,
-            'slug' => $revision->slug,
-            'content' => $revision->content,
-            'seo' => $revision->seo,
-            'version' => $page->version,
-            'note' => 'Restored from revision #'.$revision->number,
-        ], $actor, writeRevision: true);
+        return DB::transaction(function () use ($page, $revision, $actor): ContentPage {
+            $restored = $this->saveDraft($page, [
+                'title' => $revision->title,
+                'slug' => $revision->slug,
+                'content' => $revision->content,
+                'seo' => $revision->seo,
+                'version' => $page->version,
+            ], $actor, writeRevision: false);
+            $this->writeRevision($restored, ContentPageRevisionKind::Restore, $actor, null, $revision->number);
+
+            return $restored;
+        });
     }
 
     public function republishRevision(ContentPage $page, ContentPageRevision $revision, ?User $actor = null): ContentPage
@@ -194,7 +206,7 @@ class ContentPageService
 
         $this->restoreRevision($page, $revision, $actor);
 
-        return $this->publish($page->fresh(), $actor, 'Republished revision #'.$revision->number);
+        return $this->publish($page->fresh(), $actor);
     }
 
     public function delete(ContentPage $page): void
@@ -235,18 +247,49 @@ class ContentPageService
     public function renderableContent(array $content): array
     {
         $sanitized = $this->validator->sanitizeContent($content);
+        $sanitized['content'] = $this->secureBlocksForRender((array) ($sanitized['content'] ?? []));
 
-        foreach ($sanitized['content'] as $index => $block) {
+        if (is_array($sanitized['zones'] ?? null)) {
+            foreach ($sanitized['zones'] as $key => $blocks) {
+                $sanitized['zones'][$key] = $this->secureBlocksForRender(is_array($blocks) ? $blocks : []);
+            }
+        }
+
+        return $sanitized;
+    }
+
+    /**
+     * @param  list<mixed>  $blocks
+     * @return list<array<string, mixed>>
+     */
+    private function secureBlocksForRender(array $blocks): array
+    {
+        $out = [];
+
+        foreach ($blocks as $block) {
+            if (! is_array($block)) {
+                continue;
+            }
+
             $props = is_array($block['props'] ?? null) ? $block['props'] : [];
 
             if (($block['type'] ?? '') === 'Cta') {
                 $props['href'] = ContentRichTextHtml::safeHref((string) ($props['href'] ?? '')) ?? '#';
             }
 
-            $sanitized['content'][$index]['props'] = $props;
+            if (($block['type'] ?? '') === 'Columns') {
+                foreach (['left', 'center', 'right'] as $slot) {
+                    $props[$slot] = $this->secureBlocksForRender(is_array($props[$slot] ?? null) ? $props[$slot] : []);
+                }
+            }
+
+            $out[] = [
+                'type' => (string) ($block['type'] ?? ''),
+                'props' => $props,
+            ];
         }
 
-        return $sanitized;
+        return $out;
     }
 
     /**
@@ -261,23 +304,58 @@ class ContentPageService
                 continue;
             }
 
-            $type = (string) ($block['type'] ?? '');
-            $props = is_array($block['props'] ?? null) ? $block['props'] : [];
-            $lines = [...$lines, ...$this->blockToMarkdown($type, $props), ''];
+            $lines = [...$lines, ...$this->blockToMarkdownLines($block), ''];
         }
 
         return rtrim(implode("\n", $lines))."\n";
     }
 
     /**
-     * Signed, expiring token for the platform to read one draft.
+     * @param  array<string, mixed>  $block
+     * @return list<string>
+     */
+    private function blockToMarkdownLines(array $block): array
+    {
+        $type = (string) ($block['type'] ?? '');
+        $props = is_array($block['props'] ?? null) ? $block['props'] : [];
+
+        if ($type === 'Columns') {
+            $lines = [];
+
+            foreach (['left', 'center', 'right'] as $slot) {
+                foreach (array_values(array_filter((array) ($props[$slot] ?? []), 'is_array')) as $nested) {
+                    $lines = [...$lines, ...$this->blockToMarkdownLines($nested), ''];
+                }
+            }
+
+            return $lines === [] ? [] : array_slice($lines, 0, -1);
+        }
+
+        return $this->blockToMarkdown($type, $props);
+    }
+
+    /**
+     * Signed, expiring token for the platform to read (view) or live-edit (edit) one draft.
+     * An edit token carries the staff user id so every save is re-authorized.
      *
      * @return array{token: string, expires_at: string}
      */
-    public function mintPreviewToken(ContentPage $page): array
+    public function mintPreviewToken(ContentPage $page, string $mode = 'view', ?User $actor = null): array
     {
-        $expires = now()->addMinutes(self::PREVIEW_TTL_MINUTES);
-        $payload = json_encode(['page' => $page->id, 'exp' => $expires->getTimestamp()]);
+        if (! in_array($mode, ['view', 'edit'], true)) {
+            $this->fail('mode', 'mode must be view or edit');
+        }
+        if ($mode === 'edit' && $actor === null) {
+            throw new PermissionDenied;
+        }
+
+        $expires = now()->addMinutes($mode === 'edit' ? self::EDIT_TTL_MINUTES : self::PREVIEW_TTL_MINUTES);
+        $payload = json_encode([
+            'page' => $page->id,
+            'exp' => $expires->getTimestamp(),
+            'mode' => $mode,
+            'actor' => $mode === 'edit' ? (string) $actor?->id : null,
+        ]);
 
         return [
             'token' => rtrim(strtr(base64_encode(Crypt::encryptString((string) $payload)), '+/', '-_'), '='),
@@ -290,6 +368,17 @@ class ContentPageService
      */
     public function pageForPreviewToken(string $token): ?ContentPage
     {
+        return $this->decodePreviewToken($token)['page'] ?? null;
+    }
+
+    /**
+     * Token contents, or null when it is bad, expired or the page is gone. editable only says the
+     * token is an edit token; the caller still re-checks the staff user.
+     *
+     * @return array{page: ContentPage, mode: string, actor_id: string|null, editable: bool}|null
+     */
+    public function decodePreviewToken(string $token): ?array
+    {
         try {
             $payload = json_decode(Crypt::decryptString((string) base64_decode(strtr($token, '-_', '+/'), true)), true);
         } catch (DecryptException) {
@@ -300,7 +389,15 @@ class ContentPageService
             return null;
         }
 
-        return ContentPage::query()->find((int) ($payload['page'] ?? 0));
+        $page = ContentPage::query()->find((int) ($payload['page'] ?? 0));
+        if ($page === null) {
+            return null;
+        }
+
+        $actorId = filled($payload['actor'] ?? null) ? (string) $payload['actor'] : null;
+        $editable = ($payload['mode'] ?? 'view') === 'edit' && $actorId !== null;
+
+        return ['page' => $page, 'mode' => $editable ? 'edit' : 'view', 'actor_id' => $actorId, 'editable' => $editable];
     }
 
     /**
@@ -336,8 +433,44 @@ class ContentPageService
                 return $lines;
             })(array_values(array_filter((array) ($props['items'] ?? []), 'is_array'))),
             'Cta' => ['['.trim((string) ($props['label'] ?? '')).']('.trim((string) (ContentRichTextHtml::safeHref((string) ($props['href'] ?? '')) ?? '')).')'],
+            'Table' => $this->tableToMarkdown($props),
             default => [],
         };
+    }
+
+    /**
+     * @param  array<string, mixed>  $props
+     * @return list<string>
+     */
+    private function tableToMarkdown(array $props): array
+    {
+        $headers = array_values(array_filter((array) ($props['headers'] ?? []), 'is_array'));
+        $rows = array_values(array_filter((array) ($props['rows'] ?? []), 'is_array'));
+
+        if ($headers === []) {
+            return [];
+        }
+
+        $head = array_map(fn (array $cell): string => trim((string) ($cell['text'] ?? '')), $headers);
+        $width = count($head);
+        $lines = [
+            '| '.implode(' | ', $head).' |',
+            '| '.implode(' | ', array_fill(0, $width, '---')).' |',
+        ];
+
+        foreach ($rows as $row) {
+            $cells = is_array($row['cells'] ?? null) ? $row['cells'] : [];
+            $texts = [];
+
+            for ($i = 0; $i < $width; $i++) {
+                $cell = $cells[$i] ?? null;
+                $texts[] = is_array($cell) ? trim((string) ($cell['text'] ?? '')) : '';
+            }
+
+            $lines[] = '| '.implode(' | ', $texts).' |';
+        }
+
+        return $lines;
     }
 
     private function writeRevision(
@@ -345,6 +478,7 @@ class ContentPageService
         ContentPageRevisionKind $kind,
         ?User $actor,
         ?string $note,
+        ?int $restoredFromNumber = null,
     ): ContentPageRevision {
         $number = ((int) $page->revisions()->max('number')) + 1;
 
@@ -357,6 +491,7 @@ class ContentPageService
             'content' => $page->draft_content ?? ContentPage::emptyPuckData(),
             'seo' => $page->draft_seo ?? ContentPage::emptySeo($page->title),
             'note' => $note,
+            'restored_from_number' => $restoredFromNumber,
             'created_by_user_id' => $actor?->id,
         ]);
     }

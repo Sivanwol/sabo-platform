@@ -11,10 +11,12 @@ type EditorPayload = {
     status: string;
 };
 
-type SaveResult = { ok?: boolean; version?: number; message?: string };
+type SaveResult = { ok?: boolean; version?: number; message?: string; conflict?: boolean };
+type SaveKind = 'manual' | 'autosave';
 
 type LivewireComponent = {
     call: (method: string, ...args: unknown[]) => Promise<unknown>;
+    $set: (property: string, value: unknown, live?: boolean) => void;
 };
 
 declare global {
@@ -26,7 +28,8 @@ declare global {
     }
 }
 
-const AUTOSAVE_MS = 2000;
+// Autosave fires 5 minutes after the first unsaved change; typing more does not push it back.
+const AUTOSAVE_MS = 5 * 60 * 1000;
 
 const viewports: Viewports = [
     { width: 375, height: 'auto', label: 'נייד' },
@@ -60,15 +63,26 @@ function mount(): void {
     let data = normalizePuckData(payload.content) as PuckData;
     let revision = 0;
     let status = 'מוכן';
+    let dirty = false;
     let timer: number | undefined;
 
     const call = (method: string, ...args: unknown[]) =>
         window.Livewire?.find(livewireId)?.call(method, ...args);
 
-    const save = () => {
-        const pending = call('saveEditor', data) as Promise<SaveResult> | undefined;
+    // Deferred mirror (no request): the next Livewire call, e.g. publish or preview, saves it first.
+    const mirror = () => window.Livewire?.find(livewireId)?.$set('pendingContent', data, false);
+
+    const save = (kind: SaveKind) => {
+        window.clearTimeout(timer);
+        timer = undefined;
+        dirty = false;
+        status = 'שומר…';
+        draw();
+
+        const pending = call('saveEditor', data, kind) as Promise<SaveResult> | undefined;
 
         if (!pending) {
+            dirty = true;
             status = 'שגיאת שמירה';
             draw();
 
@@ -77,22 +91,58 @@ function mount(): void {
 
         void pending
             .then((result) => {
-                status = result?.ok ? (result.message ?? 'נשמר') : (result?.message ?? 'שגיאת שמירה');
+                if (result?.ok) {
+                    status = result.message ?? 'נשמר';
+                } else {
+                    // A conflict reloads the latest draft server-side, so there is nothing left to retry.
+                    dirty = !result?.conflict;
+                    status = result?.message ?? 'שגיאת שמירה';
+                }
             })
             .catch(() => {
+                dirty = true;
                 status = 'שגיאת שמירה';
             })
-            .finally(draw);
+            .finally(() => {
+                if (dirty) {
+                    mirror();
+                    timer ??= window.setTimeout(() => save('autosave'), AUTOSAVE_MS);
+                }
+
+                draw();
+            });
     };
 
-    // 2s debounce: every Puck change restarts the timer, only the last one is sent.
     const onChange = (next: PuckData) => {
         data = next;
-        status = 'שומר…';
-        window.clearTimeout(timer);
-        timer = window.setTimeout(save, AUTOSAVE_MS);
+        dirty = true;
+        status = 'שינויים שלא נשמרו';
+        mirror();
+        timer ??= window.setTimeout(() => save('autosave'), AUTOSAVE_MS);
         draw();
     };
+
+    // Ctrl/Cmd+S saves manually, also from inside Puck's canvas iframe (its key events don't reach this page).
+    const onKey = (event: KeyboardEvent) => {
+        if ((event.ctrlKey || event.metaKey) && event.key.toLowerCase() === 's') {
+            event.preventDefault();
+            save('manual');
+        }
+    };
+    const boundDocs = new WeakSet<Document>();
+    const bindKeys = (doc: Document | null | undefined) => {
+        if (doc && !boundDocs.has(doc)) {
+            boundDocs.add(doc);
+            doc.addEventListener('keydown', onKey);
+        }
+    };
+
+    window.addEventListener('beforeunload', (event) => {
+        if (dirty) {
+            event.preventDefault();
+            event.returnValue = '';
+        }
+    });
 
     const openPreview = () => {
         // Open synchronously so popup blockers allow it, then point it at the minted URL.
@@ -112,17 +162,26 @@ function mount(): void {
                 <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 text-sm">
                     <div className="flex items-center gap-3">
                         <span className="rounded-full bg-gray-100 px-3 py-1 font-medium">{payload.status}</span>
-                        <span className="text-gray-600" role="status">
+                        <span className={dirty ? 'text-amber-700' : 'text-gray-600'} role="status">
                             {status}
                         </span>
                     </div>
-                    <button
-                        type="button"
-                        onClick={openPreview}
-                        className="rounded-full bg-black px-4 py-1.5 text-white"
-                    >
-                        תצוגה מקדימה
-                    </button>
+                    <div className="flex items-center gap-2">
+                        <button
+                            type="button"
+                            onClick={() => save('manual')}
+                            className="rounded-full border border-black px-4 py-1.5"
+                        >
+                            שמירה
+                        </button>
+                        <button
+                            type="button"
+                            onClick={openPreview}
+                            className="rounded-full bg-black px-4 py-1.5 text-white"
+                        >
+                            תצוגה מקדימה
+                        </button>
+                    </div>
                 </div>
                 <div className="min-h-0 flex-1">
                     <Puck
@@ -137,17 +196,30 @@ function mount(): void {
                 </div>
             </div>,
         );
+        bindKeys(root?.querySelector('iframe')?.contentDocument);
     }
 
-    // Restore / republish replace the draft on the server; remount Puck with it.
+    // Publish, preview and live edit saved the mirrored changes server-side; nothing is left to autosave.
+    window.Livewire?.on('content-editor-saved', () => {
+        window.clearTimeout(timer);
+        timer = undefined;
+        dirty = false;
+        status = 'נשמר';
+        draw();
+    });
+
+    // Restore / republish / version conflict replace the draft on the server; remount Puck with it.
     window.Livewire?.on('content-editor-reset', ({ content }) => {
         window.clearTimeout(timer);
+        timer = undefined;
+        dirty = false;
         data = normalizePuckData(content) as PuckData;
         revision += 1;
         status = 'נטען מחדש';
         draw();
     });
 
+    bindKeys(document);
     draw();
 }
 

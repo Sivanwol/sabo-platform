@@ -6,9 +6,13 @@ use App\Domain\Content\ContentPageService;
 use App\Enums\ContentPageStatus;
 use App\Models\ContentPage;
 use App\Models\ContentPageRevision;
+use App\Models\User;
 use App\Support\CurrentStaffActor;
 use App\Support\StaffAuthorizer;
+use Sabo\Contracts\Exceptions\Forbidden;
 use Sabo\Contracts\Exceptions\NotFound;
+use Sabo\Contracts\Exceptions\PermissionDenied;
+use Sabo\Contracts\Staff\StaffActor;
 
 /**
  * Staff CMS for content pages and the public reads platform-api caches.
@@ -92,7 +96,7 @@ final class ContentHandler
         $page = $this->find($payload['id'] ?? null);
 
         $input = [];
-        foreach (['title', 'slug', 'content', 'seo', 'show_in_footer', 'footer_label', 'footer_order', 'version', 'note'] as $key) {
+        foreach (['title', 'slug', 'content', 'seo', 'show_in_footer', 'footer_label', 'footer_order', 'version', 'note', 'revision_kind'] as $key) {
             if (array_key_exists($key, $payload)) {
                 $input[$key] = $payload[$key];
             }
@@ -194,9 +198,11 @@ final class ContentHandler
      */
     public function mintPreviewToken(array $payload): array
     {
-        $this->staff->requireStaff(CurrentStaffActor::require());
+        $mode = filled($payload['mode'] ?? null) ? (string) $payload['mode'] : 'view';
+        $actor = CurrentStaffActor::require();
+        $user = $mode === 'edit' ? $this->staff->requireCanMutateAds($actor) : $this->staff->requireStaff($actor);
 
-        return $this->pages->mintPreviewToken($this->find($payload['id'] ?? null));
+        return $this->pages->mintPreviewToken($this->find($payload['id'] ?? null), $mode, $mode === 'edit' ? $user : null);
     }
 
     /**
@@ -229,22 +235,46 @@ final class ContentHandler
      */
     public function getPreview(array $payload): array
     {
-        $page = $this->pages->pageForPreviewToken((string) ($payload['token'] ?? ''));
-        if ($page === null) {
+        $token = $this->pages->decodePreviewToken((string) ($payload['token'] ?? ''));
+        if ($token === null) {
             return ['found' => false];
         }
 
-        return [
-            'found' => true,
-            'id' => (string) $page->id,
-            'title' => $page->title,
-            'slug' => $page->slug,
-            'updated_at' => $page->updated_at?->toAtomString() ?? '',
-            'content' => $this->pages->renderableContent($page->draft_content ?? ContentPage::emptyPuckData()),
-            'seo' => [...$page->resolveSeo($page->draft_seo ?? []), 'noindex' => true],
-            'published_at' => '',
-            'preview' => true,
-        ];
+        $editable = $token['editable'];
+        if ($editable) {
+            try {
+                $this->tokenActor($token);
+            } catch (PermissionDenied|Forbidden) {
+                $editable = false;
+            }
+        }
+
+        return $this->presentPreview($token['page'], $editable);
+    }
+
+    /**
+     * Save only the Puck content through an edit token. The staff user is re-authorized on every save.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function saveDraftFromPreview(array $payload): array
+    {
+        $token = $this->pages->decodePreviewToken((string) ($payload['token'] ?? ''));
+        if ($token === null || ! $token['editable']) {
+            throw new PermissionDenied;
+        }
+
+        $actor = $this->tokenActor($token);
+        $input = ['version' => (int) ($payload['version'] ?? 0), 'revision_kind' => $payload['revision_kind'] ?? null];
+        if (array_key_exists('content', $payload)) {
+            $input['content'] = $payload['content'];
+        }
+
+        $saved = $this->pages->saveDraft($token['page'], $input, $actor);
+        $this->staff->log($actor, 'content.page.draft_saved', $saved, ['id' => $saved->id, 'version' => $saved->version, 'source' => 'live']);
+
+        return $this->presentPreview($saved, true);
     }
 
     /**
@@ -269,6 +299,39 @@ final class ContentHandler
         return [
             'found' => true,
             'markdown' => $this->pages->toMarkdown($page->title, $this->pages->renderableContent($page->liveContent())),
+        ];
+    }
+
+    /**
+     * The staff user behind an edit token, only while they may still mutate content.
+     *
+     * @param  array{actor_id: string|null}  $token
+     */
+    private function tokenActor(array $token): User
+    {
+        $user = User::query()->find((string) $token['actor_id']) ?? throw new PermissionDenied;
+        $roles = $user->getRoleNames()->map(fn ($name): string => (string) $name)->all();
+
+        return $this->staff->requireCanMutateAds(new StaffActor((string) $user->id, $roles));
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentPreview(ContentPage $page, bool $editable): array
+    {
+        return [
+            'found' => true,
+            'id' => (string) $page->id,
+            'title' => $page->title,
+            'slug' => $page->slug,
+            'updated_at' => $page->updated_at?->toAtomString() ?? '',
+            'content' => $this->pages->renderableContent($page->draft_content ?? ContentPage::emptyPuckData()),
+            'seo' => [...$page->resolveSeo($page->draft_seo ?? []), 'noindex' => true],
+            'published_at' => '',
+            'preview' => true,
+            'version' => $page->version,
+            'editable' => $editable,
         ];
     }
 
@@ -325,6 +388,7 @@ final class ContentHandler
             'content' => $revision->content,
             'seo' => $revision->seo,
             'note' => (string) $revision->note,
+            'restored_from_number' => (int) $revision->restored_from_number,
             'created_by_user_id' => (string) $revision->created_by_user_id,
             'created_at' => $revision->created_at?->toAtomString() ?? '',
         ];

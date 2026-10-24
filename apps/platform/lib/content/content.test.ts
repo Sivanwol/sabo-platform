@@ -86,4 +86,34 @@ describe("content page helpers", () => {
         expect(puckDataSchema.safeParse({ root: {}, content: [{ type: "Nope", props: {} }] }).success).toBe(false);
         expect(safeHref("javascript:alert(1)")).toBeUndefined();
     });
+
+    it("accepts Columns and Table and exports their markdown", () => {
+        const withLayout = {
+            root: { props: {} },
+            content: [
+                {
+                    type: "Columns" as const,
+                    props: {
+                        columns: "2" as const,
+                        left: [{ type: "Title", props: { text: "עמודה", level: "h2" } }],
+                        right: [],
+                    },
+                },
+                {
+                    type: "Table" as const,
+                    props: {
+                        headers: [{ text: "A" }, { text: "B" }],
+                        rows: [{ cells: [{ text: "1" }, { text: "2" }] }],
+                    },
+                },
+            ],
+        };
+
+        expect(puckDataSchema.safeParse(withLayout).success).toBe(true);
+
+        const markdown = toMarkdown("דף", withLayout);
+        expect(markdown).toContain("## עמודה");
+        expect(markdown).toContain("| A | B |");
+        expect(markdown).toContain("| 1 | 2 |");
+    });
 });

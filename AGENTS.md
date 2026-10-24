@@ -8,3 +8,43 @@
 | `apps/platform` | Next.js — the only user-facing frontend |
 
 Docs: [docs/README.md](./docs/README.md) · [docs/chain-of-responsibility.md](./docs/chain-of-responsibility.md)
+
+<!-- graphify-rules-start (managed by `graphify init`) -->
+## Use Graphify before grep
+
+This repository is indexed by Graphify: a code graph over its call, dependency, and test structure, exposed through a connected Graphify MCP server. Before reaching for grep or reading files, use the Graphify tools your MCP client lists (their exact names and descriptions are in the server's tool list) for what the graph knows and a text search does not:
+
+- find where a symbol, function, or class is defined (instead of grepping for it)
+- understand how something works, or where a behavior is handled
+- find who calls a function, or what it calls
+- see what a change affects (its blast radius) and which tests cover it
+- map a file's dependencies and dependents
+
+Fall back to grep or file reads only for what the graph does not model: literal string or comment matches, non-indexed files, or reading a file you have already located. If no Graphify tools are listed, check the MCP server connection.
+<!-- graphify-rules-end -->
+
+## Learned User Preferences
+
+- Default PR base is `develop`; `main` is production — never open or target PRs against `main` unless explicitly asked
+- Backoffice UI copy must be Hebrew; do not leave English strings in staff-facing surfaces
+- Prefer thorough root-cause fixes over patchwork; verify builds and related apps before calling work done
+- Staff/transactional email must use Sabo branding (logo from `apps/platform` public assets, theme, tone) — not default Laravel mail chrome
+- Staff CLI relies on console/root access; do not invent an extra CLI secret for routine staff user commands
+- Never remove the last remaining superuser via staff CLI
+
+## Learned Workspace Facts
+
+- Only `apps/domain` may touch Postgres; backoffice and platform-api must not run direct DB queries
+- Domain owns data/queries only — it does not send mail or hold production mail-provider keys
+- Mail is requestor-owned: backoffice (or platform) fetches domain data, then calls platform-api over gRPC to send; retries and delivery status live in platform-api
+- Mail templates live in platform-api (admin vs platform template types); Docker default mailer is Mailpit; production is Resend/SendGrid (SES/AWS out of scope)
+- Railway PR environments share the `develop` database — do not provision a copied DB per PR
+- Run migrations on the domain service/instance only
+- Canonical GitHub repo is `sabo-platform`; `sabo-simple-board` is archived legacy — point Graphify and tooling at `sabo-platform`
+- `simple_deliver_platform` is legacy naming; ignore it when wiring new services
+- `apps/platform` is the Railway `platform-web` service (Next.js)
+- Backoffice `/` redirects to `/admin`
+- After PHP/Node security releases, pin patched versions in Dockerfiles and CI — do not leave floating majors
+- `platform-api` is JSON/API-only (empty web index); use Clockwork/API debugging, not a web UI
+- Propagate correlation/`SOURCE` IDs across platform → platform-api → domain (and schedulers) for observability
+- Next.js platform should support PostHog (Cloud EU) and Sentry; prefer Motion (`motion.dev`) for UI motion where useful

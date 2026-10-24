@@ -59,6 +59,10 @@ class ContentPagesTable
             ->searchable()
             ->recordActions([
                 EditAction::make(),
+                Action::make('liveEdit')
+                    ->label(__('admin.resources.content_page.live_edit'))
+                    ->visible(fn (ContentPageRecord $record): bool => ContentPagesResource::canEdit($record))
+                    ->action(fn (ContentPageRecord $record, $livewire) => $livewire->js('window.open('.json_encode(ContentPagesResource::platformDraftUrl((string) $record->getKey(), 'edit')).', "_blank")')),
                 Action::make('unpublish')
                     ->label(__('admin.resources.content_page.unpublish'))
                     ->requiresConfirmation()

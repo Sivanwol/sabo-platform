@@ -77,8 +77,9 @@ service StaffContentService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
   }
-  // Mint a 30-minute token that lets the platform render the draft.
-  rpc MintPreviewToken(ContentPageKey) returns (ContentPreviewToken) {
+  // Mint a token that lets the platform render the draft. view lasts 30 minutes and needs any staff role.
+  // edit lasts 2 hours, needs admin and above, and lets the platform save the draft.
+  rpc MintPreviewToken(MintContentPreviewTokenRequest) returns (ContentPreviewToken) {
     option (sabo.options.access) = { callers: [BACKOFFICE] };
     option (sabo.options.service_code) = 6711;
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
@@ -101,6 +102,13 @@ service GuestContentService {
     option (sabo.options.service_code) = 6713;
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 3000;
+  }
+  // Save the draft content from a live editor. Needs an edit token. Stale version is rejected.
+  rpc SaveDraftFromPreview(SaveContentPreviewDraftRequest) returns (PublishedContentPage) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6716;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
   }
   // Footer links of published pages.
   rpc ListFooterLinks(ListFooterLinksRequest) returns (ListFooterLinksResponse) {
@@ -138,6 +146,10 @@ enum ContentRevisionKind {
   CONTENT_REVISION_KIND_AUTOSAVE = 1;
   // Written by a publish.
   CONTENT_REVISION_KIND_PUBLISH = 2;
+  // Written by an explicit save in the editor.
+  CONTENT_REVISION_KIND_MANUAL = 3;
+  // Written by restoring an older revision.
+  CONTENT_REVISION_KIND_RESTORE = 4;
 }
 
 // Page lookup by id.
@@ -210,6 +222,8 @@ message SaveContentDraftRequest {
   int32 version = 9;
   // Note stored on the revision.
   string note = 10;
+  // manual or autosave. Empty means autosave.
+  string revision_kind = 11;
 }
 
 // Publish input.
@@ -282,12 +296,22 @@ message ContentRevision {
   string created_by_user_id = 9;
   // Write time, RFC 3339.
   string created_at = 10;
+  // Number of the revision this one was restored from. 0 when not a restore.
+  int32 restored_from_number = 11;
 }
 
 // Revisions of one page.
 message ListContentRevisionsResponse {
   // Revisions, newest first.
   repeated ContentRevision items = 1;
+}
+
+// Preview token request.
+message MintContentPreviewTokenRequest {
+  // Content page id.
+  string id = 1;
+  // view or edit. Empty means view.
+  string mode = 2;
 }
 
 // Short-lived draft preview token.
@@ -330,6 +354,22 @@ message PublishedContentPage {
   string published_at = 6;
   // True for a draft preview. Callers must send noindex.
   bool preview = 7;
+  // Optimistic lock of the page. Send it back on save.
+  int32 version = 10;
+  // True when the preview token allows saving and the staff user still may.
+  bool editable = 11;
+}
+
+// Live editor save input.
+message SaveContentPreviewDraftRequest {
+  // Edit token from MintPreviewToken.
+  string token = 1;
+  // Version the editor loaded. A mismatch is rejected.
+  int32 version = 2;
+  // Puck document.
+  google.protobuf.Struct content = 3;
+  // manual or autosave. Empty means autosave.
+  string revision_kind = 4;
 }
 
 // Footer links query.

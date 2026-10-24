@@ -3,6 +3,9 @@
 namespace App\Providers;
 
 use App\Support\RejectDomainDatabase;
+use Illuminate\Cache\RateLimiting\Limit;
+use Illuminate\Http\Request;
+use Illuminate\Support\Facades\RateLimiter;
 use Illuminate\Support\ServiceProvider;
 use Sabo\Contracts\DomainClient;
 
@@ -25,6 +28,7 @@ class AppServiceProvider extends ServiceProvider
      */
     public function boot(): void
     {
-        //
+        // Per edit token: autosave runs every 5 minutes, so 20 a minute is generous.
+        RateLimiter::for('content-draft-save', fn (Request $request): Limit => Limit::perMinute(20)->by((string) $request->route('token')));
     }
 }

@@ -5,6 +5,7 @@ namespace App\Http\Controllers;
 use App\Support\RespondsWithEnvelope;
 use BadMethodCallException;
 use Illuminate\Http\JsonResponse;
+use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Sabo\Contracts\DomainClient;
 use Sabo\Contracts\Exceptions\NotFound;
@@ -43,6 +44,29 @@ class ContentController extends Controller
         $data = $this->found($this->domain->call('GuestContentService', 'GetPreview', 'PLATFORM_API', ['token' => $token]));
 
         return RespondsWithEnvelope::json(ServiceCode::GuestContentPagePreview, $data)
+            ->header('Cache-Control', 'no-store, private')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    /**
+     * Live editor save. The domain checks the edit token, the staff role and the version.
+     */
+    public function savePreviewDraft(Request $request, string $token): JsonResponse
+    {
+        $input = $request->validate([
+            'version' => ['required', 'integer', 'min:1'],
+            'content' => ['present', 'array'],
+            'revision_kind' => ['sometimes', 'nullable', 'in:manual,autosave'],
+        ]);
+
+        $data = $this->domain->call('GuestContentService', 'SaveDraftFromPreview', 'PLATFORM_API', [
+            'token' => $token,
+            'version' => (int) $input['version'],
+            'content' => $input['content'],
+            'revision_kind' => $input['revision_kind'] ?? 'autosave',
+        ]);
+
+        return RespondsWithEnvelope::json(ServiceCode::GuestContentPagePreviewSave, $data)
             ->header('Cache-Control', 'no-store, private')
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }

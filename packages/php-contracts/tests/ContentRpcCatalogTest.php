@@ -33,6 +33,7 @@ class ContentRpcCatalogTest extends TestCase
             'GuestContentService.GetPreview' => [6713, 'PLATFORM_API'],
             'GuestContentService.ListFooterLinks' => [6714, 'PLATFORM_API'],
             'GuestContentService.GetMarkdown' => [6715, 'PLATFORM_API'],
+            'GuestContentService.SaveDraftFromPreview' => [6716, 'PLATFORM_API'],
         ];
 
         $this->assertCount(count($expected), $rows);

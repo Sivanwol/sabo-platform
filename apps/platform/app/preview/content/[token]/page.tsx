@@ -2,7 +2,7 @@ import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 import { connection } from "next/server";
 import { Suspense } from "react";
-import { ContentPageView } from "@/components/content/content-page-view";
+import { DraftStudio } from "@/components/content/draft-studio";
 import { loadContentFooter, loadContentPreview } from "@/lib/load-content";
 
 type PageProps = { params: Promise<{ token: string }> };
@@ -23,7 +23,8 @@ async function PreviewPage({ params }: PageProps) {
         notFound();
     }
 
-    return <ContentPageView page={page} footer={footer} preview />;
+    // A view token opens the same studio locked to Live; an edit token can change and save the draft.
+    return <DraftStudio token={token} page={page} footer={footer} editable={page.editable === true} />;
 }
 
 export default function Page(props: PageProps) {

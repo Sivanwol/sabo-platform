@@ -398,13 +398,14 @@ final class DomainGateway
     }
 
     /**
-     * Mint a 30-minute draft preview token.
+     * Mint a draft token: `view` lasts 30 minutes, `edit` 2 hours and lets the platform save.
      *
+     * @param  'view'|'edit'  $mode
      * @return array{token: string, expires_at: string}
      */
-    public function mintContentPreviewToken(string $id): array
+    public function mintContentPreviewToken(string $id, string $mode = 'view'): array
     {
-        $result = $this->staffContent('MintPreviewToken', ['id' => $id]);
+        $result = $this->staffContent('MintPreviewToken', ['id' => $id, 'mode' => $mode]);
 
         return ['token' => (string) ($result['token'] ?? ''), 'expires_at' => (string) ($result['expires_at'] ?? '')];
     }

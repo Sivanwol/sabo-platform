@@ -97,6 +97,18 @@ class ContentPagesResource extends Resource
     }
 
     /**
+     * Platform draft URL. `view` is read-only for 30 minutes, `edit` opens the live editor for 2 hours.
+     *
+     * @param  'view'|'edit'  $mode
+     */
+    public static function platformDraftUrl(string $id, string $mode): string
+    {
+        $token = app(DomainGateway::class)->mintContentPreviewToken($id, $mode)['token'];
+
+        return rtrim((string) config('services.platform.url'), '/').'/preview/content/'.rawurlencode($token);
+    }
+
+    /**
      * Pages load through domain gRPC, never Eloquent.
      *
      * @return Builder<ContentPageRecord>

@@ -159,7 +159,10 @@ services:
       NEXT_PUBLIC_PLATFORM_API_URL: http://localhost:8000
       REVALIDATE_TOKEN: dev-revalidate-token
     volumes:
+      # Keep Linux node_modules from the image; a host bind of /app would otherwise
+      # shadow them with Darwin (or half-installed) modules and break Turbopack.
       - ./apps/platform:/app
+      - platform_node_modules:/app/node_modules
       - ./packages/ts-contracts:/packages/ts-contracts
       - ./packages/content-blocks:/packages/content-blocks
     depends_on:
@@ -179,3 +182,4 @@ volumes:
     name: sabo-platform_minio
   redis:
     name: sabo-platform_redis
+  platform_node_modules:

@@ -1,62 +1,82 @@
 import { safeHref } from './safe-href';
-import type { PuckData } from './types';
+import type { PuckBlock, PuckData } from './types';
 
 /** Serializes Puck content to markdown for LLM / .md routes. */
 export function toMarkdown(title: string, data: PuckData): string {
     const lines: string[] = [`# ${title}`, ''];
 
     for (const block of data.content ?? []) {
-        const props = block.props ?? {};
-
-        switch (block.type) {
-            case 'Title':
-                lines.push(
-                    `${'#'.repeat(headingLevel(String(props.level ?? 'h2')))} ${String(props.text ?? '')}`,
-                );
-                break;
-            case 'RichText':
-                lines.push(stripHtml(String(props.html ?? '')));
-                break;
-            case 'Image':
-                lines.push(image(props));
-                break;
-            case 'YouTube':
-                lines.push(
-                    `[YouTube video](https://www.youtube.com/watch?v=${String(props.video_id ?? '')})`,
-                );
-                break;
-            case 'Bullets':
-                for (const item of asArray(props.items)) {
-                    lines.push(`- ${String(item.text ?? '')}`);
-                }
-
-                break;
-            case 'Carousel':
-                for (const slide of asArray(props.slides)) {
-                    lines.push(image(slide));
-                }
-
-                break;
-            case 'QA':
-                for (const item of asArray(props.items)) {
-                    lines.push(`### ${String(item.question ?? '')}`);
-                    lines.push(String(item.answer ?? ''));
-                }
-
-                break;
-            case 'Cta':
-                lines.push(
-                    `[${String(props.label ?? '')}](${safeHref(String(props.href ?? '')) ?? ''})`,
-                );
-                break;
-            default:
-                break;
-        }
-
-        lines.push('');
+        lines.push(...blockToMarkdown(block), '');
     }
 
     return `${lines.join('\n').trim()}\n`;
+}
+
+function blockToMarkdown(block: PuckBlock): string[] {
+    const props = block.props ?? {};
+
+    switch (block.type) {
+        case 'Title':
+            return [
+                `${'#'.repeat(headingLevel(String(props.level ?? 'h2')))} ${String(props.text ?? '')}`,
+            ];
+        case 'RichText':
+            return [stripHtml(String(props.html ?? ''))];
+        case 'Image':
+            return [image(props)];
+        case 'YouTube':
+            return [
+                `[YouTube video](https://www.youtube.com/watch?v=${String(props.video_id ?? '')})`,
+            ];
+        case 'Bullets':
+            return asArray(props.items).map((item) => `- ${String(item.text ?? '')}`);
+        case 'Carousel':
+            return asArray(props.slides).map((slide) => image(slide));
+        case 'QA':
+            return asArray(props.items).flatMap((item) => [
+                `### ${String(item.question ?? '')}`,
+                String(item.answer ?? ''),
+            ]);
+        case 'Cta':
+            return [`[${String(props.label ?? '')}](${safeHref(String(props.href ?? '')) ?? ''})`];
+        case 'Columns': {
+            const nested: string[] = [];
+
+            for (const slot of ['left', 'center', 'right'] as const) {
+                for (const child of asBlocks(props[slot])) {
+                    nested.push(...blockToMarkdown(child), '');
+                }
+            }
+
+            return nested.length === 0 ? [] : nested.slice(0, -1);
+        }
+        case 'Table':
+            return tableMarkdown(props);
+        default:
+            return [];
+    }
+}
+
+function tableMarkdown(props: Record<string, unknown>): string[] {
+    const headers = asArray(props.headers);
+    if (headers.length === 0) {
+        return [];
+    }
+
+    const head = headers.map((cell) => String(cell.text ?? ''));
+    const width = head.length;
+    const lines = [
+        `| ${head.join(' | ')} |`,
+        `| ${Array.from({ length: width }, () => '---').join(' | ')} |`,
+    ];
+
+    for (const row of asArray(props.rows)) {
+        const cells = asArray(row.cells);
+        const texts = Array.from({ length: width }, (_, i) => String(cells[i]?.text ?? ''));
+        lines.push(`| ${texts.join(' | ')} |`);
+    }
+
+    return lines;
 }
 
 function image(props: Record<string, unknown>): string {
@@ -89,4 +109,16 @@ function asArray(value: unknown): Record<string, unknown>[] {
                   typeof item === 'object' && item !== null,
           )
         : [];
+}
+
+function asBlocks(value: unknown): PuckBlock[] {
+    return asArray(value)
+        .filter((item) => typeof item.type === 'string')
+        .map((item) => ({
+            type: String(item.type),
+            props:
+                typeof item.props === 'object' && item.props !== null && !Array.isArray(item.props)
+                    ? (item.props as Record<string, unknown>)
+                    : {},
+        }));
 }

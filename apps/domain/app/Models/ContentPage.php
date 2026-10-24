@@ -10,7 +10,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
 
 class ContentPage extends Model
 {
-    public const AUTOSAVE_KEEP = 50;
+    public const AUTOSAVE_KEEP = 5;
 
     public const Q_AND_A_MAX = 10;
 

@@ -98,8 +98,12 @@ class ContentPagesTest extends TestCase
             'RestoreRevision', 'RepublishRevision' => $page,
             'Delete' => ['deleted' => true],
             'ListRevisions' => ['items' => [
-                ['id' => '12', 'number' => 2, 'kind' => 'publish', 'title' => 'אודות', 'slug' => 'about', 'content' => ['content' => [['type' => 'Title', 'props' => ['text' => 'ב']]]], 'seo' => ['title' => 'ב'], 'note' => '', 'created_at' => '2026-10-23T10:00:00+00:00'],
-                ['id' => '11', 'number' => 1, 'kind' => 'autosave', 'title' => 'אודות', 'slug' => 'about', 'content' => ['content' => [['type' => 'Title', 'props' => ['text' => 'א']], ['type' => 'Cta', 'props' => []]]], 'seo' => ['title' => 'א'], 'note' => '', 'created_at' => '2026-10-23T09:00:00+00:00'],
+                ['id' => '16', 'number' => 6, 'kind' => 'restore', 'restored_from_number' => 3, 'created_at' => '2026-10-23T14:00:00+00:00', 'note' => ''],
+                ['id' => '15', 'number' => 5, 'kind' => 'publish', 'created_at' => '2026-10-23T13:00:00+00:00', 'note' => ''],
+                ['id' => '14', 'number' => 4, 'kind' => 'manual', 'created_at' => '2026-10-23T12:00:00+00:00', 'note' => ''],
+                ['id' => '13', 'number' => 3, 'kind' => 'autosave', 'created_at' => '2026-10-23T11:00:00+00:00', 'note' => ''],
+                ['id' => '12', 'number' => 2, 'kind' => 'autosave', 'created_at' => '2026-10-23T10:00:00+00:00', 'note' => ''],
+                ['id' => '11', 'number' => 1, 'kind' => 'autosave', 'created_at' => '2026-10-23T09:00:00+00:00', 'note' => ''],
             ]],
             'MintPreviewToken' => ['token' => 'tok123', 'expires_at' => '2026-10-23T10:30:00+00:00'],
             default => [],
@@ -159,10 +163,12 @@ class ContentPagesTest extends TestCase
         Livewire::test(EditContentPage::class, ['record' => '7'])
             ->assertSee('content-page-editor-root', false)
             ->call('saveEditor', $content)
-            ->assertReturned(['ok' => true, 'version' => 4, 'message' => 'נשמר']);
+            ->assertReturned(fn (array $result): bool => $result['ok'] === true
+                && $result['version'] === 4
+                && str_starts_with((string) $result['message'], 'נשמר ב-'));
 
         $save = collect($this->domainCalls)->firstWhere(0, 'SaveDraft')[1];
-        $this->assertSame(['id' => '7', 'version' => 3, 'content' => $content], $save);
+        $this->assertSame(['id' => '7', 'version' => 3, 'content' => $content, 'revision_kind' => 'autosave'], $save);
         $this->assertSame([['InvalidateTags', ['tags' => ['content']]]], $this->platformCalls);
     }
 
@@ -188,30 +194,97 @@ class ContentPagesTest extends TestCase
         $this->assertCount(3, $this->platformCalls);
     }
 
-    public function test_preview_mints_a_token_and_points_at_the_platform(): void
+    public function test_preview_mints_a_view_token_and_live_edit_mints_an_edit_token(): void
     {
         config(['services.platform.url' => 'https://sabo.test/']);
 
-        Livewire::test(EditContentPage::class, ['record' => '7'])
-            ->call('previewUrl')
-            ->assertReturned('https://sabo.test/preview/content/tok123');
+        $page = Livewire::test(EditContentPage::class, ['record' => '7']);
+        $page->call('previewUrl')->assertReturned('https://sabo.test/preview/content/tok123');
+        $page->call('liveEditUrl')->assertReturned('https://sabo.test/preview/content/tok123');
+        $page->assertActionVisible('liveEdit')->callAction('liveEdit');
+
+        $modes = array_column(array_column(array_filter($this->domainCalls, fn (array $call): bool => $call[0] === 'MintPreviewToken'), 1), 'mode');
+        $this->assertSame(['view', 'edit', 'edit'], $modes);
     }
 
-    public function test_revisions_panel_compares_restores_and_republishes(): void
+    public function test_operators_do_not_get_the_live_edit_action(): void
     {
-        $component = Livewire::test(EditContentPage::class, ['record' => '7'])
-            ->assertSee('#2')
-            ->set('compareLeftId', '11')
-            ->set('compareRightId', '12')
-            ->assertSee('שונה');
+        $this->actingAs(new StaffUser(id: 'user-2', name: 'מפעיל', email: 'op@example.com', roles: ['operator']));
+
+        Livewire::test(ListContentPages::class)->assertTableActionHidden('liveEdit', '7');
+    }
+
+    public function test_history_shows_hebrew_badges_current_row_and_collapses_older_autosaves(): void
+    {
+        $page = Livewire::test(EditContentPage::class, ['record' => '7'])
+            ->assertSeeInOrder(['#6', 'שוחזר מגרסה #3', 'נוכחית', '#5', 'פורסם', '#4', 'שמירה ידנית', '#3', 'שמירה אוטומטית'])
+            ->assertSee('עוד 2 שמירות אוטומטיות')
+            ->assertSee('תיווצר גרסה חדשה עם התוכן של גרסה #5. שום גרסה לא תימחק.')
+            ->assertSee('שחזור כגרסה חדשה')
+            ->assertSee('פרסום מחדש')
+            ->assertDontSee('compare-left', false)
+            ->assertDontSee('השוואת גרסאות');
+
+        $this->assertSame(5, substr_count($page->html(), 'wire:click="restoreRevision('), 'every row except the current one can be restored');
+    }
+
+    public function test_restore_and_republish_reload_the_editor(): void
+    {
+        $component = Livewire::test(EditContentPage::class, ['record' => '7']);
 
         $component->call('restoreRevision', '11')->assertDispatched('content-editor-reset');
-        $component->call('republishRevision', '12')->assertDispatched('content-editor-reset');
+        $component->call('republishRevision', '15')->assertDispatched('content-editor-reset');
 
         $restore = collect($this->domainCalls)->firstWhere(0, 'RestoreRevision')[1];
         $this->assertSame(['page_id' => '7', 'revision_id' => '11'], $restore);
         $this->assertContains('RepublishRevision', $this->rpcs());
         $this->assertCount(2, $this->platformCalls);
+    }
+
+    public function test_editor_save_passes_the_revision_kind_and_conflict_reloads_the_draft(): void
+    {
+        $content = ['root' => ['props' => []], 'content' => [], 'zones' => []];
+
+        Livewire::test(EditContentPage::class, ['record' => '7'])->call('saveEditor', $content, 'manual');
+        $this->assertSame('manual', collect($this->domainCalls)->firstWhere(0, 'SaveDraft')[1]['revision_kind']);
+
+        $this->stale = true;
+        Livewire::test(EditContentPage::class, ['record' => '7'])
+            ->call('saveEditor', $content)
+            ->assertReturned(fn (array $result): bool => $result['ok'] === false && $result['conflict'] === true)
+            ->assertDispatched('content-editor-reset');
+    }
+
+    public function test_seo_panel_previews_live_and_saves_settings_explicitly(): void
+    {
+        Livewire::test(EditContentPage::class, ['record' => '7'])
+            ->assertSee('תוצאת גוגל')
+            ->assertSee('שמירת הגדרות')
+            ->fillForm(['draft_seo' => ['title' => 'כותרת חדשה', 'description' => 'תיאור חדש', 'noindex' => false]])
+            ->assertSee('כותרת חדשה')
+            ->assertSee('10 / 60')
+            ->call('save')
+            ->assertHasNoFormErrors();
+
+        $save = collect($this->domainCalls)->firstWhere(0, 'SaveDraft')[1];
+        $this->assertSame('כותרת חדשה', $save['seo']['title']);
+        $this->assertSame('manual', $save['revision_kind']);
+    }
+
+    public function test_publish_saves_pending_editor_changes_first(): void
+    {
+        $content = ['root' => ['props' => []], 'content' => [], 'zones' => []];
+
+        Livewire::test(EditContentPage::class, ['record' => '7'])
+            ->set('pendingContent', $content)
+            ->callAction('publish')
+            ->assertSet('pendingContent', null)
+            ->assertDispatched('content-editor-saved');
+
+        $writes = array_values(array_filter($this->rpcs(), fn (string $rpc): bool => in_array($rpc, ['SaveDraft', 'Publish'], true)));
+        $this->assertSame(['SaveDraft', 'Publish'], $writes);
+        $save = collect($this->domainCalls)->firstWhere(0, 'SaveDraft')[1];
+        $this->assertSame(['id' => '7', 'version' => 3, 'content' => $content, 'revision_kind' => 'manual'], $save);
     }
 
     public function test_missing_page_resolves_to_null(): void

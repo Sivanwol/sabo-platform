@@ -57,6 +57,36 @@ export const ctaPropsSchema = z.object({
     variant: z.enum(['primary', 'secondary']).optional(),
 });
 
+export const tablePropsSchema = z.object({
+    headers: z
+        .array(z.object({ text: z.string() }))
+        .min(1)
+        .max(6),
+    rows: z
+        .array(
+            z.object({
+                cells: z.array(z.object({ text: z.string() })).max(6),
+            }),
+        )
+        .min(1)
+        .max(40),
+});
+
+/** Nested slot arrays; full type checks happen on the domain when saving. */
+const slotBlocksSchema = z.array(
+    z.object({
+        type: z.string(),
+        props: z.record(z.string(), z.unknown()),
+    }),
+);
+
+export const columnsPropsSchema = z.object({
+    columns: z.enum(['2', '3']),
+    left: slotBlocksSchema.optional(),
+    center: slotBlocksSchema.optional(),
+    right: slotBlocksSchema.optional(),
+});
+
 export const puckBlockSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('Title'), props: titlePropsSchema }),
     z.object({ type: z.literal('RichText'), props: richTextPropsSchema }),
@@ -66,6 +96,8 @@ export const puckBlockSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('Carousel'), props: carouselPropsSchema }),
     z.object({ type: z.literal('QA'), props: qaPropsSchema }),
     z.object({ type: z.literal('Cta'), props: ctaPropsSchema }),
+    z.object({ type: z.literal('Columns'), props: columnsPropsSchema }),
+    z.object({ type: z.literal('Table'), props: tablePropsSchema }),
 ]);
 
 export const puckDataSchema = z.object({

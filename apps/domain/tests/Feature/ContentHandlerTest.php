@@ -12,6 +12,7 @@ use Sabo\Contracts\Exceptions\ConflictStale;
 use Sabo\Contracts\Exceptions\Forbidden;
 use Sabo\Contracts\Exceptions\PermissionDenied;
 use Sabo\Contracts\Exceptions\ValidationFailed;
+use Spatie\Activitylog\Models\Activity;
 use Spatie\Permission\Models\Role;
 use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
@@ -63,6 +64,7 @@ class ContentHandlerTest extends TestCase
             '--path' => [
                 'database/migrations/2026_10_23_000001_create_content_pages_table.php',
                 'database/migrations/2026_10_23_000002_create_content_page_revisions_table.php',
+                'database/migrations/2026_10_25_000001_add_restored_from_number_to_content_page_revisions.php',
             ],
             '--force' => true,
         ]);
@@ -189,6 +191,12 @@ class ContentHandlerTest extends TestCase
 
         $this->assertSame('Readable', $this->staffRpc('Get', ['id' => $page['id']], $operator, ['operator'])['title']);
         $this->assertNotSame('', $this->staffRpc('MintPreviewToken', ['id' => $page['id']], $operator, ['operator'])['token']);
+        try {
+            $this->staffRpc('MintPreviewToken', ['id' => $page['id'], 'mode' => 'edit'], $operator, ['operator']);
+            $this->fail('operator must not mint an edit token');
+        } catch (Forbidden) {
+            // expected
+        }
 
         foreach ([
             ['Create', ['title' => 'Nope']],
@@ -207,6 +215,108 @@ class ContentHandlerTest extends TestCase
         $this->assertSame(1, ContentPage::query()->count());
     }
 
+    public function test_edit_token_is_editable_and_view_token_is_not(): void
+    {
+        $admin = $this->staff('admin');
+        $page = $this->staffRpc('Create', ['title' => 'Live'], $admin, ['admin']);
+
+        $edit = $this->guestRpc('GetPreview', ['token' => $this->mint($admin, $page['id'], 'edit')]);
+        $this->assertTrue($edit['editable']);
+        $this->assertSame(1, $edit['version']);
+
+        $view = $this->guestRpc('GetPreview', ['token' => $this->mint($admin, $page['id'], 'view')]);
+        $this->assertFalse($view['editable']);
+    }
+
+    public function test_save_draft_from_preview_saves_only_content(): void
+    {
+        $admin = $this->staff('admin');
+        $page = $this->staffRpc('Create', ['title' => 'Live', 'slug' => 'live'], $admin, ['admin']);
+        $token = $this->mint($admin, $page['id'], 'edit');
+
+        $saved = $this->guestRpc('SaveDraftFromPreview', [
+            'token' => $token,
+            'version' => 1,
+            'revision_kind' => 'manual',
+            'title' => 'Hijacked',
+            'slug' => 'hijacked',
+            'content' => $this->blocks('Edited'),
+        ]);
+
+        $this->assertSame(2, $saved['version']);
+        $this->assertTrue($saved['editable']);
+        $this->assertSame('Edited', $saved['content']['content'][0]['props']['text']);
+        $row = ContentPage::query()->findOrFail($page['id']);
+        $this->assertSame('Live', $row->title);
+        $this->assertSame('live', $row->slug);
+        $this->assertSame('manual', $row->revisions()->first()->kind->value);
+        $this->assertDatabaseHas('activity_log', ['description' => 'content.page.draft_saved', 'causer_id' => $admin->id]);
+        $this->assertStringContainsString('"source":"live"', (string) Activity::query()->latest('id')->value('properties'));
+    }
+
+    public function test_save_draft_from_preview_rejects_bad_tokens_and_actors(): void
+    {
+        $admin = $this->staff('admin');
+        $page = $this->staffRpc('Create', ['title' => 'Live'], $admin, ['admin']);
+        $save = fn (string $token, int $version = 1) => $this->guestRpc('SaveDraftFromPreview', ['token' => $token, 'version' => $version, 'content' => $this->blocks('X')]);
+
+        $this->assertDenied(PermissionDenied::class, fn () => $save($this->mint($admin, $page['id'], 'view')));
+        $this->assertDenied(PermissionDenied::class, fn () => $save('garbage'));
+
+        $this->assertDenied(ConflictStale::class, fn () => $save($this->mint($admin, $page['id'], 'edit'), 7));
+
+        $demoted = $this->staff('admin');
+        $this->staff('operator');
+        $this->staff('advertiser_user');
+        $token = $this->mint($demoted, $page['id'], 'edit');
+        $demoted->syncRoles(['operator']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->assertDenied(Forbidden::class, fn () => $save($token));
+        $this->assertFalse($this->guestRpc('GetPreview', ['token' => $token])['editable']);
+
+        $demoted->syncRoles(['advertiser_user']);
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        $this->assertDenied(PermissionDenied::class, fn () => $save($token));
+
+        $fresh = $this->mint($admin, $page['id'], 'edit');
+        $this->travel(121)->minutes();
+        $this->assertDenied(PermissionDenied::class, fn () => $save($fresh));
+
+        $this->assertSame(1, ContentPage::query()->findOrFail($page['id'])->version);
+    }
+
+    public function test_autosaves_keep_five_and_manual_saves_are_kept(): void
+    {
+        $admin = $this->staff('admin');
+        $page = $this->staffRpc('Create', ['title' => 'Busy'], $admin, ['admin']);
+        $this->staffRpc('SaveDraft', ['id' => $page['id'], 'revision_kind' => 'manual', 'content' => $this->blocks('M')], $admin, ['admin']);
+        foreach (range(1, 8) as $i) {
+            $this->staffRpc('SaveDraft', ['id' => $page['id'], 'content' => $this->blocks("A{$i}")], $admin, ['admin']);
+        }
+
+        $kinds = array_count_values(array_column($this->staffRpc('ListRevisions', ['id' => $page['id']], $admin, ['admin'])['items'], 'kind'));
+        $this->assertEquals(['manual' => 1, 'autosave' => 5], $kinds);
+
+        $this->assertDenied(ValidationFailed::class, fn () => $this->staffRpc('SaveDraft', ['id' => $page['id'], 'revision_kind' => 'publish'], $admin, ['admin']));
+    }
+
+    public function test_restore_writes_a_restore_revision_pointing_at_the_source(): void
+    {
+        $admin = $this->staff('admin');
+        $page = $this->staffRpc('Create', ['title' => 'Back'], $admin, ['admin']);
+        $this->staffRpc('SaveDraft', ['id' => $page['id'], 'content' => $this->blocks('One')], $admin, ['admin']);
+        $this->staffRpc('SaveDraft', ['id' => $page['id'], 'content' => $this->blocks('Two')], $admin, ['admin']);
+        $first = $this->staffRpc('ListRevisions', ['id' => $page['id']], $admin, ['admin'])['items'][1];
+
+        $this->staffRpc('RestoreRevision', ['page_id' => $page['id'], 'revision_id' => $first['id']], $admin, ['admin']);
+
+        $latest = $this->staffRpc('ListRevisions', ['id' => $page['id']], $admin, ['admin'])['items'][0];
+        $this->assertSame('restore', $latest['kind']);
+        $this->assertSame($first['number'], $latest['restored_from_number']);
+        $this->assertSame('', $latest['note']);
+        $this->assertSame('One', $latest['content']['content'][0]['props']['text']);
+    }
+
     public function test_wrong_caller_is_rejected_both_ways(): void
     {
         $admin = $this->staff('admin');
@@ -215,6 +325,7 @@ class ContentHandlerTest extends TestCase
             ['StaffContentService', 'List', 'PLATFORM_API'],
             ['GuestContentService', 'GetPublishedBySlug', 'BACKOFFICE'],
             ['GuestContentService', 'GetPreview', 'BACKOFFICE'],
+            ['GuestContentService', 'SaveDraftFromPreview', 'BACKOFFICE'],
         ] as [$service, $rpc, $caller]) {
             try {
                 (new GrpcWorker)->handle($service, $rpc, $caller, [], ['user_id' => (string) $admin->id, 'roles' => ['admin']]);
@@ -229,6 +340,34 @@ class ContentHandlerTest extends TestCase
     {
         $this->expectException(PermissionDenied::class);
         (new GrpcWorker)->handle('StaffContentService', 'List', 'BACKOFFICE', []);
+    }
+
+    private function mint(User $user, string $pageId, string $mode): string
+    {
+        $roles = $user->getRoleNames()->all();
+
+        return $this->staffRpc('MintPreviewToken', ['id' => $pageId, 'mode' => $mode], $user, $roles)['token'];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function blocks(string $text): array
+    {
+        return ['content' => [['type' => 'Title', 'props' => ['text' => $text, 'level' => 'h2']]]];
+    }
+
+    /**
+     * @param  class-string<\Throwable>  $exception
+     */
+    private function assertDenied(string $exception, callable $call): void
+    {
+        try {
+            $call();
+            $this->fail("expected {$exception}");
+        } catch (\Throwable $e) {
+            $this->assertInstanceOf($exception, $e);
+        }
     }
 
     /**
