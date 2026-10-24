@@ -1,8 +1,15 @@
-\# sabo-simple-board (archived)
+# sabo-platform
 
-This repository is **archived**. Development continues at:
+Sabo monorepo. Work on **`develop`** — `main` is production.
 
-**https://github.com/Sivanwol/sabo-platform** on branch **`develop`**.
+| App | Role |
+|-----|------|
+| [`apps/domain`](apps/domain) | Sole Postgres owner; gRPC only |
+| [`apps/platform-api`](apps/platform-api) | JSON API only (no Blade/Inertia UI) |
+| [`apps/backoffice`](apps/backoffice) | Filament staff UI |
+| [`apps/platform`](apps/platform) | Next.js — the only user-facing frontend |
 
-Do not open PRs here.
+Deploy / Railway notes: [`.railway/`](.railway/). Agent notes: [`AGENTS.md`](AGENTS.md). Docs: [`docs/README.md`](docs/README.md).
+
+The previous repo [`sabo-simple-board`](https://github.com/Sivanwol/sabo-simple-board) is archived legacy. Use this repo on `develop`.
 
