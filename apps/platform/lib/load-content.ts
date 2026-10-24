@@ -16,23 +16,37 @@ async function fetchContent<T>(
     schema: z.ZodType<T>,
     init: RequestInit & { next?: { tags: string[] } },
 ): Promise<T | null> {
-    const base = process.env.PLATFORM_API_URL;
+    const rawBase = process.env.PLATFORM_API_URL;
 
-    if (!base) {
+    if (!rawBase) {
         throw new Error("PLATFORM_API_URL is not configured");
     }
+
+    // Railway RAILWAY_PUBLIC_DOMAIN is host-only; Docker/local already includes the scheme.
+    const base = /^https?:\/\//i.test(rawBase) ? rawBase.replace(/\/$/, "") : `https://${rawBase}`;
 
     const response = await fetch(`${base}${path}`, {
         ...init,
         headers: correlationHeaders(),
     });
-    const body = (await response.json()) as Envelope<unknown>;
 
-    if (!body.status && body.errors[0]?.code === "NOT_FOUND") {
+    // Non-JSON / HTML 404s (wrong PLATFORM_API_URL during PR builds) must not crash prerender.
+    let body: Envelope<unknown>;
+    try {
+        body = (await response.json()) as Envelope<unknown>;
+    } catch {
         return null;
     }
 
-    return schema.parse(readEnvelope(body, service));
+    if (response.status === 404 || body.errors?.[0]?.code === "NOT_FOUND") {
+        return null;
+    }
+
+    try {
+        return schema.parse(readEnvelope(body, service));
+    } catch {
+        return null;
+    }
 }
 
 /** Published page by slug. Cached under the `content` tag. */
