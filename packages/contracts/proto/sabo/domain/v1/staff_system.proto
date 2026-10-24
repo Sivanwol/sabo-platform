@@ -28,7 +28,7 @@ service StaffModerationService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
   }
-  // Queue a password reset email for a user.
+  // Issue a password-reset token. Requestor emails the link.
   rpc SendPasswordReset(StaffUserKey) returns (StaffModerationResult) {
     option (sabo.options.access) = { callers: [BACKOFFICE] };
     option (sabo.options.service_code) = 6523;
@@ -42,7 +42,7 @@ service StaffModerationService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
   }
-  // Create a user with a temporary password and queue a reset email.
+  // Create a user with a temporary password. Requestor emails the reset link.
   rpc CreateUser(StaffCreateUserRequest) returns (StaffModerationResult) {
     option (sabo.options.access) = { callers: [BACKOFFICE] };
     option (sabo.options.service_code) = 6526;
@@ -144,6 +144,12 @@ message StaffModerationResult {
   string id = 1;
   // Resulting status, or empty when the subject has none.
   string status = 2;
+  // Email when a reset token was issued (CreateUser / SendPasswordReset).
+  string email = 3;
+  // Display name when a reset token was issued.
+  string name = 4;
+  // Plain reset token for the requestor to email (empty otherwise).
+  string reset_token = 5;
 }
 
 // Settings group name.

@@ -88,6 +88,9 @@ final class GrpcWorker
                 'AuthenticateStaff' => $this->identity->authenticateStaff($payload),
                 'SendStaffLoginCode' => $this->identity->sendStaffLoginCode($payload),
                 'VerifyStaffLoginCode' => $this->identity->verifyStaffLoginCode($payload),
+                'RequestPasswordReset' => $this->identity->requestPasswordReset($payload),
+                'ConfirmPasswordReset' => $this->identity->confirmPasswordReset($payload),
+                'ChangePassword' => $this->identity->changePassword($payload),
                 default => null,
             };
         }

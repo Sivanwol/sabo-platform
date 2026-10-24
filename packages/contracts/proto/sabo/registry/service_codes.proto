@@ -59,6 +59,8 @@ enum ServiceCode {
   PLATFORM_CACHE_INVALIDATE_TAGS = 5007;
   // Sign a download URL for one stored file.
   PLATFORM_FILE_URL_SIGN = 5008;
+  // Send a templated mail (requestor-owned).
+  PLATFORM_MAIL_SEND = 5009;
   // Read SEO from the domain.
   DOMAIN_SEO_GET = 6001;
   // Write SEO on the domain.
@@ -71,6 +73,12 @@ enum ServiceCode {
   DOMAIN_STAFF_LOGIN_SEND_CODE = 6005;
   // Verify a staff MFA OTP.
   DOMAIN_STAFF_LOGIN_VERIFY_CODE = 6006;
+  // Issue a staff password-reset token.
+  DOMAIN_STAFF_REQUEST_PASSWORD_RESET = 6007;
+  // Confirm a staff password reset.
+  DOMAIN_STAFF_CONFIRM_PASSWORD_RESET = 6008;
+  // Change password while logged in.
+  DOMAIN_STAFF_CHANGE_PASSWORD = 6009;
   // Expire ads whose window has ended.
   DOMAIN_EXPIRE_DUE_ADS = 6101;
   // Publish ads that reached their start time.

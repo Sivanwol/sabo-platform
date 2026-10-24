@@ -3,10 +3,11 @@
 namespace App\Grpc;
 
 use App\Domain\Auth\StaffLoginMfaService;
-use App\Domain\Mail\LaravelOutboundMailService;
 use App\Models\StaffTrustedDevice;
 use App\Models\User;
+use App\Support\CurrentStaffActor;
 use Illuminate\Support\Facades\Hash;
+use Illuminate\Support\Facades\Password;
 use Illuminate\Support\Str;
 use Sabo\Contracts\Exceptions\Forbidden;
 use Sabo\Contracts\Exceptions\ValidationFailed;
@@ -14,6 +15,7 @@ use Sabo\Contracts\ProcessLog;
 
 /**
  * Identity RPCs. Registration stays on platform-api callers; staff login is backoffice-only.
+ * Domain never sends mail — requestors email OTP / reset links via platform-api.
  */
 final class IdentityHandler
 {
@@ -26,8 +28,6 @@ final class IdentityHandler
     ) {}
 
     /**
-     * Verify staff credentials. Same Forbidden for every failure path.
-     *
      * @param  array<string, mixed>  $payload
      * @return array{user_id: string, name: string, email: string, roles: list<string>, mfa_required: bool}
      */
@@ -60,7 +60,6 @@ final class IdentityHandler
             throw new Forbidden;
         }
 
-        // ponytail: MFA flag exists; Filament challenge uses Send/VerifyStaffLoginCode when true.
         $mfaEnabled = (bool) config('security.staff.email_mfa_enabled', false);
         $mfaRequired = $mfaEnabled && ! $this->deviceIsTrusted($user, $deviceKey);
         $this->log->end('identity.authenticate_staff', 'ok');
@@ -76,14 +75,13 @@ final class IdentityHandler
 
     /**
      * @param  array<string, mixed>  $payload
-     * @return array{cooldown_seconds: int}
+     * @return array{cooldown_seconds: int, email: string, name: string, code: string, expires_minutes: int}
      */
     public function sendStaffLoginCode(array $payload): array
     {
         $user = $this->staffUserById((string) ($payload['user_id'] ?? ''));
-        $this->mfa()->sendCode($user);
 
-        return ['cooldown_seconds' => $this->mfa()->secondsUntilResend($user)];
+        return $this->mfa()->issueCode($user);
     }
 
     /**
@@ -116,9 +114,121 @@ final class IdentityHandler
         ];
     }
 
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{found: bool, email: string, name: string, token: string}
+     */
+    public function requestPasswordReset(array $payload): array
+    {
+        $email = strtolower(trim((string) ($payload['email'] ?? '')));
+        if ($email === '' || ! filter_var($email, FILTER_VALIDATE_EMAIL)) {
+            return ['found' => false, 'email' => '', 'name' => '', 'token' => ''];
+        }
+
+        $user = User::query()->where('email', $email)->first();
+        if ($user === null || ! $user->canAuthenticate() || $this->staffRoles($user) === []) {
+            return ['found' => false, 'email' => '', 'name' => '', 'token' => ''];
+        }
+
+        $token = Password::broker()->createToken($user);
+
+        return [
+            'found' => true,
+            'email' => (string) $user->email,
+            'name' => (string) ($user->name ?: $user->email),
+            'token' => $token,
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{}
+     */
+    public function confirmPasswordReset(array $payload): array
+    {
+        $email = strtolower(trim((string) ($payload['email'] ?? '')));
+        $token = (string) ($payload['token'] ?? '');
+        $password = (string) ($payload['password'] ?? '');
+        $confirmation = (string) ($payload['password_confirmation'] ?? '');
+
+        if ($email === '' || $token === '' || $password === '') {
+            throw new ValidationFailed('email, token and password are required');
+        }
+        if ($password !== $confirmation) {
+            throw new ValidationFailed('password confirmation mismatch');
+        }
+        if (strlen($password) < 8) {
+            throw new ValidationFailed('password too short');
+        }
+
+        $status = Password::broker()->reset(
+            [
+                'email' => $email,
+                'password' => $password,
+                'password_confirmation' => $confirmation,
+                'token' => $token,
+            ],
+            function (User $user, string $password): void {
+                if ($this->staffRoles($user) === []) {
+                    throw new Forbidden;
+                }
+                $user->forceFill([
+                    'password' => Hash::make($password),
+                    'must_change_password' => false,
+                    'password_changed_at' => now(),
+                    'status' => $user->status === 'pending' ? 'active' : $user->status,
+                ])->save();
+            },
+        );
+
+        if ($status !== Password::PASSWORD_RESET) {
+            throw new Forbidden;
+        }
+
+        return [];
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array{}
+     */
+    public function changePassword(array $payload): array
+    {
+        $actor = CurrentStaffActor::require();
+        $user = User::query()->find($actor->userId);
+        if ($user === null || $this->staffRoles($user) === []) {
+            throw new Forbidden;
+        }
+
+        $current = (string) ($payload['current_password'] ?? '');
+        $password = (string) ($payload['password'] ?? '');
+        $confirmation = (string) ($payload['password_confirmation'] ?? '');
+
+        if ($current === '' || $password === '') {
+            throw new ValidationFailed('current_password and password are required');
+        }
+        if (! Hash::check($current, (string) $user->password)) {
+            throw new Forbidden;
+        }
+        if ($password !== $confirmation) {
+            throw new ValidationFailed('password confirmation mismatch');
+        }
+        if (strlen($password) < 8) {
+            throw new ValidationFailed('password too short');
+        }
+
+        $user->forceFill([
+            'password' => Hash::make($password),
+            'must_change_password' => false,
+            'password_changed_at' => now(),
+        ])->save();
+
+        return [];
+    }
+
     private function mfa(): StaffLoginMfaService
     {
-        return $this->mfa ?? new StaffLoginMfaService(app(LaravelOutboundMailService::class));
+        return $this->mfa ?? new StaffLoginMfaService;
     }
 
     private function staffUserById(string $userId): User

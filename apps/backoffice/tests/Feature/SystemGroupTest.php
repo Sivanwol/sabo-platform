@@ -64,11 +64,12 @@ class SystemGroupTest extends TestCase
 
         $domain = new DomainGateway(domain: $client);
         $platform = new PlatformApiGateway(transport: function (string $service, string $rpc, array $payload): array {
-            $this->platformCalls[] = [$rpc, $payload];
+            $this->platformCalls[] = [$service, $rpc, $payload];
 
-            return [];
+            return $rpc === 'Send' ? ['accepted' => true, 'provider_message_id' => '', 'error' => ''] : [];
         });
         $this->app->instance(DomainGateway::class, $domain);
+        $this->app->instance(PlatformApiGateway::class, $platform);
         $this->app->instance(StaffWriteGateway::class, new StaffWriteGateway($domain, $platform));
         $this->app->instance(SystemWriteGateway::class, new SystemWriteGateway($domain, $platform));
 
@@ -96,7 +97,20 @@ class SystemGroupTest extends TestCase
                 default => ['id' => (string) $payload['id'], 'status' => 'resolved'],
             },
             'StaffModerationService' => match ($rpc) {
-                'CreateUser' => ['id' => 'u-new', 'status' => 'pending'],
+                'CreateUser' => [
+                    'id' => 'u-new',
+                    'status' => 'pending',
+                    'email' => (string) ($payload['email'] ?? ''),
+                    'name' => (string) ($payload['name'] ?? ''),
+                    'reset_token' => 'token-new',
+                ],
+                'SendPasswordReset' => [
+                    'id' => (string) ($payload['user_id'] ?? ''),
+                    'status' => 'active',
+                    'email' => 'courier@example.com',
+                    'name' => 'שליח',
+                    'reset_token' => 'token-reset',
+                ],
                 default => ['id' => (string) ($payload['user_id'] ?? ''), 'status' => 'suspended'],
             },
             default => ['id' => (string) ($payload['user_id'] ?? ''), 'status' => 'suspended'],
@@ -206,6 +220,10 @@ class SystemGroupTest extends TestCase
         $suspend = collect($this->domainCalls)->firstWhere(1, 'Suspend');
         $this->assertSame(['user_id' => 'u-courier', 'reason_category' => 'behavior', 'reason' => 'ספאם', 'suspended_until' => ''], $suspend[2]);
         $this->assertSame(['user_id' => 'user-1', 'roles' => ['admin']], $suspend[3]);
+        $mail = collect($this->platformCalls)->firstWhere(1, 'Send');
+        $this->assertSame('MailService', $mail[0] ?? null);
+        $this->assertSame('password-reset', $mail[2]['template'] ?? null);
+        $this->assertSame('courier@example.com', $mail[2]['to'] ?? null);
     }
 
     public function test_admin_creates_a_user_through_create_user_rpc(): void
@@ -225,6 +243,9 @@ class SystemGroupTest extends TestCase
             'email' => 'new@example.com',
             'role' => 'delivery_user',
         ], $create[2]);
+        $mail = collect($this->platformCalls)->firstWhere(1, 'Send');
+        $this->assertSame('password-reset', $mail[2]['template'] ?? null);
+        $this->assertSame('new@example.com', $mail[2]['to'] ?? null);
     }
 
     public function test_operator_cannot_create_users_and_can_export_moderation_csv(): void

@@ -81,7 +81,9 @@ final class DomainGateway
     }
 
     /**
-     * @return array{cooldown_seconds: int}
+     * Issue MFA OTP on domain. Requestor must email via platform-api.
+     *
+     * @return array{cooldown_seconds: int, email: string, name: string, code: string, expires_minutes: int}
      */
     public function sendStaffLoginCode(string $userId): array
     {
@@ -94,7 +96,59 @@ final class DomainGateway
             ]),
         );
 
-        return ['cooldown_seconds' => (int) ($result['cooldown_seconds'] ?? 0)];
+        return [
+            'cooldown_seconds' => (int) ($result['cooldown_seconds'] ?? 0),
+            'email' => (string) ($result['email'] ?? ''),
+            'name' => (string) ($result['name'] ?? ''),
+            'code' => (string) ($result['code'] ?? ''),
+            'expires_minutes' => (int) ($result['expires_minutes'] ?? 10),
+        ];
+    }
+
+    /**
+     * @return array{found: bool, email: string, name: string, token: string}
+     */
+    public function requestPasswordReset(string $email): array
+    {
+        $result = $this->client->call(
+            'IdentityService',
+            'RequestPasswordReset',
+            'BACKOFFICE',
+            fn (): array => $this->domain()->call('IdentityService', 'RequestPasswordReset', 'BACKOFFICE', [
+                'email' => $email,
+            ]),
+        );
+
+        return [
+            'found' => (bool) ($result['found'] ?? false),
+            'email' => (string) ($result['email'] ?? ''),
+            'name' => (string) ($result['name'] ?? ''),
+            'token' => (string) ($result['token'] ?? ''),
+        ];
+    }
+
+    public function confirmPasswordReset(string $email, string $token, string $password, string $passwordConfirmation): void
+    {
+        $this->client->call(
+            'IdentityService',
+            'ConfirmPasswordReset',
+            'BACKOFFICE',
+            fn (): array => $this->domain()->call('IdentityService', 'ConfirmPasswordReset', 'BACKOFFICE', [
+                'email' => $email,
+                'token' => $token,
+                'password' => $password,
+                'password_confirmation' => $passwordConfirmation,
+            ]),
+        );
+    }
+
+    public function changePassword(string $currentPassword, string $password, string $passwordConfirmation): void
+    {
+        $this->backofficeCall('IdentityService', 'ChangePassword', [
+            'current_password' => $currentPassword,
+            'password' => $password,
+            'password_confirmation' => $passwordConfirmation,
+        ]);
     }
 
     /**

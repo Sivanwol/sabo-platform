@@ -33,12 +33,16 @@ enum ServiceCode: int
     case PlatformCacheInvalidateMarketing = 5006;
     case PlatformCacheInvalidateTags = 5007;
     case PlatformFileUrlSign = 5008;
+    case PlatformMailSend = 5009;
     case DomainSeoGet = 6001;
     case DomainSeoUpsert = 6002;
     case DomainIdentityRegister = 6003;
     case DomainStaffLogin = 6004;
     case DomainStaffLoginSendCode = 6005;
     case DomainStaffLoginVerifyCode = 6006;
+    case DomainStaffRequestPasswordReset = 6007;
+    case DomainStaffConfirmPasswordReset = 6008;
+    case DomainStaffChangePassword = 6009;
     case DomainExpireDueAds = 6101;
     case DomainPublishScheduledAds = 6102;
     case DomainCloseApplicantWindows = 6103;

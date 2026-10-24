@@ -2,6 +2,9 @@
 
 namespace App\Grpc;
 
+use App\Support\StaffAdminMail;
+use Sabo\Contracts\Exceptions\ProviderFailed;
+
 /**
  * System screen writes: user moderation, duplicate reports and settings.
  * Settings that feed public pages purge their cache tags in platform-api afterwards.
@@ -20,6 +23,7 @@ final class SystemWriteGateway
     public function __construct(
         private readonly DomainGateway $domain,
         private readonly PlatformApiGateway $platformApi,
+        private readonly ?StaffAdminMail $mail = null,
     ) {}
 
     /**
@@ -30,18 +34,47 @@ final class SystemWriteGateway
      */
     public function moderate(string $rpc, string $userId, array $payload = []): array
     {
-        return $this->domain->staffModeration($rpc, ['user_id' => $userId, ...$payload]);
+        $result = $this->domain->staffModeration($rpc, ['user_id' => $userId, ...$payload]);
+        if ($rpc === 'SendPasswordReset') {
+            $this->mailPasswordReset($result);
+        }
+
+        return $result;
     }
 
     /**
-     * Create a user (name, email, role). Domain queues the password-reset mail.
+     * Create a user (name, email, role). Domain returns a reset token; we email it.
      *
      * @param  array{name: string, email: string, role: string}  $data
      * @return array<string, mixed>
      */
     public function createUser(array $data): array
     {
-        return $this->domain->staffModeration('CreateUser', $data);
+        $result = $this->domain->staffModeration('CreateUser', $data);
+        $this->mailPasswordReset($result);
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $result
+     */
+    private function mailPasswordReset(array $result): void
+    {
+        $token = (string) ($result['reset_token'] ?? '');
+        $email = (string) ($result['email'] ?? '');
+        if ($token === '' || $email === '') {
+            return;
+        }
+
+        $ok = ($this->mail ?? new StaffAdminMail($this->platformApi))->sendPasswordReset(
+            $email,
+            (string) ($result['name'] ?? $email),
+            $token,
+        );
+        if (! $ok) {
+            throw new ProviderFailed(__('auth.staff_mail_failed'));
+        }
     }
 
     /**

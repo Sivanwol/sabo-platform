@@ -2,7 +2,6 @@
 
 namespace Tests\Feature;
 
-use App\Domain\Mail\LaravelOutboundMailService;
 use App\Grpc\GrpcWorker;
 use App\Models\ApplicationSetting;
 use App\Models\MonthlyCreditOverride;
@@ -154,7 +153,6 @@ class StaffSystemHandlerTest extends TestCase
         });
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
-        LaravelOutboundMailService::$pending = [];
     }
 
     public function test_admin_suspends_releases_and_bans_a_courier_with_audit_events(): void
@@ -173,20 +171,20 @@ class StaffSystemHandlerTest extends TestCase
         $this->assertSame(['email'], $courier->fresh()->ban_targets);
     }
 
-    public function test_password_reset_queues_a_template_mail_and_logs(): void
+    public function test_password_reset_issues_a_token_for_the_requestor(): void
     {
         $admin = $this->staff('admin');
         $courier = $this->staff('delivery_user');
 
-        $this->moderation('SendPasswordReset', ['user_id' => $courier->id], $admin);
+        $result = $this->moderation('SendPasswordReset', ['user_id' => $courier->id], $admin);
 
-        $this->assertSame('auth.password_reset', LaravelOutboundMailService::$pending[0]['template']);
-        $this->assertSame($courier->email, LaravelOutboundMailService::$pending[0]['recipients']);
+        $this->assertSame($courier->email, $result['email']);
+        $this->assertNotSame('', $result['reset_token'] ?? '');
         $this->assertDatabaseHas('password_reset_tokens', ['email' => $courier->email]);
         $this->assertDatabaseHas('user_moderation_events', ['action' => 'password_reset_link_sent', 'target_user_id' => $courier->id]);
     }
 
-    public function test_admin_creates_a_courier_and_queues_password_reset(): void
+    public function test_admin_creates_a_courier_and_returns_reset_token(): void
     {
         $admin = $this->staff('admin');
         Role::findOrCreate('delivery_user', 'web');
@@ -202,7 +200,7 @@ class StaffSystemHandlerTest extends TestCase
         $this->assertSame('delivery', $user->account_type);
         $this->assertTrue((bool) $user->must_change_password);
         $this->assertTrue($user->hasRole('delivery_user'));
-        $this->assertSame('auth.password_reset', LaravelOutboundMailService::$pending[0]['template']);
+        $this->assertNotSame('', $created['reset_token'] ?? '');
         $this->assertDatabaseHas('user_moderation_events', [
             'action' => 'user_created',
             'target_user_id' => $user->id,

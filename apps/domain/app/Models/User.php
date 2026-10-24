@@ -3,7 +3,6 @@
 namespace App\Models;
 
 use App\Domain\Auth\EmailVerificationCodeService;
-use App\Domain\Mail\Contracts\OutboundMailService;
 use App\Domain\Onboarding\PendingOnboardingCleanup;
 use App\Support\PublicNumberGenerator;
 use Database\Factories\UserFactory;
@@ -211,21 +210,13 @@ class User extends Authenticatable implements MustVerifyEmail
     }
 
     /**
+     * Domain does not send mail. Requestors email reset links via platform-api.
+     *
      * @param  string  $token
      */
     public function sendPasswordResetNotification($token): void
     {
-        app(OutboundMailService::class)->sendTemplate('auth.password_reset', $this->email, [
-            'user' => [
-                'id' => $this->id,
-                'name' => $this->name,
-                'email' => $this->email,
-            ],
-            'reset_url' => route('password.reset', [
-                'token' => $token,
-                'email' => $this->email,
-            ]),
-        ]);
+        // no-op — Password::broker()->createToken is used; requestor sends mail
     }
 
     public function prunable(): Builder

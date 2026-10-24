@@ -47,6 +47,28 @@ final class PlatformApiGateway
     }
 
     /**
+     * Send a templated mail via platform-api (Mailpit / Resend / SendGrid).
+     *
+     * @param  array<string, string>  $data
+     * @return array{accepted: bool, provider_message_id: string, error: string}
+     */
+    public function sendMail(string $kind, string $template, string $to, array $data): array
+    {
+        $result = $this->call('Send', [
+            'kind' => $kind,
+            'template' => $template,
+            'to' => $to,
+            'data' => $data,
+        ], 'MailService');
+
+        return [
+            'accepted' => (bool) ($result['accepted'] ?? false),
+            'provider_message_id' => (string) ($result['provider_message_id'] ?? ''),
+            'error' => (string) ($result['error'] ?? ''),
+        ];
+    }
+
+    /**
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */

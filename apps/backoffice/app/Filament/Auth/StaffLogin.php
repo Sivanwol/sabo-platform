@@ -6,6 +6,7 @@ use App\Auth\StaffDeviceCookie;
 use App\Auth\StaffUserProvider;
 use App\Grpc\DomainGateway;
 use App\Models\StaffUser;
+use App\Support\StaffAdminMail;
 use DanHarrin\LivewireRateLimiting\Exceptions\TooManyRequestsException;
 use Filament\Actions\Action;
 use Filament\Auth\Http\Responses\Contracts\LoginResponse;
@@ -21,7 +22,7 @@ use Sabo\Contracts\Exceptions\ProviderFailed;
 use Sabo\Contracts\Exceptions\ValidationFailed;
 
 /**
- * Email one-time-code MFA for staff. Domain verifies password and codes; this page only drives the challenge.
+ * Staff login + MFA. Domain issues OTP; this page emails it via platform-api.
  */
 class StaffLogin extends BaseLogin
 {
@@ -71,11 +72,14 @@ class StaffLogin extends BaseLogin
             'staff_login.remember' => $remember,
         ]);
 
-        try {
-            app(DomainGateway::class)->sendStaffLoginCode($staff->id);
-        } catch (Forbidden|ProviderFailed|ValidationFailed) {
+        if (! $this->issueAndMailCode($staff->id)) {
             session()->forget(['staff_login.pending', 'staff_login.remember']);
-            $this->throwFailureValidationException();
+            Notification::make()
+                ->title(__('auth.staff_mail_failed'))
+                ->danger()
+                ->send();
+
+            return null;
         }
 
         $this->awaitingCode = true;
@@ -137,11 +141,9 @@ class StaffLogin extends BaseLogin
             return;
         }
 
-        try {
-            app(DomainGateway::class)->sendStaffLoginCode((string) $pending['user_id']);
-        } catch (Forbidden|ProviderFailed|ValidationFailed) {
+        if (! $this->issueAndMailCode((string) $pending['user_id'])) {
             Notification::make()
-                ->title(__('auth.staff_login_code_invalid'))
+                ->title(__('auth.staff_mail_failed'))
                 ->danger()
                 ->send();
 
@@ -193,7 +195,26 @@ class StaffLogin extends BaseLogin
 
         return [
             $this->getAuthenticateFormAction(),
+            Action::make('forgotPassword')
+                ->label(__('auth.forgot_password'))
+                ->link()
+                ->url(url('/forgot-password')),
         ];
+    }
+
+    private function issueAndMailCode(string $userId): bool
+    {
+        try {
+            $issued = app(DomainGateway::class)->sendStaffLoginCode($userId);
+        } catch (Forbidden|ProviderFailed|ValidationFailed) {
+            return false;
+        }
+
+        try {
+            return app(StaffAdminMail::class)->sendStaffLoginCode($issued);
+        } catch (ProviderFailed) {
+            return false;
+        }
     }
 
     private function completeLogin(StaffUser $user, bool $remember): LoginResponse

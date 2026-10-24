@@ -22,6 +22,8 @@ final class CallerGuard
         'IdentityService.AuthenticateStaff',
         'IdentityService.SendStaffLoginCode',
         'IdentityService.VerifyStaffLoginCode',
+        'IdentityService.RequestPasswordReset',
+        'IdentityService.ConfirmPasswordReset',
     ];
 
     public function __construct(private readonly ProcessLog $log = new ProcessLog) {}

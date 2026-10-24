@@ -2,8 +2,6 @@
 
 namespace App\Grpc;
 
-use App\Domain\Mail\Contracts\OutboundMailService;
-use App\Domain\Mail\LaravelOutboundMailService;
 use App\Models\User;
 use App\Support\CurrentStaffActor;
 use App\Support\StaffAuthorizer;
@@ -33,7 +31,6 @@ final class StaffModerationHandler
     public function __construct(
         private readonly StaffAuthorizer $staff = new StaffAuthorizer,
         private readonly UserModerationManager $moderation = new UserModerationManager(new StaffRoleHierarchy),
-        private readonly OutboundMailService $mail = new LaravelOutboundMailService,
     ) {}
 
     /**
@@ -94,23 +91,24 @@ final class StaffModerationHandler
     }
 
     /**
-     * Queues the reset mail; platform-api sends it.
+     * Issue a reset token for the requestor to email via platform-api.
      *
      * @param  array<string, mixed>  $payload
-     * @return array{id: string, status: string}
+     * @return array{id: string, status: string, email: string, name: string, reset_token: string}
      */
     public function sendPasswordReset(array $payload): array
     {
         [$actor, $target] = $this->authorize($payload);
 
         $token = Password::broker()->createToken($target);
-        $this->mail->sendTemplate('auth.password_reset', $target->email, [
-            'user' => ['id' => $target->id, 'name' => $target->name, 'email' => $target->email],
-            'reset_url' => rtrim((string) config('services.platform.url', config('app.url')), '/').'/reset-password/'.$token.'?email='.urlencode((string) $target->email),
-        ]);
-        $this->moderation->record($actor, $target, 'password_reset_link_sent', $target->status, $target->status, metadata: ['password_status' => 'queued']);
+        $this->moderation->record($actor, $target, 'password_reset_link_sent', $target->status, $target->status, metadata: ['password_status' => 'token_issued']);
 
-        return $this->result($target);
+        return [
+            ...$this->result($target),
+            'email' => (string) $target->email,
+            'name' => (string) ($target->name ?: $target->email),
+            'reset_token' => $token,
+        ];
     }
 
     /**
@@ -162,10 +160,7 @@ final class StaffModerationHandler
         ]);
         $user->syncRoles([$role]);
 
-        $this->mail->sendTemplate('auth.password_reset', $user->email, [
-            'user' => ['id' => $user->id, 'name' => $user->name, 'email' => $user->email],
-            'reset_url' => rtrim((string) config('services.platform.url', config('app.url')), '/').'/reset-password/'.Password::broker()->createToken($user).'?email='.urlencode((string) $user->email),
-        ]);
+        $token = Password::broker()->createToken($user);
 
         $this->moderation->record(
             $actor,
@@ -173,11 +168,16 @@ final class StaffModerationHandler
             'user_created',
             null,
             $user->status,
-            metadata: ['role' => $role, 'password_status' => 'queued'],
+            metadata: ['role' => $role, 'password_status' => 'token_issued'],
         );
         $this->staff->log($actor, 'staff.user.created', $user, ['id' => $user->id, 'role' => $role]);
 
-        return $this->result($user);
+        return [
+            ...$this->result($user),
+            'email' => (string) $user->email,
+            'name' => (string) ($user->name ?: $user->email),
+            'reset_token' => $token,
+        ];
     }
 
     /**

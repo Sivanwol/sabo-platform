@@ -4,7 +4,7 @@ package sabo.platform.v1;
 
 import "sabo/options.proto";
 
-// Mail preview and test send for the back office.
+// Templated mail: preview/test for staff UI; Send for requestors (backoffice / ops).
 service MailService {
   // Render a template without sending it.
   rpc Preview(MailPreviewRequest) returns (MailPreviewResponse) {
@@ -13,12 +13,19 @@ service MailService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 3000;
   }
-  // Send one template to a staff address.
+  // Send one template to a staff address (sample data).
   rpc TestSend(MailTestSendRequest) returns (MailTestSendResponse) {
     option (sabo.options.access) = { callers: [BACKOFFICE] };
     option (sabo.options.service_code) = 5002;
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
+  }
+  // Render and send a templated message. Retry stays inside platform-api.
+  rpc Send(MailSendRequest) returns (MailSendResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE, PLATFORM_API] };
+    option (sabo.options.service_code) = 5009;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 15000;
   }
 }
 
@@ -106,6 +113,28 @@ message MailTestSendRequest {
 message MailTestSendResponse {
   // True when the mailer accepted it.
   bool accepted = 1;
+}
+
+// Requestor-owned send: kind + template + recipient + tag map.
+message MailSendRequest {
+  // admin (staff) or platform (marketplace).
+  string kind = 1;
+  // Template key within the kind folder (e.g. staff-login).
+  string template = 2;
+  // Recipient email.
+  string to = 3;
+  // Flat string tags for {{ name }} placeholders.
+  map<string, string> data = 4;
+}
+
+// Provider acceptance after internal retries.
+message MailSendResponse {
+  // True when the mailer accepted the message.
+  bool accepted = 1;
+  // Optional provider id when available.
+  string provider_message_id = 2;
+  // Short error when accepted is false.
+  string error = 3;
 }
 
 // Tags to drop.
