@@ -1,10 +1,23 @@
 'use client';
 
-import type { FC } from 'react';
+import type { FC, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
 import { useState } from 'react';
 import { useBlockMotion } from '../motion';
 import type { QaProps } from '../types';
+
+function Answer({ value }: { value: ReactNode }) {
+    if (typeof value === 'string') {
+        return (
+            <div
+                className="text-sabo-gray border-t border-sabo-border px-4 py-4 [&_a]:underline [&_ol]:list-decimal [&_ol]:ps-6 [&_p]:my-2 [&_ul]:list-disc [&_ul]:ps-6"
+                dangerouslySetInnerHTML={{ __html: value }}
+            />
+        );
+    }
+
+    return <div className="text-sabo-gray border-t border-sabo-border px-4 py-4">{value}</div>;
+}
 
 export const QaBlock: FC<QaProps> = ({ items, editing = false }) => {
     const { reveal, transition, reduced } = useBlockMotion();
@@ -53,9 +66,7 @@ export const QaBlock: FC<QaProps> = ({ items, editing = false }) => {
                                     }}
                                     className="overflow-hidden"
                                 >
-                                    <p className="text-sabo-gray border-t border-sabo-border px-4 py-4">
-                                        {item.answer}
-                                    </p>
+                                    <Answer value={item.answer} />
                                 </motion.div>
                             ) : null}
                         </AnimatePresence>

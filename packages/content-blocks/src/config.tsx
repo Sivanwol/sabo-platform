@@ -4,17 +4,20 @@ import { BulletsBlock } from './components/bullets-block';
 import { CarouselBlock } from './components/carousel-block';
 import { ColumnsBlock } from './components/columns-block';
 import { CtaBlock } from './components/cta-block';
+import { GridBlock } from './components/grid-block';
 import { ImageBlock } from './components/image-block';
 import { QaBlock } from './components/qa-block';
 import { RichTextBlock } from './components/rich-text-block';
 import { TableBlock } from './components/table-block';
 import { TitleBlock } from './components/title-block';
 import { YouTubeBlock } from './components/youtube-block';
+import { richTextField } from './richtext-field';
 import type {
     BulletsProps,
     CarouselProps,
     ColumnsProps,
     CtaProps,
+    GridProps,
     ImageProps,
     QaProps,
     RichTextProps,
@@ -33,6 +36,7 @@ type ContentBlocks = {
     QA: QaProps;
     Cta: CtaProps;
     Columns: ColumnsProps;
+    Grid: GridProps;
     Table: TableProps;
 };
 
@@ -57,7 +61,7 @@ export type { ContentBlocks };
 export const contentBlocksConfig: Config<ContentBlocks> = {
     categories: {
         text: { title: 'טקסט', components: ['Title', 'RichText', 'Bullets', 'Table'] },
-        layout: { title: 'פריסה', components: ['Columns'] },
+        layout: { title: 'פריסה', components: ['Columns', 'Grid'] },
         media: {
             title: 'מדיה',
             components: ['Image', 'YouTube', 'Carousel'],
@@ -85,7 +89,7 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
         RichText: {
             label: 'טקסט עשיר',
             fields: {
-                html: { type: 'textarea', label: 'תוכן HTML' },
+                html: richTextField('תוכן'),
             },
             defaultProps: {
                 html: '<p>כתבו כאן את התוכן שלכם.</p>',
@@ -174,11 +178,11 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
                     label: 'שאלות',
                     arrayFields: {
                         question: { type: 'text', label: 'שאלה', contentEditable: true },
-                        answer: { type: 'textarea', label: 'תשובה', contentEditable: true },
+                        answer: richTextField('תשובה'),
                     },
                     defaultItemProps: {
                         question: 'שאלה לדוגמה?',
-                        answer: 'תשובה לדוגמה.',
+                        answer: '<p>תשובה לדוגמה.</p>',
                     },
                     max: 10,
                 },
@@ -187,7 +191,7 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
                 items: [
                     {
                         question: 'איך זה עובד?',
-                        answer: 'בוחרים בלוקים, מסדרים, ומפרסמים.',
+                        answer: '<p>בוחרים בלוקים, מסדרים, ומפרסמים.</p>',
                     },
                 ],
             },
@@ -237,9 +241,102 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
             },
             render: block(ColumnsBlock),
         },
+        Grid: {
+            label: 'רשת',
+            fields: {
+                columns: {
+                    type: 'radio',
+                    label: 'עמודות',
+                    options: [
+                        { label: '2', value: '2' },
+                        { label: '3', value: '3' },
+                        { label: '4', value: '4' },
+                    ],
+                },
+                rows: {
+                    type: 'radio',
+                    label: 'שורות',
+                    options: [
+                        { label: '1', value: '1' },
+                        { label: '2', value: '2' },
+                        { label: '3', value: '3' },
+                    ],
+                },
+            },
+            defaultProps: {
+                columns: '2',
+                rows: '1',
+            },
+            render: block(GridBlock),
+        },
         Table: {
             label: 'טבלה',
             fields: {
+                look: {
+                    type: 'select',
+                    label: 'מראה',
+                    options: [
+                        { label: 'ברירת מחדל', value: 'default' },
+                        { label: 'מפוספס', value: 'striped' },
+                        { label: 'נקי', value: 'clean' },
+                        { label: 'מודגש', value: 'strong' },
+                    ],
+                },
+                textSize: {
+                    type: 'select',
+                    label: 'גודל טקסט',
+                    options: [
+                        { label: 'כמו המראה', value: 'inherit' },
+                        { label: 'קטן', value: 'sm' },
+                        { label: 'רגיל', value: 'md' },
+                        { label: 'גדול', value: 'lg' },
+                    ],
+                },
+                textAlign: {
+                    type: 'select',
+                    label: 'יישור טקסט',
+                    options: [
+                        { label: 'כמו המראה', value: 'inherit' },
+                        { label: 'לימין', value: 'start' },
+                        { label: 'למרכז', value: 'center' },
+                    ],
+                },
+                textWeight: {
+                    type: 'select',
+                    label: 'משקל טקסט',
+                    options: [
+                        { label: 'כמו המראה', value: 'inherit' },
+                        { label: 'רגיל', value: 'normal' },
+                        { label: 'מודגש', value: 'bold' },
+                    ],
+                },
+                borders: {
+                    type: 'select',
+                    label: 'גבולות',
+                    options: [
+                        { label: 'כמו המראה', value: 'inherit' },
+                        { label: 'קווים', value: 'on' },
+                        { label: 'בלי', value: 'off' },
+                    ],
+                },
+                headerFill: {
+                    type: 'select',
+                    label: 'רקע כותרת',
+                    options: [
+                        { label: 'כמו המראה', value: 'inherit' },
+                        { label: 'רקע', value: 'on' },
+                        { label: 'בלי', value: 'off' },
+                    ],
+                },
+                rowStripe: {
+                    type: 'select',
+                    label: 'פסים בשורות',
+                    options: [
+                        { label: 'כמו המראה', value: 'inherit' },
+                        { label: 'פסים', value: 'on' },
+                        { label: 'בלי', value: 'off' },
+                    ],
+                },
                 headers: {
                     type: 'array',
                     label: 'כותרות',
@@ -252,7 +349,7 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
                 },
                 rows: {
                     type: 'array',
-                    label: 'שורות',
+                    label: 'שורות (טקסט ישן)',
                     arrayFields: {
                         cells: {
                             type: 'array',
@@ -267,11 +364,18 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
                     defaultItemProps: {
                         cells: [{ text: '' }, { text: '' }],
                     },
-                    max: 40,
+                    max: 12,
                     min: 1,
                 },
             },
             defaultProps: {
+                look: 'default',
+                textSize: 'inherit',
+                textAlign: 'inherit',
+                textWeight: 'inherit',
+                borders: 'inherit',
+                headerFill: 'inherit',
+                rowStripe: 'inherit',
                 headers: [{ text: 'נושא' }, { text: 'פרטים' }],
                 rows: [
                     { cells: [{ text: 'שורה 1' }, { text: '' }] },

@@ -19,7 +19,7 @@ class AppServiceProvider extends ServiceProvider
     {
         // File storage for fulfillment exports is filled in by the platform-api worker.
         $this->app->bind(FileStorageGateway::class, NullFileStorageGateway::class);
-        // Staff MFA + transactional templates are owned here — send via Laravel mailer.
+        // No-op stub: domain does not send mail; requestors send via platform-api.
         $this->app->bind(OutboundMailService::class, LaravelOutboundMailService::class);
     }
 

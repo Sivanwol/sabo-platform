@@ -31,8 +31,15 @@ class ContentController extends Controller
     {
         $data = $this->remember('content:footer', 300, function (): array {
             $rows = $this->domain->call('GuestContentService', 'ListFooterLinks', 'PLATFORM_API', []);
+            $contact = is_array($rows['contact'] ?? null) ? $rows['contact'] : [];
 
-            return ['links' => array_values((array) ($rows['links'] ?? []))];
+            return [
+                'links' => array_values((array) ($rows['links'] ?? [])),
+                'contact' => [
+                    'email' => filled($contact['email'] ?? null) ? (string) $contact['email'] : null,
+                    'phone' => filled($contact['phone'] ?? null) ? (string) $contact['phone'] : null,
+                ],
+            ];
         });
 
         return RespondsWithEnvelope::json(ServiceCode::GuestFooter, $data);

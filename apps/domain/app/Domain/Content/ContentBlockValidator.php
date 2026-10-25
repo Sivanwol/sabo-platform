@@ -16,7 +16,7 @@ class ContentBlockValidator
     /**
      * @var list<string>
      */
-    private const ALLOWED_TYPES = ['Title', 'RichText', 'Image', 'YouTube', 'Bullets', 'Carousel', 'QA', 'Cta', 'Columns', 'Table'];
+    private const ALLOWED_TYPES = ['Title', 'RichText', 'Image', 'YouTube', 'Bullets', 'Carousel', 'QA', 'Cta', 'Columns', 'Grid', 'Table'];
 
     /**
      * @var array<string, list<string>>
@@ -32,7 +32,8 @@ class ContentBlockValidator
         'Cta' => ['id', 'label', 'href', 'variant'],
         // Puck slot fields store nested blocks inline as prop arrays (not top-level zones).
         'Columns' => ['id', 'columns', 'left', 'center', 'right'],
-        'Table' => ['id', 'headers', 'rows'],
+        'Grid' => ['id', 'columns', 'rows'],
+        'Table' => ['id', 'headers', 'rows', 'look', 'textSize', 'textAlign', 'textWeight', 'borders', 'headerFill', 'rowStripe'],
     ];
 
     /**
@@ -305,7 +306,7 @@ class ContentBlockValidator
 
                 return [
                     'question' => (string) ($item['question'] ?? ''),
-                    'answer' => (string) ($item['answer'] ?? ''),
+                    'answer' => $this->sanitizeHtml((string) ($item['answer'] ?? '')),
                 ];
             }, $clean['items']));
         }
@@ -328,9 +329,36 @@ class ContentBlockValidator
             }
         }
 
+        if ($type === 'Grid') {
+            $clean['columns'] = in_array($clean['columns'] ?? null, ['2', '3', '4'], true)
+                ? (string) $clean['columns']
+                : '2';
+            $clean['rows'] = in_array($clean['rows'] ?? null, ['1', '2', '3'], true)
+                ? (string) $clean['rows']
+                : '1';
+        }
+
         if ($type === 'Table') {
             $clean['headers'] = $this->sanitizeTableCells($clean['headers'] ?? null);
             $clean['rows'] = $this->sanitizeTableRows($clean['rows'] ?? null, count($clean['headers']));
+            $clean['look'] = in_array($clean['look'] ?? null, ['default', 'striped', 'clean', 'strong'], true)
+                ? (string) $clean['look']
+                : 'default';
+            $clean['textSize'] = in_array($clean['textSize'] ?? null, ['inherit', 'sm', 'md', 'lg'], true)
+                ? (string) $clean['textSize']
+                : 'inherit';
+            $clean['textAlign'] = in_array($clean['textAlign'] ?? null, ['inherit', 'start', 'center'], true)
+                ? (string) $clean['textAlign']
+                : 'inherit';
+            $clean['textWeight'] = in_array($clean['textWeight'] ?? null, ['inherit', 'normal', 'bold'], true)
+                ? (string) $clean['textWeight']
+                : 'inherit';
+
+            foreach (['borders', 'headerFill', 'rowStripe'] as $key) {
+                $clean[$key] = in_array($clean[$key] ?? null, ['inherit', 'on', 'off'], true)
+                    ? (string) $clean[$key]
+                    : 'inherit';
+            }
         }
 
         return $clean;
@@ -371,7 +399,7 @@ class ContentBlockValidator
         $width = max(1, min(6, $columns));
 
         foreach ($rows as $row) {
-            if (count($clean) >= 40) {
+            if (count($clean) >= 12) {
                 break;
             }
 
@@ -407,6 +435,7 @@ class ContentBlockValidator
             'QA' => $this->validateQa($props, $index),
             'Cta' => $this->validateCta($props, $index),
             'Columns' => $this->validateColumns($props, $index),
+            'Grid' => $this->validateGrid($props, $index),
             'Table' => $this->validateTable($props, $index),
             default => [],
         };
@@ -581,6 +610,25 @@ class ContentBlockValidator
         return in_array($props['columns'] ?? null, ['2', '3'], true)
             ? []
             : ["Columns block {$index} needs 2 or 3 columns."];
+    }
+
+    /**
+     * @param  array<string, mixed>  $props
+     * @return list<string>
+     */
+    private function validateGrid(array $props, int $index): array
+    {
+        $errors = [];
+
+        if (! in_array($props['columns'] ?? null, ['2', '3', '4'], true)) {
+            $errors[] = "Grid block {$index} needs 2, 3 or 4 columns.";
+        }
+
+        if (! in_array($props['rows'] ?? null, ['1', '2', '3'], true)) {
+            $errors[] = "Grid block {$index} needs 1, 2 or 3 rows.";
+        }
+
+        return $errors;
     }
 
     /**

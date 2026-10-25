@@ -31,8 +31,8 @@ export function MarketingHeader({
     const duration = reduceMotion ? 0 : 0.16;
 
     return (
-        <header className="pointer-events-none absolute inset-x-0 top-4 z-40 mx-auto w-[min(1415px,calc(100%-1.5rem))]">
-            <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-full bg-white px-3 py-2.5 shadow-sabo-card sm:px-5 md:px-6">
+        <header className="@container pointer-events-none absolute inset-x-0 top-4 z-40 mx-auto w-[min(1415px,calc(100%-1.5rem))]">
+            <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-full bg-white px-3 py-2.5 shadow-sabo-card @sm:px-5 @md:px-6">
                 <Link
                     href={routes.home}
                     className="flex shrink-0 items-center"
@@ -41,11 +41,11 @@ export function MarketingHeader({
                     <img
                         src="/images/marketing/logo-mark.png"
                         alt=""
-                        className="h-9 w-auto sm:h-11"
+                        className="h-9 w-auto @sm:h-11"
                     />
                 </Link>
 
-                <nav className="hidden items-center gap-5 text-[15px] text-sabo-black lg:flex xl:gap-7 xl:text-xl xl:font-light">
+                <nav className="hidden items-center gap-5 text-[15px] text-sabo-black @lg:flex @xl:gap-7 @xl:text-xl @xl:font-light">
                     <a href="#top">{t('marketing.nav.home')}</a>
                     <a href="#about">{t('marketing.nav.about')}</a>
                     <a href="#how">{t('marketing.nav.how')}</a>
@@ -55,7 +55,7 @@ export function MarketingHeader({
 
                 <DropdownMenu>
                     <DropdownMenuTrigger
-                        className="inline-flex size-10 items-center justify-center rounded-full bg-sabo-yellow text-sabo-black lg:hidden"
+                        className="inline-flex size-10 items-center justify-center rounded-full bg-sabo-yellow text-sabo-black @lg:hidden"
                         aria-label={t('marketing.header.menu')}
                     >
                         <MenuIcon />
@@ -102,10 +102,10 @@ export function MarketingHeader({
                         }
                     }}
                 >
-                    <div className="flex overflow-hidden rounded-full text-sm font-medium sm:text-base">
+                    <div className="flex overflow-hidden rounded-full text-sm font-medium @sm:text-base">
                         <Link
                             href={routes.login}
-                            className="shrink-0 bg-sabo-yellow px-5 py-2.5 text-center text-sabo-black sm:px-8 sm:py-3"
+                            className="shrink-0 bg-sabo-yellow px-5 py-2.5 text-center text-sabo-black @sm:px-8 @sm:py-3"
                         >
                             {t('marketing.header.login')}
                         </Link>
@@ -123,14 +123,14 @@ export function MarketingHeader({
                                 <Link
                                     href={routes.couriers}
                                     tabIndex={expanded ? undefined : -1}
-                                    className="shrink-0 bg-sabo-red px-3 py-2.5 text-center text-white sm:px-5 md:px-8 md:py-3"
+                                    className="shrink-0 bg-sabo-red px-3 py-2.5 text-center text-white @sm:px-5 @md:px-8 @md:py-3"
                                 >
                                     {t('marketing.header.iAmCourier')}
                                 </Link>
                                 <Link
                                     href={routes.registerBusiness}
                                     tabIndex={expanded ? undefined : -1}
-                                    className="shrink-0 bg-sabo-black px-3 py-2.5 text-center text-white sm:px-5 md:px-8 md:py-3"
+                                    className="shrink-0 bg-sabo-black px-3 py-2.5 text-center text-white @sm:px-5 @md:px-8 @md:py-3"
                                 >
                                     {t('marketing.header.postAd')}
                                 </Link>
@@ -164,7 +164,7 @@ export function MarketingPillLink({
         <Link
             href={href}
             className={cn(
-                'inline-flex items-center justify-center rounded-full bg-sabo-yellow px-8 py-4 text-center text-lg font-medium text-sabo-black transition-colors hover:bg-sabo-black hover:text-white md:text-xl',
+                'inline-flex items-center justify-center rounded-full bg-sabo-yellow px-8 py-4 text-center text-lg font-medium text-sabo-black transition-colors hover:bg-sabo-black hover:text-white @md:text-xl',
                 className,
             )}
         >

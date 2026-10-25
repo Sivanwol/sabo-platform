@@ -278,11 +278,11 @@ final class ContentHandler
     }
 
     /**
-     * @return array{links: list<array{label: string, href: string}>}
+     * @return array{links: list<array{label: string, href: string}>, contact: array{email: string|null, phone: string|null}}
      */
     public function listFooterLinks(): array
     {
-        return ['links' => $this->pages->footerLinks()];
+        return $this->pages->footerPayload();
     }
 
     /**

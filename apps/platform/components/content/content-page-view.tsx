@@ -40,11 +40,11 @@ export function ContentPageView({ page, footer, preview = false }: ContentPageVi
                 />
             )}
 
-            <div className="relative min-h-[5.5rem] bg-gradient-to-b from-sabo-cream to-white pt-4 pb-4">
+            <div className="@container/page relative min-h-[5.5rem] bg-gradient-to-b from-sabo-cream to-white pt-4 pb-4">
                 <MarketingHeader routes={routes} showAudienceLinks={false} />
             </div>
 
-            <article className="mx-auto w-full max-w-5xl pb-16">
+            <article className="@container/page mx-auto w-full max-w-none px-4 pb-16 @5xl/page:max-w-5xl @3xl/page:px-8">
                 <Render config={contentBlocksConfig} data={page.content} />
             </article>
 

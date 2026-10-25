@@ -9,6 +9,12 @@ export function toMarkdown(title: string, data: PuckData): string {
         lines.push(...blockToMarkdown(block), '');
     }
 
+    for (const zoneBlocks of Object.values(data.zones ?? {})) {
+        for (const block of zoneBlocks) {
+            lines.push(...blockToMarkdown(block), '');
+        }
+    }
+
     return `${lines.join('\n').trim()}\n`;
 }
 
@@ -35,7 +41,7 @@ function blockToMarkdown(block: PuckBlock): string[] {
         case 'QA':
             return asArray(props.items).flatMap((item) => [
                 `### ${String(item.question ?? '')}`,
-                String(item.answer ?? ''),
+                stripHtml(String(item.answer ?? '')),
             ]);
         case 'Cta':
             return [`[${String(props.label ?? '')}](${safeHref(String(props.href ?? '')) ?? ''})`];
@@ -50,6 +56,8 @@ function blockToMarkdown(block: PuckBlock): string[] {
 
             return nested.length === 0 ? [] : nested.slice(0, -1);
         }
+        case 'Grid':
+            return [];
         case 'Table':
             return tableMarkdown(props);
         default:

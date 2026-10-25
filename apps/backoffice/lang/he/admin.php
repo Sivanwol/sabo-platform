@@ -312,6 +312,11 @@ return [
             'saved' => 'נשמר',
             'saved_at' => 'נשמר ב-:time',
             'unpublished_changes' => 'יש שינויים שלא פורסמו',
+            'layout_mode' => 'מצב תצוגה',
+            'layout_split' => 'תצוגה מפוצלת',
+            'layout_editor' => 'עורך במסך מלא',
+            'layout_settings' => 'הגדרות במסך מלא',
+            'layout_exit' => 'יציאה',
         ],
         'marketing_recommendation' => [
             'singular' => 'המלצת לקוח',

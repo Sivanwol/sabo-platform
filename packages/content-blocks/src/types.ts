@@ -45,4 +45,15 @@ export type TableRow = { cells: TableCell[] };
 export type TableProps = {
     headers: TableCell[];
     rows: TableRow[];
+    look?: 'default' | 'striped' | 'clean' | 'strong';
+    textSize?: 'inherit' | 'sm' | 'md' | 'lg';
+    textAlign?: 'inherit' | 'start' | 'center';
+    textWeight?: 'inherit' | 'normal' | 'bold';
+    borders?: 'inherit' | 'on' | 'off';
+    headerFill?: 'inherit' | 'on' | 'off';
+    rowStripe?: 'inherit' | 'on' | 'off';
+};
+export type GridProps = {
+    columns: '2' | '3' | '4';
+    rows: '1' | '2' | '3';
 };

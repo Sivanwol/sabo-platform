@@ -158,11 +158,13 @@ function mount(): void {
 
     function draw(): void {
         reactRoot.render(
-            <div className="flex h-[780px] flex-col" dir="rtl">
-                <div className="flex items-center justify-between border-b border-gray-200 px-4 py-2 text-sm">
+            <div className="flex h-full min-h-[min(780px,calc(100vh-12rem))] flex-col bg-white text-black" dir="rtl">
+                <div className="flex items-center justify-between border-b border-gray-200 bg-white px-4 py-2 text-sm text-black">
                     <div className="flex items-center gap-3">
-                        <span className="rounded-full bg-gray-100 px-3 py-1 font-medium">{payload.status}</span>
-                        <span className={dirty ? 'text-amber-700' : 'text-gray-600'} role="status">
+                        <span className="rounded-full bg-gray-100 px-3 py-1 font-medium text-black">
+                            {payload.status}
+                        </span>
+                        <span className={dirty ? 'text-amber-700' : 'text-gray-700'} role="status">
                             {status}
                         </span>
                     </div>
@@ -170,7 +172,7 @@ function mount(): void {
                         <button
                             type="button"
                             onClick={() => save('manual')}
-                            className="rounded-full border border-black px-4 py-1.5"
+                            className="rounded-full border border-black bg-white px-4 py-1.5 text-black"
                         >
                             שמירה
                         </button>

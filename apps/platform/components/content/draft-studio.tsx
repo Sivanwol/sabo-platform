@@ -16,10 +16,11 @@ import { marketingRoutes } from "@/lib/marketing-routes";
 
 const usePuck = createUsePuck();
 
+/** Desktop fills the pane; tablet/mobile keep fixed layout widths. */
 const VIEWPORTS: Viewports = [
     { width: 375, height: "auto", label: "נייד" },
     { width: 768, height: "auto", label: "טאבלט" },
-    { width: 1280, height: "auto", label: "מחשב" },
+    { width: "100%", height: "auto", label: "מחשב" },
 ];
 
 function statusLabel(status: DraftStatus, savedAt: string | null): string {
@@ -65,11 +66,16 @@ function Canvas({ children, footer }: { children: ReactNode; footer: ContentFoot
     const routes = marketingRoutes();
 
     return (
-        <div className="min-h-svh bg-sabo-surface font-marketing text-sabo-black" dir="rtl">
+        <div
+            className="@container/page min-h-svh bg-sabo-surface font-marketing text-sabo-black"
+            dir="rtl"
+        >
             <div inert className="relative min-h-[5.5rem] bg-gradient-to-b from-sabo-cream to-white pt-4 pb-4">
                 <MarketingHeader routes={routes} showAudienceLinks={false} />
             </div>
-            <article className="mx-auto w-full max-w-5xl pb-16">{children}</article>
+            <article className="mx-auto w-full max-w-none px-4 pb-16 @3xl/page:px-8 @5xl/page:max-w-5xl">
+                {children}
+            </article>
             <div inert>
                 <MarketingFooter
                     contact={footer.contact ?? { email: null, phone: null }}
@@ -118,9 +124,8 @@ function Shell({ editable, draft }: ShellProps) {
         if (itemSelected) setTab("fields");
     }
 
-    // Composition mode: Puck.Preview does not size itself — Canvas would. We own the frame width.
-    const frameWidth = typeof ui.viewports.current.width === "number" ? ui.viewports.current.width : 1280;
-    const setWidth = (width: number) =>
+    const frameWidth = ui.viewports.current.width;
+    const setWidth = (width: number | "100%") =>
         dispatch({
             type: "setUi",
             ui: (prev) => ({
@@ -144,7 +149,7 @@ function Shell({ editable, draft }: ShellProps) {
                             <button
                                 key={String(viewport.width)}
                                 type="button"
-                                onClick={() => setWidth(viewport.width as number)}
+                                onClick={() => setWidth(viewport.width)}
                                 aria-pressed={active}
                                 className="relative z-10 rounded-full px-3 py-1.5 font-medium transition"
                             >
@@ -183,16 +188,26 @@ function Shell({ editable, draft }: ShellProps) {
                     ) : (
                         <span className="rounded-full bg-gray-100 px-3 py-1 font-medium">צפייה בלבד</span>
                     )}
-                    <button
-                        type="button"
-                        // View-only tokens are locked into Live.
-                        disabled={!editable}
-                        aria-pressed={live}
-                        onClick={() => setLive(!live)}
-                        className="rounded-full border border-sabo-black px-4 py-1.5 font-medium transition aria-pressed:bg-sabo-red aria-pressed:text-white aria-pressed:border-sabo-red disabled:opacity-60"
-                    >
-                        חי
-                    </button>
+                    <div className="flex items-center gap-1 rounded-full bg-gray-100 p-1" role="group" aria-label="מצב עריכה">
+                        <button
+                            type="button"
+                            disabled={!editable}
+                            aria-pressed={!live}
+                            onClick={() => setLive(false)}
+                            className="rounded-full px-3 py-1.5 font-medium transition aria-pressed:bg-sabo-black aria-pressed:text-white disabled:opacity-60"
+                        >
+                            עריכה
+                        </button>
+                        <button
+                            type="button"
+                            disabled={!editable}
+                            aria-pressed={live}
+                            onClick={() => setLive(true)}
+                            className="rounded-full px-3 py-1.5 font-medium transition aria-pressed:bg-sabo-red aria-pressed:text-white disabled:opacity-60"
+                        >
+                            חי
+                        </button>
+                    </div>
                 </div>
             </div>
 
@@ -254,10 +269,15 @@ function Shell({ editable, draft }: ShellProps) {
                 <div className="flex min-w-0 flex-1 justify-center overflow-auto bg-gray-200 p-4">
                     <motion.div
                         className="min-h-full overflow-hidden bg-white shadow-lg"
-                        animate={{ width: frameWidth }}
+                        animate={{
+                            width: frameWidth === "100%" ? "100%" : frameWidth,
+                        }}
                         initial={false}
                         transition={reduced ? { duration: 0 } : { type: "spring", stiffness: 280, damping: 32 }}
-                        style={{ width: frameWidth, maxWidth: "100%" }}
+                        style={{
+                            width: frameWidth === "100%" ? "100%" : frameWidth,
+                            maxWidth: "100%",
+                        }}
                     >
                         <Puck.Preview />
                     </motion.div>
@@ -303,7 +323,7 @@ export function DraftStudio({ token, page, footer, editable }: DraftStudioProps)
             permissions={editable ? undefined : VIEW_ONLY}
             ui={{
                 previewMode: editable ? "edit" : "interactive",
-                viewports: { current: { width: 1280, height: "auto" }, controlsVisible: false, options: VIEWPORTS },
+                viewports: { current: { width: "100%", height: "auto" }, controlsVisible: false, options: VIEWPORTS },
             }}
             onChange={change}
             overrides={{

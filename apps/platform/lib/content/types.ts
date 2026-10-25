@@ -43,7 +43,9 @@ const linkSchema = z.object({ label: z.string(), href: z.string() });
 /** `GET /api/content/footer` payload: CMS footer links plus the shared contact block. */
 export const contentFooterSchema = z.object({
     links: z.array(linkSchema),
-    contact: z.object({ email: z.string().nullable(), phone: z.string().nullable() }).optional(),
+    contact: z
+        .object({ email: z.string().nullable(), phone: z.string().nullable() })
+        .default({ email: null, phone: null }),
 });
 
 export type ContentFooter = z.infer<typeof contentFooterSchema>;

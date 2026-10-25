@@ -57,21 +57,6 @@ export const ctaPropsSchema = z.object({
     variant: z.enum(['primary', 'secondary']).optional(),
 });
 
-export const tablePropsSchema = z.object({
-    headers: z
-        .array(z.object({ text: z.string() }))
-        .min(1)
-        .max(6),
-    rows: z
-        .array(
-            z.object({
-                cells: z.array(z.object({ text: z.string() })).max(6),
-            }),
-        )
-        .min(1)
-        .max(40),
-});
-
 /** Nested slot arrays; full type checks happen on the domain when saving. */
 const slotBlocksSchema = z.array(
     z.object({
@@ -87,6 +72,33 @@ export const columnsPropsSchema = z.object({
     right: slotBlocksSchema.optional(),
 });
 
+export const gridPropsSchema = z.object({
+    columns: z.enum(['2', '3', '4']),
+    rows: z.enum(['1', '2', '3']),
+});
+
+export const tablePropsSchema = z.object({
+    headers: z
+        .array(z.object({ text: z.string() }))
+        .min(1)
+        .max(6),
+    rows: z
+        .array(
+            z.object({
+                cells: z.array(z.object({ text: z.string() })).max(6),
+            }),
+        )
+        .min(1)
+        .max(12),
+    look: z.enum(['default', 'striped', 'clean', 'strong']).optional(),
+    textSize: z.enum(['inherit', 'sm', 'md', 'lg']).optional(),
+    textAlign: z.enum(['inherit', 'start', 'center']).optional(),
+    textWeight: z.enum(['inherit', 'normal', 'bold']).optional(),
+    borders: z.enum(['inherit', 'on', 'off']).optional(),
+    headerFill: z.enum(['inherit', 'on', 'off']).optional(),
+    rowStripe: z.enum(['inherit', 'on', 'off']).optional(),
+});
+
 export const puckBlockSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('Title'), props: titlePropsSchema }),
     z.object({ type: z.literal('RichText'), props: richTextPropsSchema }),
@@ -97,6 +109,7 @@ export const puckBlockSchema = z.discriminatedUnion('type', [
     z.object({ type: z.literal('QA'), props: qaPropsSchema }),
     z.object({ type: z.literal('Cta'), props: ctaPropsSchema }),
     z.object({ type: z.literal('Columns'), props: columnsPropsSchema }),
+    z.object({ type: z.literal('Grid'), props: gridPropsSchema }),
     z.object({ type: z.literal('Table'), props: tablePropsSchema }),
 ]);
 
