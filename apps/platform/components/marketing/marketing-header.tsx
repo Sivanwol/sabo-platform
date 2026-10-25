@@ -21,11 +21,21 @@ type MarketingHeaderProps = {
     showAudienceLinks?: boolean;
 };
 
+const FOCUS =
+    'focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow';
+
+const SECTION_LINKS = [
+    ['/#top', 'marketing.nav.home'],
+    ['/#about', 'marketing.nav.about'],
+    ['/#how', 'marketing.nav.how'],
+    ['/#prices', 'marketing.nav.prices'],
+    ['/#faq', 'marketing.nav.faq'],
+] as const;
+
 export function MarketingHeader({
     routes,
     showAudienceLinks = true,
 }: MarketingHeaderProps) {
-    
     const reduceMotion = useReducedMotion();
     const [expanded, setExpanded] = useState(false);
     const duration = reduceMotion ? 0 : 0.16;
@@ -35,8 +45,8 @@ export function MarketingHeader({
             <div className="pointer-events-auto flex items-center justify-between gap-2 rounded-full bg-white px-3 py-2.5 shadow-sabo-card sm:px-5 md:px-6">
                 <Link
                     href={routes.home}
-                    className="flex shrink-0 items-center"
-                    aria-label={t("marketing.nav.home")}
+                    className={cn('flex shrink-0 items-center rounded-full', FOCUS)}
+                    aria-label={t('marketing.nav.home')}
                 >
                     <img
                         src="/images/marketing/logo-mark.png"
@@ -46,16 +56,19 @@ export function MarketingHeader({
                 </Link>
 
                 <nav className="hidden items-center gap-5 text-[15px] text-sabo-black lg:flex xl:gap-7 xl:text-xl xl:font-light">
-                    <a href="#top">{t('marketing.nav.home')}</a>
-                    <a href="#about">{t('marketing.nav.about')}</a>
-                    <a href="#how">{t('marketing.nav.how')}</a>
-                    <a href="#prices">{t('marketing.nav.prices')}</a>
-                    <a href="#faq">{t('marketing.nav.faq')}</a>
+                    {SECTION_LINKS.map(([href, key]) => (
+                        <Link key={href} href={href} className={cn('rounded-sm', FOCUS)}>
+                            {t(key)}
+                        </Link>
+                    ))}
                 </nav>
 
                 <DropdownMenu>
                     <DropdownMenuTrigger
-                        className="inline-flex size-10 items-center justify-center rounded-full bg-sabo-yellow text-sabo-black lg:hidden"
+                        className={cn(
+                            'inline-flex size-10 items-center justify-center rounded-full bg-sabo-yellow text-sabo-black lg:hidden',
+                            FOCUS,
+                        )}
                         aria-label={t('marketing.header.menu')}
                     >
                         <MenuIcon />
@@ -64,26 +77,9 @@ export function MarketingHeader({
                         align="end"
                         className="min-w-52 text-end"
                     >
-                        {(
-                            [
-                                ['#top', t('marketing.nav.home')],
-                                ['#about', t('marketing.nav.about')],
-                                ['#how', t('marketing.nav.how')],
-                                ['#prices', t('marketing.nav.prices')],
-                                ['#faq', t('marketing.nav.faq')],
-                            ] as const
-                        ).map(([href, label]) => (
-                            <DropdownMenuItem
-                                key={href}
-                                onSelect={() => {
-                                    document
-                                        .querySelector(href)
-                                        ?.scrollIntoView({
-                                            behavior: 'smooth',
-                                        });
-                                }}
-                            >
-                                {label}
+                        {SECTION_LINKS.map(([href, key]) => (
+                            <DropdownMenuItem key={href} href={href}>
+                                {t(key)}
                             </DropdownMenuItem>
                         ))}
                     </DropdownMenuContent>
@@ -105,7 +101,10 @@ export function MarketingHeader({
                     <div className="flex overflow-hidden rounded-full text-sm font-medium sm:text-base">
                         <Link
                             href={routes.login}
-                            className="shrink-0 bg-sabo-yellow px-5 py-2.5 text-center text-sabo-black sm:px-8 sm:py-3"
+                            className={cn(
+                                'shrink-0 bg-sabo-yellow px-5 py-2.5 text-center text-sabo-black sm:px-8 sm:py-3',
+                                FOCUS,
+                            )}
                         >
                             {t('marketing.header.login')}
                         </Link>
@@ -118,19 +117,22 @@ export function MarketingHeader({
                                 }}
                                 transition={{ duration, ease: 'easeOut' }}
                                 className="flex overflow-hidden"
-                                aria-hidden={!expanded}
                             >
                                 <Link
                                     href={routes.couriers}
-                                    tabIndex={expanded ? undefined : -1}
-                                    className="shrink-0 bg-sabo-red px-3 py-2.5 text-center text-white sm:px-5 md:px-8 md:py-3"
+                                    className={cn(
+                                        'shrink-0 bg-sabo-red px-3 py-2.5 text-center text-white sm:px-5 md:px-8 md:py-3',
+                                        FOCUS,
+                                    )}
                                 >
                                     {t('marketing.header.iAmCourier')}
                                 </Link>
                                 <Link
                                     href={routes.registerBusiness}
-                                    tabIndex={expanded ? undefined : -1}
-                                    className="shrink-0 bg-sabo-black px-3 py-2.5 text-center text-white sm:px-5 md:px-8 md:py-3"
+                                    className={cn(
+                                        'shrink-0 bg-sabo-black px-3 py-2.5 text-center text-white sm:px-5 md:px-8 md:py-3',
+                                        FOCUS,
+                                    )}
                                 >
                                     {t('marketing.header.postAd')}
                                 </Link>
@@ -165,6 +167,7 @@ export function MarketingPillLink({
             href={href}
             className={cn(
                 'inline-flex items-center justify-center rounded-full bg-sabo-yellow px-8 py-4 text-center text-lg font-medium text-sabo-black transition-colors hover:bg-sabo-black hover:text-white md:text-xl',
+                FOCUS,
                 className,
             )}
         >

@@ -2,6 +2,8 @@ import type { NextConfig } from "next";
 
 const nextConfig: NextConfig = {
   transpilePackages: ["@sabo/ts-contracts", "@sabo/content-blocks"],
+  // Dev: Playwright and some tools hit 127.0.0.1 while Next serves as localhost.
+  allowedDevOrigins: ["127.0.0.1"],
   cacheComponents: true,
   partialPrefetching: true,
   async headers() {

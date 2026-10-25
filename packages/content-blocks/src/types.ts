@@ -19,7 +19,7 @@ export type TitleProps = { text: ReactNode; level: 'h1' | 'h2' | 'h3' };
 /** A string is sanitized HTML. A node is Puck's inline rich-text editor. */
 export type RichTextProps = { html: string | ReactNode };
 export type ImageProps = { src: string; alt: string; caption?: ReactNode };
-export type YouTubeProps = { video_id: string };
+export type YouTubeProps = { video_id: string; title?: string };
 export type BulletItem = { text: ReactNode };
 export type BulletsProps = { items: BulletItem[] };
 export type CarouselSlide = { src: string; alt: string; caption?: ReactNode };
@@ -45,6 +45,7 @@ export type TableRow = { cells: TableCell[] };
 export type TableProps = {
     headers: TableCell[];
     rows: TableRow[];
+    caption?: string;
     look?: 'default' | 'striped' | 'clean' | 'strong';
     textSize?: 'inherit' | 'sm' | 'md' | 'lg';
     textAlign?: 'inherit' | 'start' | 'center';

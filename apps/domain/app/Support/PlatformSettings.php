@@ -15,6 +15,7 @@ class PlatformSettings
     public function values(): array
     {
         $values = $this->storedValues();
+        $contact = $this->contactFrom($values);
 
         return [
             'site_name' => filled($values['site_name'] ?? null) ? (string) $values['site_name'] : config('app.name', 'Sabo'),
@@ -25,6 +26,26 @@ class PlatformSettings
             'footer_text' => filled($values['footer_text'] ?? null) ? (string) $values['footer_text'] : 'פלטפורמה לחיבור בין עסקים לשליחים.',
             'footer_link_label' => filled($values['footer_link_label'] ?? null) ? (string) $values['footer_link_label'] : 'Built by DevCo',
             'footer_link_url' => filled($values['footer_link_url'] ?? null) ? (string) $values['footer_link_url'] : 'http://www.devco-solution.online/',
+            'contact_email' => $contact['email'],
+            'contact_phone' => $contact['phone'],
+            'contact_whatsapp' => $contact['whatsapp'],
+        ];
+    }
+
+    /**
+     * Site contact used by every marketing footer. Falls back to the old marketing-home
+     * pair until general settings has been saved once.
+     *
+     * @return array{email: string|null, phone: string|null, whatsapp: string|null}
+     */
+    public function contact(): array
+    {
+        $values = $this->values();
+
+        return [
+            'email' => $values['contact_email'],
+            'phone' => $values['contact_phone'],
+            'whatsapp' => $values['contact_whatsapp'],
         ];
     }
 
@@ -42,11 +63,49 @@ class PlatformSettings
             'footer_text' => trim((string) ($values['footer_text'] ?? '')),
             'footer_link_label' => trim((string) ($values['footer_link_label'] ?? '')),
             'footer_link_url' => trim((string) ($values['footer_link_url'] ?? '')),
+            'contact_email' => $this->nullableString($values['contact_email'] ?? null),
+            'contact_phone' => $this->nullableString($values['contact_phone'] ?? null),
+            'contact_whatsapp' => $this->nullableString($values['contact_whatsapp'] ?? null),
         ];
         $setting->updated_by_user_id = $updatedBy?->id;
         $setting->save();
 
         return $setting;
+    }
+
+    /**
+     * @param  array<string, mixed>  $values
+     * @return array{email: string|null, phone: string|null, whatsapp: string|null}
+     */
+    private function contactFrom(array $values): array
+    {
+        $email = $this->nullableString($values['contact_email'] ?? null);
+        $phone = $this->nullableString($values['contact_phone'] ?? null);
+        $whatsapp = $this->nullableString($values['contact_whatsapp'] ?? null);
+
+        if ($email !== null || $phone !== null || $whatsapp !== null) {
+            return ['email' => $email, 'phone' => $phone, 'whatsapp' => $whatsapp];
+        }
+
+        // ponytail: one-time bridge from the old marketing-home contact fields
+        $legacy = app(MarketingHomeSettings::class)->values();
+
+        return [
+            'email' => $legacy['contact_email'],
+            'phone' => $legacy['contact_phone'],
+            'whatsapp' => $legacy['contact_phone'],
+        ];
+    }
+
+    private function nullableString(mixed $value): ?string
+    {
+        if (! is_string($value)) {
+            return null;
+        }
+
+        $trimmed = trim($value);
+
+        return $trimmed === '' ? null : $trimmed;
     }
 
     /**

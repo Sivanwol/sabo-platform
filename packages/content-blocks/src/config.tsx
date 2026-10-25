@@ -114,8 +114,9 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
             label: 'יוטיוב',
             fields: {
                 video_id: { type: 'text', label: 'מזהה סרטון' },
+                title: { type: 'text', label: 'כותרת הסרטון' },
             },
-            defaultProps: { video_id: 'dQw4w9WgXcQ' },
+            defaultProps: { video_id: 'dQw4w9WgXcQ', title: 'סרטון יוטיוב' },
             render: block(YouTubeBlock),
         },
         Bullets: {
@@ -272,6 +273,7 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
         Table: {
             label: 'טבלה',
             fields: {
+                caption: { type: 'text', label: 'כיתוב טבלה' },
                 look: {
                     type: 'select',
                     label: 'מראה',

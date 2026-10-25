@@ -92,8 +92,8 @@ class SystemGroupTest extends TestCase
         return match ($service) {
             'StaffResourceService' => $this->resourceReply($rpc, $payload),
             'StaffSystemService' => match ($rpc) {
-                'GetSettings' => ['group' => $payload['group'], 'values' => ['enabled' => true, 'site_name' => 'סאבו']],
-                'UpsertSettings' => ['group' => $payload['group'], 'values' => ['enabled' => false, 'site_name' => 'חדש']],
+                'GetSettings' => ['group' => $payload['group'], 'values' => ['enabled' => true, 'contact_email' => 'hello@example.com', 'contact_phone' => '03-1234567', 'contact_whatsapp' => '050-1234567']],
+                'UpsertSettings' => ['group' => $payload['group'], 'values' => ['enabled' => false, 'contact_email' => 'new@example.com', 'contact_phone' => '03-7654321', 'contact_whatsapp' => '050-7654321']],
                 default => ['id' => (string) $payload['id'], 'status' => 'resolved'],
             },
             'StaffModerationService' => match ($rpc) {
@@ -383,11 +383,11 @@ class SystemGroupTest extends TestCase
             ->call('save')
             ->assertSet('data.enabled', false);
 
-        Livewire::test(GeneralSettings::class)->assertSet('data.site_name', 'סאבו')->call('save');
+        Livewire::test(GeneralSettings::class)->assertSet('data.contact_email', 'hello@example.com')->call('save');
 
         $saves = array_values(array_filter($this->domainCalls, fn (array $call): bool => $call[1] === 'UpsertSettings'));
         $this->assertSame(['maintenance', 'general'], array_column(array_column($saves, 2), 'group'));
-        $this->assertSame([['InvalidateTags', ['tags' => ['seo', 'marketing', 'content']]]], $this->platformCalls);
+        $this->assertSame([['CacheService', 'InvalidateTags', ['tags' => ['seo', 'marketing', 'content']]]], $this->platformCalls);
     }
 
     public function test_domain_refusal_becomes_a_hebrew_notification_not_a_crash(): void

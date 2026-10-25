@@ -80,16 +80,17 @@ final class StaffSettingsGroups
      */
     private function saveGeneral(array $values, User $actor): void
     {
-        $data = $this->validated($values, [
-            'site_name' => 'required|string|max:120',
-            'site_description' => 'nullable|string|max:300',
-            'seo_tags' => 'nullable|string|max:300',
-            'footer_text' => 'nullable|string|max:300',
-            'footer_link_label' => 'nullable|string|max:120',
-            'footer_link_url' => 'nullable|url|max:255',
+        $data = $this->validated([
+            'contact_email' => $values['contact_email'] ?? null,
+            'contact_phone' => $values['contact_phone'] ?? null,
+            'contact_whatsapp' => $values['contact_whatsapp'] ?? null,
+        ], [
+            'contact_email' => 'nullable|email|max:255',
+            'contact_phone' => 'nullable|string|max:40',
+            'contact_whatsapp' => 'nullable|string|max:40',
         ]);
         $settings = new PlatformSettings;
-        // The logo is a file id this screen does not edit, so keep what is stored.
+        // Site name, SEO, logo and footer chrome are not edited here — keep what is stored.
         $settings->save([...$settings->values(), ...$data], $actor);
     }
 
@@ -180,10 +181,16 @@ final class StaffSettingsGroups
         try {
             return Validator::make($values, $rules)->validate();
         } catch (ValidationException $e) {
-            throw new ValidationFailed(errors: collect($e->errors())
+            $errors = collect($e->errors())
                 ->map(fn (array $messages, string $field): array => ['code' => 'invalid', 'message' => $messages[0], 'field' => $field])
                 ->values()
-                ->all());
+                ->all();
+            $fields = implode(', ', array_column($errors, 'field'));
+
+            throw new ValidationFailed(
+                $fields !== '' ? 'הנתונים אינם תקינים ('.$fields.')' : 'הנתונים אינם תקינים',
+                $errors,
+            );
         }
     }
 }

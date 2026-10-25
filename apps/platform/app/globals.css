@@ -9,9 +9,11 @@
   --font-marketing: "Instrument Sans", ui-sans-serif, system-ui, sans-serif;
 
   --color-sabo-yellow: #ffc800;
-  --color-sabo-red: #ee2418;
+  /* Darkened from #ee2418 so white label text on red pills clears WCAG AA 4.5:1. */
+  --color-sabo-red: #d32f2f;
   --color-sabo-black: #1e1e1e;
-  --color-sabo-gray: #7c7878;
+  /* Darkened from #7c7878 so muted text on white and cream clears WCAG AA 4.5:1. */
+  --color-sabo-gray: #5f5b5b;
   --color-sabo-surface-muted: #f8f8f8;
   --color-sabo-surface: #fcfcfc;
   --color-sabo-green: #2a4e30;
@@ -19,7 +21,8 @@
   --color-sabo-cream: #fff7eb;
   --color-sabo-green-deep: #1f3823;
   --color-sabo-border: #e8e8e8;
-  --color-sabo-positive: #60ba79;
+  /* Darkened from #60ba79 so green text on white and white on green pills clear AA. */
+  --color-sabo-positive: #1f7a45;
 
   --shadow-sabo-card: 0 0 9.8px rgb(92 123 185 / 0.25);
   --shadow-sabo-card-soft: 0 0 9.8px rgb(92 123 185 / 0.15);
@@ -77,4 +80,12 @@
   body {
     @apply bg-background text-foreground;
   }
+}
+
+/* ranbuch/accessibility icon: clear of the cookie banner (bottom center). */
+body {
+  --_access-icon-bottom: 5.5rem;
+  --_access-icon-left: 1rem;
+  --_access-icon-right: unset;
+  --_access-icon-top: unset;
 }

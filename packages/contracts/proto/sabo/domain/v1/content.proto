@@ -387,6 +387,12 @@ message FooterLink {
 message ListFooterLinksResponse {
   // Links.
   repeated FooterLink links = 1;
+  // Site email for the shared footer.
+  string email = 2;
+  // Site phone for the shared footer.
+  string phone = 3;
+  // WhatsApp number for the shared footer.
+  string whatsapp = 4;
 }
 
 // Markdown view of a page.

@@ -60,7 +60,7 @@ export const CarouselBlock: FC<CarouselProps> = ({ slides }) => {
                     <div className="absolute inset-y-0 flex w-full items-center justify-between px-2">
                         <button
                             type="button"
-                            className="text-sabo-black rounded-full bg-white/90 px-3 py-2 shadow"
+                            className="text-sabo-black rounded-full bg-white/90 px-3 py-2 shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow"
                             onClick={() => go(index - 1)}
                             aria-label="הקודם"
                         >
@@ -68,7 +68,7 @@ export const CarouselBlock: FC<CarouselProps> = ({ slides }) => {
                         </button>
                         <button
                             type="button"
-                            className="text-sabo-black rounded-full bg-white/90 px-3 py-2 shadow"
+                            className="text-sabo-black rounded-full bg-white/90 px-3 py-2 shadow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow"
                             onClick={() => go(index + 1)}
                             aria-label="הבא"
                         >

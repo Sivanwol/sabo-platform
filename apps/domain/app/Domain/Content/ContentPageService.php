@@ -239,20 +239,15 @@ class ContentPageService
     }
 
     /**
-     * CMS footer links plus the marketing contact block (email / WhatsApp phone).
+     * CMS footer links plus site contact from general settings.
      *
-     * @return array{links: list<array{label: string, href: string}>, contact: array{email: string|null, phone: string|null}}
+     * @return array{links: list<array{label: string, href: string}>, contact: array{email: string|null, phone: string|null, whatsapp: string|null}}
      */
     public function footerPayload(): array
     {
-        $settings = app(\App\Support\MarketingHomeSettings::class)->values();
-
         return [
             'links' => $this->footerLinks(),
-            'contact' => [
-                'email' => $settings['contact_email'],
-                'phone' => $settings['contact_phone'],
-            ],
+            'contact' => app(\App\Support\PlatformSettings::class)->contact(),
         ];
     }
 

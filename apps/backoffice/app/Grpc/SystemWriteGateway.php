@@ -4,6 +4,7 @@ namespace App\Grpc;
 
 use App\Support\StaffAdminMail;
 use Sabo\Contracts\Exceptions\ProviderFailed;
+use Throwable;
 
 /**
  * System screen writes: user moderation, duplicate reports and settings.
@@ -95,7 +96,11 @@ final class SystemWriteGateway
     {
         $result = $this->domain->staffSystem('UpsertSettings', ['group' => $group, 'values' => (object) $values]);
         if (isset(self::SETTINGS_TAGS[$group])) {
-            $this->platformApi->invalidateTags(self::SETTINGS_TAGS[$group]);
+            try {
+                $this->platformApi->invalidateTags(self::SETTINGS_TAGS[$group]);
+            } catch (Throwable) {
+                // ponytail: settings already saved; stale cache until TTL. Upgrade: queue the purge.
+            }
         }
 
         return (array) ($result['values'] ?? []);

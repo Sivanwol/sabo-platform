@@ -32,6 +32,8 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Staff CLI relies on console/root access; do not invent an extra CLI secret for routine staff user commands
 - Never remove the last remaining superuser via staff CLI
 - Prefer clear, labeled staff UI explanations; avoid opaque A/B choices and copy that implies history can rewind in place
+- Content editor layout: definition, main settings, and SEO are tabs above the editor, not a side-by-side pane. Do not add screen-mode switches (הגדרות מסך / מסך ראשי)
+- Never rebuild shared components (the marketing footer included). Reuse the existing component; do not reimplement or restyle it in the editor or preview
 - Whenever `AGENTS.md` is edited, include it in the commit for the work that edited it. Do not leave a memory update unstaged or for a later commit
 
 ## Learned Workspace Facts
@@ -42,7 +44,7 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Run migrations on the domain service/instance only
 - Canonical GitHub repo is `sabo-platform`; `sabo-simple-board` is archived legacy; `simple_deliver_platform` is legacy naming — point Graphify/tooling at `sabo-platform` and ignore legacy names when wiring new services
 - `apps/platform` is the Railway `platform-web` service (Next.js); backoffice `/` redirects to `/admin`
-- After PHP/Node security releases, pin patched versions in Dockerfiles and CI — do not leave floating majors
+- After PHP/Node security releases, pin patched versions in Dockerfiles and CI, and confirm Railway `develop` services are running that pin — do not leave floating majors
 - `platform-api` is JSON/API-only (empty web index); use Clockwork/API debugging, not a web UI
 - Propagate correlation/`SOURCE` IDs across platform → platform-api → domain (and schedulers) for observability
 - Next.js platform should support PostHog (Cloud EU) and Sentry; prefer Motion (`motion.dev`) for UI motion where useful

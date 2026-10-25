@@ -25,7 +25,7 @@ class ContentBlockValidator
         'Title' => ['id', 'text', 'level'],
         'RichText' => ['id', 'html'],
         'Image' => ['id', 'src', 'alt', 'caption'],
-        'YouTube' => ['id', 'video_id', 'url'],
+        'YouTube' => ['id', 'video_id', 'url', 'title'],
         'Bullets' => ['id', 'items'],
         'Carousel' => ['id', 'slides'],
         'QA' => ['id', 'items'],
@@ -33,7 +33,7 @@ class ContentBlockValidator
         // Puck slot fields store nested blocks inline as prop arrays (not top-level zones).
         'Columns' => ['id', 'columns', 'left', 'center', 'right'],
         'Grid' => ['id', 'columns', 'rows'],
-        'Table' => ['id', 'headers', 'rows', 'look', 'textSize', 'textAlign', 'textWeight', 'borders', 'headerFill', 'rowStripe'],
+        'Table' => ['id', 'headers', 'rows', 'caption', 'look', 'textSize', 'textAlign', 'textWeight', 'borders', 'headerFill', 'rowStripe'],
     ];
 
     /**
@@ -264,9 +264,11 @@ class ContentBlockValidator
                 $id = (string) ($this->youtubeId($url) ?? '');
             }
 
+            $title = trim((string) ($clean['title'] ?? ''));
             $clean = array_filter([
                 'id' => $clean['id'] ?? null,
                 'video_id' => preg_match('/^[a-zA-Z0-9_-]{11}$/', $id) === 1 ? $id : '',
+                'title' => $title !== '' ? mb_substr($title, 0, 200) : null,
             ], fn (mixed $value): bool => $value !== null);
         }
 
@@ -341,6 +343,12 @@ class ContentBlockValidator
         if ($type === 'Table') {
             $clean['headers'] = $this->sanitizeTableCells($clean['headers'] ?? null);
             $clean['rows'] = $this->sanitizeTableRows($clean['rows'] ?? null, count($clean['headers']));
+            $caption = trim((string) ($clean['caption'] ?? ''));
+            if ($caption === '') {
+                unset($clean['caption']);
+            } else {
+                $clean['caption'] = mb_substr($caption, 0, 200);
+            }
             $clean['look'] = in_array($clean['look'] ?? null, ['default', 'striped', 'clean', 'strong'], true)
                 ? (string) $clean['look']
                 : 'default';

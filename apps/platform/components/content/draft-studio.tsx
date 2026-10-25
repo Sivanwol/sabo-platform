@@ -78,7 +78,7 @@ function Canvas({ children, footer }: { children: ReactNode; footer: ContentFoot
             </article>
             <div inert>
                 <MarketingFooter
-                    contact={footer.contact ?? { email: null, phone: null }}
+                    contact={footer.contact ?? { email: null, phone: null, whatsapp: null }}
                     routes={routes}
                     cmsLinks={footer.links}
                 />
@@ -193,8 +193,13 @@ function Shell({ editable, draft }: ShellProps) {
                             type="button"
                             disabled={!editable}
                             aria-pressed={!live}
+                            title={
+                                editable
+                                    ? undefined
+                                    : 'לעריכה חיה פתחו את הדף ממערכת הניהול דרך הכפתור «עריכה חיה»'
+                            }
                             onClick={() => setLive(false)}
-                            className="rounded-full px-3 py-1.5 font-medium transition aria-pressed:bg-sabo-black aria-pressed:text-white disabled:opacity-60"
+                            className="rounded-full px-3 py-1.5 font-medium transition aria-pressed:bg-sabo-black aria-pressed:text-white disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             עריכה
                         </button>
@@ -202,8 +207,13 @@ function Shell({ editable, draft }: ShellProps) {
                             type="button"
                             disabled={!editable}
                             aria-pressed={live}
+                            title={
+                                editable
+                                    ? undefined
+                                    : 'לעריכה חיה פתחו את הדף ממערכת הניהול דרך הכפתור «עריכה חיה»'
+                            }
                             onClick={() => setLive(true)}
-                            className="rounded-full px-3 py-1.5 font-medium transition aria-pressed:bg-sabo-red aria-pressed:text-white disabled:opacity-60"
+                            className="rounded-full px-3 py-1.5 font-medium transition aria-pressed:bg-sabo-red aria-pressed:text-white disabled:cursor-not-allowed disabled:opacity-60"
                         >
                             חי
                         </button>

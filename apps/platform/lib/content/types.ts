@@ -44,8 +44,12 @@ const linkSchema = z.object({ label: z.string(), href: z.string() });
 export const contentFooterSchema = z.object({
     links: z.array(linkSchema),
     contact: z
-        .object({ email: z.string().nullable(), phone: z.string().nullable() })
-        .default({ email: null, phone: null }),
+        .object({
+            email: z.string().nullable(),
+            phone: z.string().nullable(),
+            whatsapp: z.string().nullable().optional(),
+        })
+        .default({ email: null, phone: null, whatsapp: null }),
 });
 
 export type ContentFooter = z.infer<typeof contentFooterSchema>;

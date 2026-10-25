@@ -9,6 +9,7 @@ import {
 } from '../table-styles';
 import type { TableProps } from '../types';
 import { cellZoneKey, shiftCellZones } from '../zone-keys';
+import { AxisActions } from './cell-rail';
 
 const MAX_COLS = 6;
 const MAX_ROWS = 12;
@@ -23,11 +24,12 @@ function cellText(value: ReactNode): ReactNode {
     return value ?? '';
 }
 
-/** Content table: text headers, drop-in body cells, insert/delete while editing. */
+/** Content table: text headers, drop-in body cells, side icon rail while editing. */
 export function TableBlock({
     id = 'table',
     headers,
     rows,
+    caption,
     look,
     textSize,
     textAlign,
@@ -159,58 +161,49 @@ export function TableBlock({
     };
 
     return (
-        <div className="space-y-2" dir="rtl">
+        <div className="flex items-start gap-2" dir="rtl">
             {editing ? (
-                <div className="flex flex-wrap gap-2 text-xs">
-                    <span className="font-medium text-sabo-black">עמודות:</span>
-                    <button type="button" className="rounded border px-2 py-0.5" onClick={() => insertCol(0)}>
-                        לפני ראשונה
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => insertCol(cols)}
-                        disabled={cols >= MAX_COLS}
-                    >
-                        אחרי אחרונה
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => deleteCol(cols - 1)}
-                        disabled={cols <= 1}
-                    >
-                        מחיקת אחרונה
-                    </button>
-                    <span className="ms-2 font-medium text-sabo-black">שורות:</span>
-                    <button type="button" className="rounded border px-2 py-0.5" onClick={() => insertRow(0)}>
-                        לפני ראשונה
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => insertRow(rows.length)}
-                        disabled={rows.length >= MAX_ROWS}
-                    >
-                        אחרי אחרונה
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => deleteRow(rows.length - 1)}
-                        disabled={rows.length <= 1}
-                    >
-                        מחיקת אחרונה
-                    </button>
+                <div className="flex shrink-0 flex-col gap-3 pt-10" role="toolbar" aria-label="עריכת טבלה">
+                    {Array.from({ length: cols }, (_, index) => (
+                        <AxisActions
+                            key={`col-${index}`}
+                            beforeLabel={`עמודה לפני ${index + 1}`}
+                            afterLabel={`עמודה אחרי ${index + 1}`}
+                            deleteLabel={`מחיקת עמודה ${index + 1}`}
+                            onBefore={() => insertCol(index)}
+                            onAfter={() => insertCol(index + 1)}
+                            onDelete={() => deleteCol(index)}
+                            canInsert={cols < MAX_COLS}
+                            canDelete={cols > 1}
+                        />
+                    ))}
+                    {rows.slice(0, MAX_ROWS).map((_, rowIndex) => (
+                        <AxisActions
+                            key={`row-${rowIndex}`}
+                            beforeLabel={`שורה לפני ${rowIndex + 1}`}
+                            afterLabel={`שורה אחרי ${rowIndex + 1}`}
+                            deleteLabel={`מחיקת שורה ${rowIndex + 1}`}
+                            onBefore={() => insertRow(rowIndex)}
+                            onAfter={() => insertRow(rowIndex + 1)}
+                            onDelete={() => deleteRow(rowIndex)}
+                            canInsert={rows.length < MAX_ROWS}
+                            canDelete={rows.length > 1}
+                        />
+                    ))}
                 </div>
             ) : null}
 
-            <div className="overflow-x-auto">
+            <div className="min-w-0 flex-1 overflow-x-auto">
                 <table
                     className={`w-full border-collapse text-sabo-black ${TEXT_SIZE_CLASS[style.textSize]} ${
                         style.textAlign === 'center' ? 'text-center' : 'text-start'
                     } ${style.textWeight === 'bold' ? 'font-bold' : 'font-normal'}`}
                 >
+                    {caption && caption.trim() !== '' ? (
+                        <caption className="mb-2 text-start text-sm font-medium text-sabo-black">
+                            {caption.trim()}
+                        </caption>
+                    ) : null}
                     <thead>
                         <tr
                             className={`${style.borders ? 'border-b border-sabo-border' : ''} ${
@@ -220,27 +213,6 @@ export function TableBlock({
                             {Array.from({ length: cols }, (_, index) => (
                                 <th key={index} scope="col" className="px-3 py-2 text-sm font-bold">
                                     {cellText(headers[index]?.text)}
-                                    {editing ? (
-                                        <div className="mt-1 flex flex-wrap gap-1 text-[10px] font-normal">
-                                            <button type="button" onClick={() => insertCol(index)}>
-                                                לפני
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => insertCol(index + 1)}
-                                                disabled={cols >= MAX_COLS}
-                                            >
-                                                אחרי
-                                            </button>
-                                            <button
-                                                type="button"
-                                                onClick={() => deleteCol(index)}
-                                                disabled={cols <= 1}
-                                            >
-                                                מחיקה
-                                            </button>
-                                        </div>
-                                    ) : null}
                                 </th>
                             ))}
                         </tr>
@@ -261,27 +233,6 @@ export function TableBlock({
                                             <p className="text-sabo-gray mt-1 text-xs">
                                                 {cellText(row.cells[cellIndex]?.text)}
                                             </p>
-                                        ) : null}
-                                        {editing && cellIndex === 0 ? (
-                                            <div className="mt-1 flex flex-wrap gap-1 text-[10px]">
-                                                <button type="button" onClick={() => insertRow(rowIndex)}>
-                                                    שורה לפני
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => insertRow(rowIndex + 1)}
-                                                    disabled={rows.length >= MAX_ROWS}
-                                                >
-                                                    שורה אחרי
-                                                </button>
-                                                <button
-                                                    type="button"
-                                                    onClick={() => deleteRow(rowIndex)}
-                                                    disabled={rows.length <= 1}
-                                                >
-                                                    מחיקת שורה
-                                                </button>
-                                            </div>
                                         ) : null}
                                     </td>
                                 ))}

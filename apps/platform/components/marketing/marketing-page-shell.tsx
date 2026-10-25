@@ -5,6 +5,7 @@ import type { PropsWithChildren } from 'react';
 import { useEffect, useState } from 'react';
 import { t } from '@/lib/i18n/he';
 
+import { AccessibilityToolbar } from '@/components/marketing/accessibility-toolbar';
 import { Button } from '@/components/ui/button';
 import { readConsent, writeConsent } from '@/lib/board-cookies';
 
@@ -31,7 +32,18 @@ export function MarketingPageShell({
             className="min-h-svh bg-sabo-surface font-marketing text-sabo-black"
             dir="rtl"
         >
-            {children}
+            <a
+                href="#content"
+                className="bg-sabo-yellow text-sabo-black focus:outline-sabo-yellow absolute start-4 top-4 z-[100] -translate-y-[200%] rounded-full px-4 py-2 text-sm font-semibold shadow-sabo-card focus:translate-y-0 focus:outline-2 focus:outline-offset-2"
+            >
+                {t('marketing.skipToContent')}
+            </a>
+
+            <main id="content" tabIndex={-1} className="outline-none">
+                {children}
+            </main>
+
+            <AccessibilityToolbar />
 
             {showBanner ? (
                 <section

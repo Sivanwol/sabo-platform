@@ -6,10 +6,14 @@ import { useState } from 'react';
 import { useBlockMotion } from '../motion';
 import type { YouTubeProps } from '../types';
 
-export const YouTubeBlock: FC<YouTubeProps> = ({ video_id }) => {
+export const YouTubeBlock: FC<YouTubeProps> = ({
+    video_id,
+    title = 'סרטון יוטיוב',
+}) => {
     const { reveal, transition } = useBlockMotion();
     const [active, setActive] = useState(false);
     const thumb = `https://i.ytimg.com/vi/${video_id}/hqdefault.jpg`;
+    const label = title.trim() === '' ? 'סרטון יוטיוב' : title.trim();
 
     return (
         <motion.div
@@ -20,7 +24,7 @@ export const YouTubeBlock: FC<YouTubeProps> = ({ video_id }) => {
             <div className="relative aspect-video overflow-hidden rounded-xl bg-black">
                 {active ? (
                     <iframe
-                        title="YouTube video"
+                        title={label}
                         src={`https://www.youtube-nocookie.com/embed/${video_id}?autoplay=1`}
                         className="h-full w-full"
                         allow="accelerometer; autoplay; clipboard-write; encrypted-media; gyroscope; picture-in-picture"
@@ -29,9 +33,9 @@ export const YouTubeBlock: FC<YouTubeProps> = ({ video_id }) => {
                 ) : (
                     <button
                         type="button"
-                        className="group relative h-full w-full"
+                        className="group relative h-full w-full focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow"
                         onClick={() => setActive(true)}
-                        aria-label="נגן סרטון"
+                        aria-label={`נגן: ${label}`}
                     >
                         <img
                             src={thumb}

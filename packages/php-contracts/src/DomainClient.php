@@ -64,7 +64,7 @@ class DomainClient
         }
 
         if (($decoded['ok'] ?? false) !== true) {
-            throw new ProviderFailed((string) ($decoded['error'] ?? 'domain rpc failed'));
+            throw WireError::toException((string) ($decoded['error'] ?? 'domain rpc failed'));
         }
 
         $result = $decoded['result'] ?? [];

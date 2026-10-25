@@ -4,13 +4,12 @@ namespace App\Filament\Pages\Settings;
 
 use App\Filament\SystemSettingsPage;
 use BackedEnum;
-use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Schemas\Components\Section;
 use Filament\Support\Icons\Heroicon;
 
 /**
- * Site name, SEO and footer. Marketing contact, packages and per-page SEO have their own screens.
+ * Site contact for every marketing footer. Branding and SEO live elsewhere.
  */
 class GeneralSettings extends SystemSettingsPage
 {
@@ -25,19 +24,21 @@ class GeneralSettings extends SystemSettingsPage
     protected function components(): array
     {
         return [
-            Section::make(__('admin.pages.general_settings.general_title'))
+            Section::make(__('admin.pages.general_settings.contact_title'))
                 ->columns(2)
                 ->schema([
-                    TextInput::make('site_name')->label(__('admin.fields.site_name'))->required()->maxLength(120),
-                    Textarea::make('site_description')->label(__('admin.fields.site_description'))->rows(3)->maxLength(300)->columnSpanFull(),
-                    TextInput::make('seo_tags')->label(__('admin.fields.seo_tags'))->maxLength(300)->columnSpanFull(),
-                ]),
-            Section::make(__('admin.pages.general_settings.footer_title'))
-                ->columns(2)
-                ->schema([
-                    Textarea::make('footer_text')->label(__('admin.fields.footer_text'))->rows(3)->maxLength(300)->columnSpanFull(),
-                    TextInput::make('footer_link_label')->label(__('admin.fields.footer_link_label'))->maxLength(120),
-                    TextInput::make('footer_link_url')->label(__('admin.fields.footer_link_url'))->url()->maxLength(255),
+                    TextInput::make('contact_email')
+                        ->label(__('admin.fields.contact_email'))
+                        ->email()
+                        ->maxLength(255),
+                    TextInput::make('contact_phone')
+                        ->label(__('admin.fields.contact_phone'))
+                        ->tel()
+                        ->maxLength(40),
+                    TextInput::make('contact_whatsapp')
+                        ->label(__('admin.fields.contact_whatsapp'))
+                        ->tel()
+                        ->maxLength(40),
                 ]),
         ];
     }

@@ -38,6 +38,7 @@ class ContentController extends Controller
                 'contact' => [
                     'email' => filled($contact['email'] ?? null) ? (string) $contact['email'] : null,
                     'phone' => filled($contact['phone'] ?? null) ? (string) $contact['phone'] : null,
+                    'whatsapp' => filled($contact['whatsapp'] ?? null) ? (string) $contact['whatsapp'] : null,
                 ],
             ];
         });

@@ -3,13 +3,14 @@
 import { DropZone, usePuck } from '@puckeditor/core';
 import { cellZoneKey, shiftCellZones } from '../zone-keys';
 import type { GridProps } from '../types';
+import { AxisActions } from './cell-rail';
 
 const MAX_COLS = 4;
 const MAX_ROWS = 3;
 
 type Props = GridProps & { id?: string; editing?: boolean };
 
-/** Layout grid: each cell is a drop zone. Rows and columns can grow while editing. */
+/** Layout grid: each cell is a drop zone. Side icon rail while editing. */
 export function GridBlock({
     id = 'grid',
     columns = '2',
@@ -68,62 +69,39 @@ export function GridBlock({
     };
 
     return (
-        <div className="space-y-2" dir="rtl" data-grid-cols={colCount} data-grid-rows={rowCount}>
+        <div
+            className="flex items-start gap-2"
+            dir="rtl"
+            data-grid-cols={colCount}
+            data-grid-rows={rowCount}
+        >
             {editing ? (
-                <div className="flex flex-wrap gap-2 text-xs">
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => reshape(colCount + 1, rowCount, 'col', 0, 1)}
-                        disabled={colCount >= MAX_COLS}
-                    >
-                        עמודה לפני
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => reshape(colCount + 1, rowCount, 'col', colCount, 1)}
-                        disabled={colCount >= MAX_COLS}
-                    >
-                        עמודה אחרי
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => reshape(colCount - 1, rowCount, 'col', colCount - 1, -1)}
-                        disabled={colCount <= 2}
-                    >
-                        מחיקת עמודה
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => reshape(colCount, rowCount + 1, 'row', 0, 1)}
-                        disabled={rowCount >= MAX_ROWS}
-                    >
-                        שורה לפני
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => reshape(colCount, rowCount + 1, 'row', rowCount, 1)}
-                        disabled={rowCount >= MAX_ROWS}
-                    >
-                        שורה אחרי
-                    </button>
-                    <button
-                        type="button"
-                        className="rounded border px-2 py-0.5"
-                        onClick={() => reshape(colCount, rowCount - 1, 'row', rowCount - 1, -1)}
-                        disabled={rowCount <= 1}
-                    >
-                        מחיקת שורה
-                    </button>
+                <div className="flex shrink-0 flex-col gap-3" role="toolbar" aria-label="עריכת רשת">
+                    <AxisActions
+                        beforeLabel="עמודה לפני"
+                        afterLabel="עמודה אחרי"
+                        deleteLabel="מחיקת עמודה"
+                        onBefore={() => reshape(colCount + 1, rowCount, 'col', 0, 1)}
+                        onAfter={() => reshape(colCount + 1, rowCount, 'col', colCount, 1)}
+                        onDelete={() => reshape(colCount - 1, rowCount, 'col', colCount - 1, -1)}
+                        canInsert={colCount < MAX_COLS}
+                        canDelete={colCount > 2}
+                    />
+                    <AxisActions
+                        beforeLabel="שורה לפני"
+                        afterLabel="שורה אחרי"
+                        deleteLabel="מחיקת שורה"
+                        onBefore={() => reshape(colCount, rowCount + 1, 'row', 0, 1)}
+                        onAfter={() => reshape(colCount, rowCount + 1, 'row', rowCount, 1)}
+                        onDelete={() => reshape(colCount, rowCount - 1, 'row', rowCount - 1, -1)}
+                        canInsert={rowCount < MAX_ROWS}
+                        canDelete={rowCount > 1}
+                    />
                 </div>
             ) : null}
 
             <div
-                className="grid gap-4"
+                className="grid min-w-0 flex-1 gap-4"
                 style={{ gridTemplateColumns: `repeat(${colCount}, minmax(0, 1fr))` }}
             >
                 {Array.from({ length: rowCount * colCount }, (_, index) => {

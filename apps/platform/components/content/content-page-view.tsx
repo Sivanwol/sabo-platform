@@ -49,7 +49,7 @@ export function ContentPageView({ page, footer, preview = false }: ContentPageVi
             </article>
 
             <MarketingFooter
-                contact={footer.contact ?? { email: null, phone: null }}
+                contact={footer.contact ?? { email: null, phone: null, whatsapp: null }}
                 routes={routes}
                 cmsLinks={footer.links}
             />

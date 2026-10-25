@@ -375,7 +375,7 @@ class StaffSystemHandlerTest extends TestCase
     {
         $admin = $this->staff('admin');
 
-        $general = ['site_name' => 'סאבו', 'site_description' => 'תיאור', 'seo_tags' => 'a,b', 'footer_text' => 'פוטר', 'footer_link_label' => 'קישור', 'footer_link_url' => 'https://example.com'];
+        $general = ['contact_email' => 'hello@example.com', 'contact_phone' => '03-1234567', 'contact_whatsapp' => '050-1234567'];
         $credit = ['free_grant_enabled' => false, 'free_grant_credits' => 90, 'free_grant_frequency' => 'daily', 'exclude_payment_problems' => true, 'pending_cleanup_enabled' => true, 'pending_cleanup_days' => 30, 'pending_cleanup_frequency' => 'weekly'];
 
         foreach ([
@@ -405,7 +405,7 @@ class StaffSystemHandlerTest extends TestCase
         foreach ([
             ['credit_automation', ['free_grant_credits' => 9999]],
             ['maintenance', []],
-            ['general', ['site_name' => '']],
+            ['general', ['contact_email' => 'not-an-email']],
         ] as [$group, $values]) {
             try {
                 $this->system('UpsertSettings', ['group' => $group, 'values' => $values], $admin);

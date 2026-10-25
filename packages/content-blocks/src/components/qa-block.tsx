@@ -2,7 +2,7 @@
 
 import type { FC, ReactNode } from 'react';
 import { AnimatePresence, motion } from 'motion/react';
-import { useState } from 'react';
+import { useId, useState } from 'react';
 import { useBlockMotion } from '../motion';
 import type { QaProps } from '../types';
 
@@ -22,6 +22,7 @@ function Answer({ value }: { value: ReactNode }) {
 export const QaBlock: FC<QaProps> = ({ items, editing = false }) => {
     const { reveal, transition, reduced } = useBlockMotion();
     const [open, setOpen] = useState<number | null>(0);
+    const baseId = useId();
 
     return (
         <motion.div
@@ -32,6 +33,7 @@ export const QaBlock: FC<QaProps> = ({ items, editing = false }) => {
             {items.map((item, index) => {
                 const isOpen = editing || open === index;
                 const Head = editing ? 'div' : 'button';
+                const panelId = `${baseId}-answer-${index}`;
 
                 return (
                     <div
@@ -39,8 +41,17 @@ export const QaBlock: FC<QaProps> = ({ items, editing = false }) => {
                         className="overflow-hidden rounded-xl border border-sabo-border bg-white"
                     >
                         <Head
-                            {...(editing ? {} : { type: 'button' as const })}
-                            className="text-sabo-black flex w-full items-center justify-between gap-4 px-4 py-4 text-right text-lg font-medium"
+                            {...(editing
+                                ? {}
+                                : {
+                                      type: 'button' as const,
+                                      'aria-controls': panelId,
+                                  })}
+                            className={
+                                editing
+                                    ? 'text-sabo-black flex w-full items-center justify-between gap-4 px-4 py-4 text-right text-lg font-medium'
+                                    : 'text-sabo-black flex w-full items-center justify-between gap-4 px-4 py-4 text-right text-lg font-medium focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow'
+                            }
                             aria-expanded={editing ? undefined : isOpen}
                             onClick={editing ? undefined : () => setOpen(isOpen ? null : index)}
                         >
@@ -50,6 +61,8 @@ export const QaBlock: FC<QaProps> = ({ items, editing = false }) => {
                         <AnimatePresence initial={false}>
                             {isOpen ? (
                                 <motion.div
+                                    id={panelId}
+                                    role={editing ? undefined : 'region'}
                                     initial={
                                         reduced
                                             ? false

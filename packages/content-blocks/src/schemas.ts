@@ -17,6 +17,7 @@ export const imagePropsSchema = z.object({
 
 export const youTubePropsSchema = z.object({
     video_id: z.string().regex(/^[a-zA-Z0-9_-]{11}$/),
+    title: z.string().max(200).optional(),
 });
 
 export const bulletsPropsSchema = z.object({
@@ -90,6 +91,7 @@ export const tablePropsSchema = z.object({
         )
         .min(1)
         .max(12),
+    caption: z.string().max(200).optional(),
     look: z.enum(['default', 'striped', 'clean', 'strong']).optional(),
     textSize: z.enum(['inherit', 'sm', 'md', 'lg']).optional(),
     textAlign: z.enum(['inherit', 'start', 'center']).optional(),

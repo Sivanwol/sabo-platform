@@ -149,9 +149,9 @@ export async function loadContentFooter(): Promise<ContentFooter> {
             { next: { tags: ["content"] } },
         );
 
-        return footer ?? { links: [], contact: { email: null, phone: null } };
+        return footer ?? { links: [], contact: { email: null, phone: null, whatsapp: null } };
     } catch {
         // ponytail: footer links are decoration; upgrade to a logged failure once Nightwatch is wired in Next
-        return { links: [], contact: { email: null, phone: null } };
+        return { links: [], contact: { email: null, phone: null, whatsapp: null } };
     }
 }

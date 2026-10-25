@@ -3,6 +3,7 @@
 namespace App\Grpc;
 
 use Sabo\Contracts\Exceptions\ProviderFailed;
+use Sabo\Contracts\WireError;
 
 /**
  * Calls platform-api internal RPCs. Never holds admin rights on domain data.
@@ -99,7 +100,7 @@ final class PlatformApiGateway
 
         $decoded = $line === false ? null : json_decode($line, true);
         if (! is_array($decoded) || ($decoded['ok'] ?? false) !== true) {
-            throw new ProviderFailed(is_array($decoded) ? (string) ($decoded['error'] ?? 'call failed') : 'call failed');
+            throw WireError::toException(is_array($decoded) ? (string) ($decoded['error'] ?? 'call failed') : 'call failed');
         }
 
         return is_array($decoded['result'] ?? null) ? $decoded['result'] : [];

@@ -167,8 +167,6 @@ class MarketingHandlerTest extends TestCase
         $this->actingAsStaffAdmin();
         $handler = new MarketingHandler;
         $saved = $handler->upsertHomeSettings([
-            'contact_email' => 'hello@example.com',
-            'contact_phone' => '03-1234567',
             'carousel_interval_seconds' => 20,
             'courier_packages' => [],
             'customer_packages' => [],
@@ -177,7 +175,7 @@ class MarketingHandlerTest extends TestCase
         ]);
 
         $this->assertSame('monthly', $saved['packages_section']['default_period']);
-        $this->assertSame('hello@example.com', $handler->getHomeSettings()['contact_email']);
+        $this->assertSame(20, $handler->getHomeSettings()['carousel_interval_seconds']);
     }
 
     public function test_settings_round_trip_keeps_discount_and_promo(): void
@@ -185,8 +183,6 @@ class MarketingHandlerTest extends TestCase
         $this->actingAsStaffAdmin();
         $handler = new MarketingHandler;
         $saved = $handler->upsertHomeSettings([
-            'contact_email' => 'hello@example.com',
-            'contact_phone' => '03-1234567',
             'carousel_interval_seconds' => 20,
             'courier_packages' => [
                 [

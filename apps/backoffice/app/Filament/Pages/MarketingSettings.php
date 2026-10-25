@@ -57,17 +57,9 @@ class MarketingSettings extends Page
     {
         return $schema
             ->components([
-                Section::make('יצירת קשר')
+                Section::make('קרוסלה')
                     ->columns(2)
                     ->schema([
-                        TextInput::make('contact_email')
-                            ->label('אימייל')
-                            ->email()
-                            ->maxLength(255),
-                        TextInput::make('contact_phone')
-                            ->label('טלפון')
-                            ->tel()
-                            ->maxLength(40),
                         Select::make('carousel_interval_seconds')
                             ->label('מרווח קרוסלה (שניות)')
                             ->options([

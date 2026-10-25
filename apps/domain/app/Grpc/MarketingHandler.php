@@ -16,6 +16,7 @@ use App\Models\PublishedAd;
 use App\Models\User;
 use App\Support\CurrentStaffActor;
 use App\Support\MarketingHomeSettings;
+use App\Support\PlatformSettings;
 use App\Support\StaffAuthorizer;
 use Illuminate\Database\Eloquent\Builder;
 use Sabo\Contracts\Exceptions\NotFound;
@@ -263,10 +264,12 @@ final class MarketingHandler
         $cityId = $this->cityId($payload['city_id'] ?? null);
         $search = $this->search($payload['q'] ?? null);
         $settings = $this->settings->values();
+        $contact = app(PlatformSettings::class)->contact();
 
         return [
-            'contact_email' => (string) ($settings['contact_email'] ?? ''),
-            'contact_phone' => (string) ($settings['contact_phone'] ?? ''),
+            'contact_email' => (string) ($contact['email'] ?? ''),
+            'contact_phone' => (string) ($contact['phone'] ?? ''),
+            'contact_whatsapp' => (string) ($contact['whatsapp'] ?? ''),
             'carousel_interval_seconds' => (int) $settings['carousel_interval_seconds'],
             'courier_packages' => $this->presentPackages($settings['courier_packages']),
             'customer_packages' => $this->presentPackages($settings['customer_packages']),
@@ -539,8 +542,6 @@ final class MarketingHandler
     private function presentSettings(array $settings): array
     {
         return [
-            'contact_email' => (string) ($settings['contact_email'] ?? ''),
-            'contact_phone' => (string) ($settings['contact_phone'] ?? ''),
             'carousel_interval_seconds' => (int) $settings['carousel_interval_seconds'],
             'courier_packages' => $this->presentPackages($settings['courier_packages']),
             'customer_packages' => $this->presentPackages($settings['customer_packages']),
