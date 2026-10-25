@@ -34,6 +34,8 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Prefer clear, labeled staff UI explanations; avoid opaque A/B choices and copy that implies history can rewind in place
 - Content editor layout: definition, main settings, and SEO are tabs above the editor, not a side-by-side pane. Do not add screen-mode switches (הגדרות מסך / מסך ראשי)
 - Never rebuild shared components (the marketing footer included). Reuse the existing component; do not reimplement or restyle it in the editor or preview
+- Marketing footer credit («Built by Devco») is the last element, after the icons and columns
+- Public pages use the open-source `accessibility` overlay (Hebrew icon toolbar for font size and related tools) on the guest shell. Do not build a custom toolbar. Keyboard and tab access is required across the site
 - Whenever `AGENTS.md` is edited, include it in the commit for the work that edited it. Do not leave a memory update unstaged or for a later commit
 
 ## Learned Workspace Facts
@@ -49,3 +51,4 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Propagate correlation/`SOURCE` IDs across platform → platform-api → domain (and schedulers) for observability
 - Next.js platform should support PostHog (Cloud EU) and Sentry; prefer Motion (`motion.dev`) for UI motion where useful
 - Content page version restore is append-only: recovering an old revision creates a new restore revision — it does not rewind history to the old version in place
+- Platform Docker dev serves `node_modules` from the `platform_node_modules` volume, so a host install does not update the running app. A `node_modules` directory inside bind-mounted `packages/content-blocks` makes Turbopack reload-loop

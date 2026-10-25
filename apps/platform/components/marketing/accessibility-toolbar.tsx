@@ -31,10 +31,22 @@ export function AccessibilityToolbar() {
     useEffect(() => {
         let cancelled = false;
 
+        // Alias in next.config points at dist/main.bundle.js (UMD) for production Turbopack.
         void import('accessibility')
-            .then(({ Accessibility }) => {
+            .then((mod) => {
                 if (cancelled || typeof window === 'undefined') {
                     return;
+                }
+
+                type AccessibilityCtor = new (options: Record<string, unknown>) => unknown;
+                const Accessibility =
+                    (mod as { Accessibility?: AccessibilityCtor }).Accessibility ??
+                    (mod as { default?: { Accessibility?: AccessibilityCtor } }).default
+                        ?.Accessibility ??
+                    (window as Window & { Accessibility?: AccessibilityCtor }).Accessibility;
+
+                if (!Accessibility) {
+                    throw new Error('Accessibility constructor missing from package export');
                 }
 
                 // One instance per document — remounts (Strict Mode) would stack icons.

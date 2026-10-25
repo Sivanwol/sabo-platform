@@ -11,7 +11,7 @@ import { RichTextBlock } from './components/rich-text-block';
 import { TableBlock } from './components/table-block';
 import { TitleBlock } from './components/title-block';
 import { YouTubeBlock } from './components/youtube-block';
-import { richTextField } from './richtext-field';
+import { guestRichTextField } from './richtext-options';
 import type {
     BulletsProps,
     CarouselProps,
@@ -89,7 +89,7 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
         RichText: {
             label: 'טקסט עשיר',
             fields: {
-                html: richTextField('תוכן'),
+                html: guestRichTextField('תוכן'),
             },
             defaultProps: {
                 html: '<p>כתבו כאן את התוכן שלכם.</p>',
@@ -179,7 +179,7 @@ export const contentBlocksConfig: Config<ContentBlocks> = {
                     label: 'שאלות',
                     arrayFields: {
                         question: { type: 'text', label: 'שאלה', contentEditable: true },
-                        answer: richTextField('תשובה'),
+                        answer: guestRichTextField('תשובה'),
                     },
                     defaultItemProps: {
                         question: 'שאלה לדוגמה?',

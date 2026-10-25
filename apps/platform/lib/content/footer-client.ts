@@ -2,12 +2,17 @@ import { ServiceCode } from "@sabo/ts-contracts";
 import { readEnvelope, type Envelope } from "../envelope";
 import { contentFooterSchema, type ContentFooter } from "./types";
 
+const EMPTY_FOOTER: ContentFooter = {
+    links: [],
+    contact: { email: null, phone: null, whatsapp: null },
+};
+
 /** Browser-visible footer fetch for pages that render on the client (courier landing, login). */
 export async function fetchContentFooterClient(): Promise<ContentFooter> {
     const base = process.env.NEXT_PUBLIC_PLATFORM_API_URL;
 
     if (!base) {
-        return { links: [] };
+        return EMPTY_FOOTER;
     }
 
     try {
@@ -16,6 +21,6 @@ export async function fetchContentFooterClient(): Promise<ContentFooter> {
 
         return contentFooterSchema.parse(readEnvelope(body, ServiceCode.GUEST_FOOTER));
     } catch {
-        return { links: [] };
+        return EMPTY_FOOTER;
     }
 }

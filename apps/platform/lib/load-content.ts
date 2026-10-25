@@ -27,10 +27,16 @@ async function fetchContent<T>(
     schema: z.ZodType<T>,
     init: RequestInit & { next?: { tags: string[] } },
 ): Promise<T | null> {
-    const response = await fetch(`${apiBase()}${path}`, {
-        ...init,
-        headers: correlationHeaders(),
-    });
+    // Unreachable API (PR build host, local without platform-api) must not crash prerender.
+    let response: Response;
+    try {
+        response = await fetch(`${apiBase()}${path}`, {
+            ...init,
+            headers: correlationHeaders(),
+        });
+    } catch {
+        return null;
+    }
 
     // Non-JSON / HTML 404s (wrong PLATFORM_API_URL during PR builds) must not crash prerender.
     let body: Envelope<unknown>;

@@ -1,7 +1,9 @@
+'use client';
+
 import type { ReactNode } from 'react';
 import { RichTextMenu } from '@puckeditor/core';
 import type { RichtextField } from '@puckeditor/core';
-import { studioRichTextOptions } from './richtext-options';
+import { guestRichTextField } from './richtext-options';
 
 type MenuProps = {
     children: ReactNode;
@@ -33,13 +35,10 @@ function EmptyMenu() {
     return null;
 }
 
-/** Shared richtext field for RichText body and QA answers (backoffice + live editor). */
+/** Shared richtext field for RichText body and QA answers (live editor only). */
 export function richTextField(label: string): RichtextField {
     return {
-        type: 'richtext',
-        label,
-        contentEditable: true,
-        options: studioRichTextOptions,
+        ...guestRichTextField(label),
         renderInlineMenu: (props) => <InlineMenu>{props.children}</InlineMenu>,
         renderMenu: () => <EmptyMenu />,
     };

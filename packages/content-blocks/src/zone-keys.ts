@@ -7,14 +7,14 @@ export function cellZoneKey(blockId: string, row: number, col: number): string {
  * Remap zone keys when inserting or deleting a row/column.
  * Only keys belonging to this block are touched.
  */
-export function shiftCellZones(
-    zones: Record<string, unknown> | undefined,
+export function shiftCellZones<T>(
+    zones: Record<string, T> | undefined,
     blockId: string,
     axis: 'row' | 'col',
     index: number,
     delta: 1 | -1,
-): Record<string, unknown> {
-    const next: Record<string, unknown> = { ...(zones ?? {}) };
+): Record<string, T> {
+    const next: Record<string, T> = { ...(zones ?? {}) };
     const prefix = `${blockId}:cell:`;
     const entries = Object.entries(next).filter(([key]) => key.startsWith(prefix));
 

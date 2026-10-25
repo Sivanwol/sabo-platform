@@ -11,6 +11,10 @@ const nextConfig: NextConfig = {
     return [{ source: "/preview/:path*", headers: [{ key: "Referrer-Policy", value: "no-referrer" }] }];
   },
   turbopack: {
+    // Package "import" points at CommonJS; production Turbopack needs the UMD bundle.
+    resolveAlias: {
+      accessibility: "accessibility/dist/main.bundle.js",
+    },
     rules: {
       "*.css": {
         loaders: ["@tailwindcss/turbopack"],

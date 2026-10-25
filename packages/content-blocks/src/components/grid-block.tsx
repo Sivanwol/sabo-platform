@@ -56,13 +56,7 @@ export function GridBlock({
 
                 return {
                     content,
-                    zones: shiftCellZones(
-                        (prev.zones ?? {}) as Record<string, unknown>,
-                        id,
-                        axis,
-                        at,
-                        delta,
-                    ),
+                    zones: shiftCellZones(prev.zones, id, axis, at, delta),
                 };
             },
         });

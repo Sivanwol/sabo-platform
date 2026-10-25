@@ -51,11 +51,19 @@ export function TableBlock({
     });
     const dispatch = usePuckOptional();
 
-    const mutate = (fn: (headers: { text: string }[], rows: { cells: { text: string }[] }[], zones: Record<string, unknown>) => {
-        headers: { text: string }[];
-        rows: { cells: { text: string }[] }[];
-        zones: Record<string, unknown>;
-    }) => {
+    type ZoneMap = NonNullable<Parameters<typeof shiftCellZones>[0]>;
+
+    const mutate = (
+        fn: (
+            headers: { text: string }[],
+            rows: { cells: { text: string }[] }[],
+            zones: ZoneMap,
+        ) => {
+            headers: { text: string }[];
+            rows: { cells: { text: string }[] }[];
+            zones: ZoneMap;
+        },
+    ) => {
         if (!dispatch) {
             return;
         }
@@ -76,11 +84,7 @@ export function TableBlock({
                 const props = { ...(block.props ?? {}) };
                 const currentHeaders = asTextCells(props.headers);
                 const currentRows = asTextRows(props.rows, currentHeaders.length);
-                const result = fn(
-                    currentHeaders,
-                    currentRows,
-                    (prev.zones ?? {}) as Record<string, unknown>,
-                );
+                const result = fn(currentHeaders, currentRows, prev.zones ?? {});
 
                 content[index] = {
                     ...block,
@@ -91,7 +95,10 @@ export function TableBlock({
                     },
                 };
 
-                return { content, zones: result.zones };
+                return {
+                    content,
+                    zones: result.zones as typeof prev.zones,
+                };
             },
         });
     };

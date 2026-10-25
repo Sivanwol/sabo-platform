@@ -31,6 +31,16 @@ export const studioRichTextOptions = {
     textAlign: false,
 } satisfies Partial<Options>;
 
+/** Public / RSC-safe richtext field — no editor chrome (RichTextMenu is client-only). */
+export function guestRichTextField(label: string): RichtextField {
+    return {
+        type: 'richtext',
+        label,
+        contentEditable: true,
+        options: studioRichTextOptions,
+    };
+}
+
 /** HTML tags tiptap emits for each enabled option. The domain allowlist must cover all of them. */
 const tagsByOption: Record<string, string[]> = {
     heading: ['h2', 'h3'],
