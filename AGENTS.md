@@ -31,20 +31,19 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Staff/transactional email must use Sabo branding (logo from `apps/platform` public assets, theme, tone) — not default Laravel mail chrome
 - Staff CLI relies on console/root access; do not invent an extra CLI secret for routine staff user commands
 - Never remove the last remaining superuser via staff CLI
+- Prefer clear, labeled staff UI explanations; avoid opaque A/B choices and copy that implies history can rewind in place
+- Whenever `AGENTS.md` is edited, include it in the commit for the work that edited it. Do not leave a memory update unstaged or for a later commit
 
 ## Learned Workspace Facts
 
 - Only `apps/domain` may touch Postgres; backoffice and platform-api must not run direct DB queries
-- Domain owns data/queries only — it does not send mail or hold production mail-provider keys
-- Mail is requestor-owned: backoffice (or platform) fetches domain data, then calls platform-api over gRPC to send; retries and delivery status live in platform-api
-- Mail templates live in platform-api (admin vs platform template types); Docker default mailer is Mailpit; production is Resend/SendGrid (SES/AWS out of scope)
+- Domain owns data/queries only — no mail or production mail-provider keys. Mail is requestor-owned: backoffice/platform fetch domain data, then platform-api sends over gRPC; retries and delivery status live in platform-api. Templates live in platform-api (admin vs platform); local/develop uses the default server mailer (Mailpit), never Resend; production is Resend/SendGrid (SES/AWS out of scope)
 - Railway PR environments share the `develop` database — do not provision a copied DB per PR
 - Run migrations on the domain service/instance only
-- Canonical GitHub repo is `sabo-platform`; `sabo-simple-board` is archived legacy — point Graphify and tooling at `sabo-platform`
-- `simple_deliver_platform` is legacy naming; ignore it when wiring new services
-- `apps/platform` is the Railway `platform-web` service (Next.js)
-- Backoffice `/` redirects to `/admin`
+- Canonical GitHub repo is `sabo-platform`; `sabo-simple-board` is archived legacy; `simple_deliver_platform` is legacy naming — point Graphify/tooling at `sabo-platform` and ignore legacy names when wiring new services
+- `apps/platform` is the Railway `platform-web` service (Next.js); backoffice `/` redirects to `/admin`
 - After PHP/Node security releases, pin patched versions in Dockerfiles and CI — do not leave floating majors
 - `platform-api` is JSON/API-only (empty web index); use Clockwork/API debugging, not a web UI
 - Propagate correlation/`SOURCE` IDs across platform → platform-api → domain (and schedulers) for observability
 - Next.js platform should support PostHog (Cloud EU) and Sentry; prefer Motion (`motion.dev`) for UI motion where useful
+- Content page version restore is append-only: recovering an old revision creates a new restore revision — it does not rewind history to the old version in place
