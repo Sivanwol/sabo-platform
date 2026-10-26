@@ -1,6 +1,5 @@
-import { Render } from "@puckeditor/core";
-import { contentBlocksConfig } from "@sabo/content-blocks/config";
 import { safeJsonLd } from "@sabo/content-blocks/safe-json-ld";
+import { ContentBlocksRender } from "@/components/content/content-blocks-render";
 import { MarketingFooter } from "@/components/marketing/marketing-footer";
 import { MarketingHeader } from "@/components/marketing/marketing-header";
 import { MarketingPageShell } from "@/components/marketing/marketing-page-shell";
@@ -45,7 +44,7 @@ export function ContentPageView({ page, footer, preview = false }: ContentPageVi
             </div>
 
             <article className="@container/page mx-auto w-full max-w-none px-4 pb-16 @5xl/page:max-w-5xl @3xl/page:px-8">
-                <Render config={contentBlocksConfig} data={page.content} />
+                <ContentBlocksRender data={page.content} />
             </article>
 
             <MarketingFooter

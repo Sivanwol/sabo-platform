@@ -1,4 +1,4 @@
-import type { ReactNode } from 'react';
+import type { ComponentType, ReactNode } from 'react';
 
 export type PuckBlock = {
     type: string;
@@ -33,12 +33,15 @@ export type CtaProps = {
     /** Set by the block wrapper inside the editor: the button must not navigate. */
     editing?: boolean;
 };
-/** Slot props are React nodes from Puck DropZones while rendering. */
+/**
+ * Puck `slot` fields are components at render time (`<Left />`), not React nodes.
+ * Stored JSON still keeps them as block arrays.
+ */
 export type ColumnsProps = {
     columns: '2' | '3';
-    left?: ReactNode;
-    center?: ReactNode;
-    right?: ReactNode;
+    left?: ComponentType<Record<string, unknown>> | ReactNode;
+    center?: ComponentType<Record<string, unknown>> | ReactNode;
+    right?: ComponentType<Record<string, unknown>> | ReactNode;
 };
 export type TableCell = { text: ReactNode };
 export type TableRow = { cells: TableCell[] };
