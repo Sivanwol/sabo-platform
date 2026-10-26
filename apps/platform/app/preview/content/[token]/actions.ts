@@ -1,6 +1,14 @@
 "use server";
 
-import { saveContentDraft, type SaveDraftInput, type SaveDraftResult } from "@/lib/load-content";
+import {
+    loadContentPreviewRevisions,
+    restoreContentPreviewRevision,
+    saveContentDraft,
+    type RestoreRevisionResult,
+    type SaveDraftInput,
+    type SaveDraftResult,
+} from "@/lib/load-content";
+import type { ContentRevision } from "@/lib/content/types";
 
 /**
  * Live editor save. The token comes from the page URL (a bearer secret) and the domain
@@ -15,4 +23,23 @@ export async function saveDraftFromPreview(token: string, input: SaveDraftInput)
     }
 
     return saveContentDraft(token, input);
+}
+
+export async function listRevisionsFromPreview(token: string): Promise<ContentRevision[] | null> {
+    if (!token) {
+        return null;
+    }
+
+    return loadContentPreviewRevisions(token);
+}
+
+export async function restoreRevisionFromPreview(
+    token: string,
+    revisionId: string,
+): Promise<RestoreRevisionResult> {
+    if (!token || !revisionId) {
+        return { ok: false, kind: "invalid" };
+    }
+
+    return restoreContentPreviewRevision(token, revisionId);
 }

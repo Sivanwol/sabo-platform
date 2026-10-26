@@ -53,6 +53,13 @@ class ContentApiTest extends TestCase
                         'edit' => $payload['version'] === 3 ? [...$page, 'preview' => true, 'version' => 4, 'editable' => true] : throw new ConflictStale,
                         default => throw new PermissionDenied,
                     },
+                    'GuestContentService.ListRevisionsFromPreview' => $payload['token'] === 'good'
+                        ? ['found' => true, 'items' => [['id' => '9', 'number' => 2, 'kind' => 'manual', 'content' => $page['content'], 'restored_from_number' => 0, 'created_at' => '2026-10-23T10:00:00+00:00', 'note' => '', 'title' => 'About', 'slug' => 'about']]]
+                        : ['found' => false],
+                    'GuestContentService.RestoreRevisionFromPreview' => match ($payload['token']) {
+                        'edit' => [...$page, 'preview' => true, 'version' => 5, 'editable' => true],
+                        default => throw new PermissionDenied,
+                    },
                     'GuestContentService.GetMarkdown' => $payload['slug'] === 'about' ? ['found' => true, 'markdown' => "# About\n"] : ['found' => false],
                     'GuestContentService.ListFooterLinks' => ['links' => [['label' => 'About', 'href' => '/about']]],
                     default => [],
@@ -176,5 +183,34 @@ class ContentApiTest extends TestCase
         }
         $this->putJson('/api/content/preview/edit/draft', ['version' => 3, 'content' => []], ['X-Guard' => 'guest'])->assertStatus(429);
         $this->putJson('/api/content/preview/other/draft', ['version' => 3, 'content' => []], ['X-Guard' => 'guest'])->assertForbidden();
+    }
+
+    public function test_preview_revisions_are_noindex_uncached_and_reject_bad_tokens(): void
+    {
+        $response = $this->getJson('/api/content/preview/good/revisions', ['X-Guard' => 'guest']);
+        $response->assertOk();
+        $response->assertJsonPath('service', ServiceCode::GuestContentPagePreviewRevisions->value);
+        $response->assertJsonPath('data.items.0.id', '9');
+        $response->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
+
+        $this->getJson('/api/content/preview/good/revisions', ['X-Guard' => 'guest'])->assertOk();
+        $this->assertCount(2, array_filter($this->calls, fn (string $c): bool => str_contains($c, 'ListRevisionsFromPreview')));
+
+        $this->getJson('/api/content/preview/bad/revisions', ['X-Guard' => 'guest'])->assertNotFound();
+    }
+
+    public function test_restore_preview_revision_forwards_to_domain(): void
+    {
+        $response = $this->postJson('/api/content/preview/edit/revisions/9/restore', [], ['X-Guard' => 'guest']);
+        $response->assertOk();
+        $response->assertJsonPath('service', ServiceCode::GuestContentPagePreviewRestore->value);
+        $response->assertJsonPath('data.version', 5);
+        $response->assertHeader('X-Robots-Tag', 'noindex, nofollow');
+        $this->assertSame(['GuestContentService.RestoreRevisionFromPreview:PLATFORM_API'], $this->calls);
+        $this->assertSame('edit', $this->lastPayload['token']);
+        $this->assertSame('9', $this->lastPayload['revision_id']);
+
+        $this->postJson('/api/content/preview/view/revisions/9/restore', [], ['X-Guard' => 'guest'])->assertForbidden();
     }
 }

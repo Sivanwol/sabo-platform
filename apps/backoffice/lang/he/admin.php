@@ -301,6 +301,7 @@ return [
             'save_settings' => 'שמירת הגדרות',
             'save' => 'שמירה',
             'live_edit' => 'עריכה חיה',
+            'view_public' => 'עמוד באתר',
             'current' => 'נוכחית',
             'restore_confirm' => 'תיווצר גרסה חדשה עם התוכן של גרסה #:number. שום גרסה לא תימחק.',
             'older_autosaves' => 'עוד :count שמירות אוטומטיות',

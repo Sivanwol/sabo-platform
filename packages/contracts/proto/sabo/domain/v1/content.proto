@@ -110,6 +110,20 @@ service GuestContentService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
   }
+  // Revision list behind a preview token. found is false when the token is bad or expired.
+  rpc ListRevisionsFromPreview(ContentPreviewRequest) returns (ListContentPreviewRevisionsResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6717;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Restore a revision through an edit token. Creates a new draft version from that point.
+  rpc RestoreRevisionFromPreview(RestoreContentPreviewRevisionRequest) returns (PublishedContentPage) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6718;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
   // Footer links of published pages.
   rpc ListFooterLinks(ListFooterLinksRequest) returns (ListFooterLinksResponse) {
     option (sabo.options.access) = { callers: [PLATFORM_API] };
@@ -370,6 +384,22 @@ message SaveContentPreviewDraftRequest {
   google.protobuf.Struct content = 3;
   // manual or autosave. Empty means autosave.
   string revision_kind = 4;
+}
+
+// Revisions behind a preview token.
+message ListContentPreviewRevisionsResponse {
+  // False when the token is bad or expired.
+  bool found = 1;
+  // Revisions, newest first.
+  repeated ContentRevision items = 2;
+}
+
+// Live editor restore input.
+message RestoreContentPreviewRevisionRequest {
+  // Edit token from MintPreviewToken.
+  string token = 1;
+  // Revision id to restore into a new draft version.
+  string revision_id = 2;
 }
 
 // Footer links query.

@@ -33,6 +33,10 @@ enum ServiceCode {
   GUEST_CONTENT_PAGE_MARKDOWN = 1104 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["content"] }];
   // Save a draft from a live editor preview token.
   GUEST_CONTENT_PAGE_PREVIEW_SAVE = 1105 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // List content revisions behind a live editor preview token.
+  GUEST_CONTENT_PAGE_PREVIEW_REVISIONS = 1106 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Restore a revision behind a live editor preview token (creates a new draft version).
+  GUEST_CONTENT_PAGE_PREVIEW_RESTORE = 1107 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
   // Courier notification list.
   SHALIACH_NOTIFICATIONS_LIST = 2104 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
   // Authenticated file upload.
@@ -217,4 +221,8 @@ enum ServiceCode {
   DOMAIN_CONTENT_MARKDOWN_GET = 6715;
   // Save a draft from a live editor preview token.
   DOMAIN_CONTENT_PREVIEW_SAVE = 6716;
+  // List revisions behind a live editor preview token.
+  DOMAIN_CONTENT_PREVIEW_REVISIONS = 6717;
+  // Restore a revision behind a live editor preview token.
+  DOMAIN_CONTENT_PREVIEW_RESTORE = 6718;
 }

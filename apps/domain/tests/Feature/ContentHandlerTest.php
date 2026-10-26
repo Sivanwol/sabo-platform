@@ -317,6 +317,41 @@ class ContentHandlerTest extends TestCase
         $this->assertSame('One', $latest['content']['content'][0]['props']['text']);
     }
 
+    public function test_preview_lists_and_restores_revisions_through_the_token(): void
+    {
+        $admin = $this->staff('admin');
+        $page = $this->staffRpc('Create', ['title' => 'Live hist'], $admin, ['admin']);
+        $this->staffRpc('SaveDraft', ['id' => $page['id'], 'content' => $this->blocks('One')], $admin, ['admin']);
+        $this->staffRpc('SaveDraft', ['id' => $page['id'], 'content' => $this->blocks('Two')], $admin, ['admin']);
+        $edit = $this->mint($admin, $page['id'], 'edit');
+        $view = $this->mint($admin, $page['id'], 'view');
+
+        $listed = $this->guestRpc('ListRevisionsFromPreview', ['token' => $edit]);
+        $this->assertTrue($listed['found']);
+        $this->assertSame([2, 1], array_column($listed['items'], 'number'));
+        $first = $listed['items'][1];
+        $this->assertSame('One', $first['content']['content'][0]['props']['text']);
+
+        $this->assertTrue($this->guestRpc('ListRevisionsFromPreview', ['token' => $view])['found']);
+        $this->assertFalse($this->guestRpc('ListRevisionsFromPreview', ['token' => 'garbage'])['found']);
+
+        $this->assertDenied(PermissionDenied::class, fn () => $this->guestRpc('RestoreRevisionFromPreview', [
+            'token' => $view,
+            'revision_id' => $first['id'],
+        ]));
+
+        $restored = $this->guestRpc('RestoreRevisionFromPreview', [
+            'token' => $edit,
+            'revision_id' => $first['id'],
+        ]);
+        $this->assertTrue($restored['editable']);
+        $this->assertSame('One', $restored['content']['content'][0]['props']['text']);
+        $latest = $this->staffRpc('ListRevisions', ['id' => $page['id']], $admin, ['admin'])['items'][0];
+        $this->assertSame('restore', $latest['kind']);
+        $this->assertSame($first['number'], $latest['restored_from_number']);
+        $this->assertDatabaseHas('activity_log', ['description' => 'content.page.revision_restored', 'causer_id' => $admin->id]);
+    }
+
     public function test_wrong_caller_is_rejected_both_ways(): void
     {
         $admin = $this->staff('admin');
@@ -326,6 +361,8 @@ class ContentHandlerTest extends TestCase
             ['GuestContentService', 'GetPublishedBySlug', 'BACKOFFICE'],
             ['GuestContentService', 'GetPreview', 'BACKOFFICE'],
             ['GuestContentService', 'SaveDraftFromPreview', 'BACKOFFICE'],
+            ['GuestContentService', 'ListRevisionsFromPreview', 'BACKOFFICE'],
+            ['GuestContentService', 'RestoreRevisionFromPreview', 'BACKOFFICE'],
         ] as [$service, $rpc, $caller]) {
             try {
                 (new GrpcWorker)->handle($service, $rpc, $caller, [], ['user_id' => (string) $admin->id, 'roles' => ['admin']]);

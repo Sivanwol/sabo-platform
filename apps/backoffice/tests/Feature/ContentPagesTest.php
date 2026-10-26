@@ -207,6 +207,24 @@ class ContentPagesTest extends TestCase
         $this->assertSame(['view', 'edit', 'edit'], $modes);
     }
 
+    public function test_published_page_exposes_public_slug_url_without_editor_chrome(): void
+    {
+        config(['services.platform.url' => 'https://sabo.test/']);
+        $this->status = 'published';
+
+        $page = Livewire::test(EditContentPage::class, ['record' => '7']);
+        $page->call('publicUrl')->assertReturned('https://sabo.test/about');
+        $page->assertActionVisible('viewPublic');
+    }
+
+    public function test_draft_page_hides_public_slug_action(): void
+    {
+        config(['services.platform.url' => 'https://sabo.test/']);
+        $this->status = 'draft';
+
+        Livewire::test(EditContentPage::class, ['record' => '7'])->assertActionHidden('viewPublic');
+    }
+
     public function test_operators_do_not_get_the_live_edit_action(): void
     {
         $this->actingAs(new StaffUser(id: 'user-2', name: 'מפעיל', email: 'op@example.com', roles: ['operator']));

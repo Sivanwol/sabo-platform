@@ -186,6 +186,8 @@ final class GrpcWorker
                 'GetPublishedBySlug' => $this->content->getPublishedBySlug($payload),
                 'GetPreview' => $this->content->getPreview($payload),
                 'SaveDraftFromPreview' => $this->content->saveDraftFromPreview($payload),
+                'ListRevisionsFromPreview' => $this->content->listRevisionsFromPreview($payload),
+                'RestoreRevisionFromPreview' => $this->content->restoreRevisionFromPreview($payload),
                 'ListFooterLinks' => $this->content->listFooterLinks(),
                 'GetMarkdown' => $this->content->getMarkdown($payload),
                 default => null,

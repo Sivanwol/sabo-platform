@@ -108,6 +108,14 @@ class ContentPagesResource extends Resource
         return rtrim((string) config('services.platform.url'), '/').'/preview/content/'.rawurlencode($token);
     }
 
+    /** Guest URL for a published page: `{PLATFORM_PUBLIC_URL}/{slug}` — no editor chrome. */
+    public static function platformPublicUrl(string $slug): string
+    {
+        $slug = trim($slug, '/');
+
+        return rtrim((string) config('services.platform.url'), '/').'/'.rawurlencode($slug);
+    }
+
     /**
      * Pages load through domain gRPC, never Eloquent.
      *

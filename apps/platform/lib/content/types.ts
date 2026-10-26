@@ -38,6 +38,29 @@ export const contentPageSchema = z.object({
 export type ContentPage = z.infer<typeof contentPageSchema>;
 export type ContentSeo = z.infer<typeof seoSchema>;
 
+/** One row from `GET /api/content/preview/{token}/revisions`. */
+export const contentRevisionSchema = z.object({
+    id: z.union([z.string(), z.number()]).transform(String),
+    number: z.coerce.number().int(),
+    kind: z.string(),
+    title: z.string().optional().default(""),
+    slug: z.string().optional().default(""),
+    content: z
+        .unknown()
+        .transform(normalizePuckData)
+        .refine((value) => puckDataSchema.safeParse(value).success, "invalid Puck document")
+        .transform((value) => value as PuckData),
+    note: z.string().optional().default(""),
+    restored_from_number: z.coerce.number().int().optional().default(0),
+    created_at: z.string().optional().default(""),
+});
+
+export const contentRevisionsSchema = z.object({
+    items: z.array(contentRevisionSchema),
+});
+
+export type ContentRevision = z.infer<typeof contentRevisionSchema>;
+
 const linkSchema = z.object({ label: z.string(), href: z.string() });
 
 /** `GET /api/content/footer` payload: CMS footer links plus the shared contact block. */

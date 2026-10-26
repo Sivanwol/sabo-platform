@@ -55,6 +55,10 @@ class EditContentPage extends EditRecord
             Action::make('preview')
                 ->label(__('admin.resources.content_page.preview'))
                 ->action(fn () => $this->js('window.open('.json_encode($this->previewUrl()).', "_blank")')),
+            Action::make('viewPublic')
+                ->label(__('admin.resources.content_page.view_public'))
+                ->visible(fn (): bool => $this->getRecord()->getAttribute('status') === 'published')
+                ->url(fn (): string => $this->publicUrl(), shouldOpenInNewTab: true),
             Action::make('liveEdit')
                 ->label(__('admin.resources.content_page.live_edit'))
                 ->visible(fn (): bool => ContentPagesResource::canEdit($this->getRecord()))
@@ -107,6 +111,12 @@ class EditContentPage extends EditRecord
         $this->flushPending();
 
         return ContentPagesResource::platformDraftUrl($this->pageId(), 'edit');
+    }
+
+    /** Published guest page: `/{slug}` on the public Next.js host. */
+    public function publicUrl(): string
+    {
+        return ContentPagesResource::platformPublicUrl((string) $this->getRecord()->getAttribute('slug'));
     }
 
     /**

@@ -59,6 +59,10 @@ class ContentPagesTable
             ->searchable()
             ->recordActions([
                 EditAction::make(),
+                Action::make('viewPublic')
+                    ->label(__('admin.resources.content_page.view_public'))
+                    ->visible(fn (ContentPageRecord $record): bool => $record->status === 'published')
+                    ->url(fn (ContentPageRecord $record): string => ContentPagesResource::platformPublicUrl((string) $record->slug), shouldOpenInNewTab: true),
                 Action::make('liveEdit')
                     ->label(__('admin.resources.content_page.live_edit'))
                     ->visible(fn (ContentPageRecord $record): bool => ContentPagesResource::canEdit($record))

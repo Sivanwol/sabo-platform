@@ -278,6 +278,56 @@ final class ContentHandler
     }
 
     /**
+     * Revision list behind a preview token (view or edit). Content is sanitized for the canvas.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{found: bool, items?: list<array<string, mixed>>}
+     */
+    public function listRevisionsFromPreview(array $payload): array
+    {
+        $token = $this->pages->decodePreviewToken((string) ($payload['token'] ?? ''));
+        if ($token === null) {
+            return ['found' => false];
+        }
+
+        return [
+            'found' => true,
+            'items' => $token['page']->revisions()->get()->map(
+                fn (ContentPageRevision $row): array => $this->presentRevisionForPreview($row),
+            )->all(),
+        ];
+    }
+
+    /**
+     * Restore a revision through an edit token. Creates a new restore revision; nothing is deleted.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
+    public function restoreRevisionFromPreview(array $payload): array
+    {
+        $token = $this->pages->decodePreviewToken((string) ($payload['token'] ?? ''));
+        if ($token === null || ! $token['editable']) {
+            throw new PermissionDenied;
+        }
+
+        $actor = $this->tokenActor($token);
+        $page = $token['page'];
+        $restored = $this->pages->restoreRevision(
+            $page,
+            $this->findRevision($page, $payload['revision_id'] ?? null),
+            $actor,
+        );
+        $this->staff->log($actor, 'content.page.revision_restored', $restored, [
+            'id' => $restored->id,
+            'revision_id' => (int) ($payload['revision_id'] ?? 0),
+            'source' => 'live',
+        ]);
+
+        return $this->presentPreview($restored, true);
+    }
+
+    /**
      * @return array{links: list<array{label: string, href: string}>, contact: array{email: string|null, phone: string|null}}
      */
     public function listFooterLinks(): array
@@ -392,5 +442,18 @@ final class ContentHandler
             'created_by_user_id' => (string) $revision->created_by_user_id,
             'created_at' => $revision->created_at?->toAtomString() ?? '',
         ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentRevisionForPreview(ContentPageRevision $revision): array
+    {
+        $row = $this->presentRevision($revision);
+        $row['content'] = $this->pages->renderableContent(
+            is_array($revision->content) ? $revision->content : ContentPage::emptyPuckData(),
+        );
+
+        return $row;
     }
 }

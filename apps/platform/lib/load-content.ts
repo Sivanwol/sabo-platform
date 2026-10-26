@@ -5,8 +5,10 @@ import { readEnvelope, type Envelope } from "./envelope";
 import {
     contentFooterSchema,
     contentPageSchema,
+    contentRevisionsSchema,
     type ContentFooter,
     type ContentPage,
+    type ContentRevision,
 } from "./content/types";
 
 function apiBase(): string {
@@ -131,6 +133,55 @@ export function loadContentPreview(token: string): Promise<ContentPage | null> {
         contentPageSchema,
         { cache: "no-store" },
     );
+}
+
+/** Revision list behind a preview token. Never cached. */
+export async function loadContentPreviewRevisions(token: string): Promise<ContentRevision[] | null> {
+    const data = await fetchContent(
+        `/api/content/preview/${encodeURIComponent(token)}/revisions`,
+        ServiceCode.GUEST_CONTENT_PAGE_PREVIEW_REVISIONS,
+        contentRevisionsSchema,
+        { cache: "no-store" },
+    );
+
+    return data?.items ?? null;
+}
+
+export type RestoreRevisionResult =
+    | { ok: true; version: number; content: ContentPage["content"] }
+    | { ok: false; kind: SaveDraftFailure };
+
+/** Restore a revision through an edit token. Creates a new draft version from that point. */
+export async function restoreContentPreviewRevision(
+    token: string,
+    revisionId: string,
+): Promise<RestoreRevisionResult> {
+    try {
+        const response = await fetch(
+            `${apiBase()}/api/content/preview/${encodeURIComponent(token)}/revisions/${encodeURIComponent(revisionId)}/restore`,
+            {
+                method: "POST",
+                cache: "no-store",
+                headers: {
+                    ...correlationHeaders(),
+                    Accept: "application/json",
+                },
+            },
+        );
+        const body = (await response.json()) as Envelope<unknown>;
+
+        if (!response.ok || !body.status) {
+            return { ok: false, kind: classifySaveFailure(response.status, body.errors?.[0]?.code) };
+        }
+
+        const page = contentPageSchema.parse(
+            readEnvelope(body, ServiceCode.GUEST_CONTENT_PAGE_PREVIEW_RESTORE),
+        );
+
+        return { ok: true, version: page.version ?? 1, content: page.content };
+    } catch {
+        return { ok: false, kind: "error" };
+    }
 }
 
 /** Markdown of a published page, rendered by the domain. */

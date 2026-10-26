@@ -81,6 +81,18 @@ export function useDraftSave({ token, version, enabled }: Options) {
         latest.current = data;
     }, []);
 
+    /** After a restore (or external version bump), adopt the new lock and treat `data` as saved. */
+    const adopt = useCallback((nextVersion: number, data: unknown) => {
+        versionRef.current = nextVersion;
+        blocked.current = false;
+        savedJson.current = JSON.stringify(data);
+        latest.current = data;
+        setSavedAt(null);
+        setStatus("saved");
+        window.clearTimeout(timer.current);
+        timer.current = undefined;
+    }, []);
+
     const change = useCallback(
         (data: unknown) => {
             if (!enabled || blocked.current) {
@@ -128,5 +140,5 @@ export function useDraftSave({ token, version, enabled }: Options) {
         [save],
     );
 
-    return { status, savedAt, baseline, change, save, onKeyDown };
+    return { status, savedAt, baseline, adopt, change, save, onKeyDown };
 }

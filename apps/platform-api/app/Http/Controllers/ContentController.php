@@ -79,6 +79,33 @@ class ContentController extends Controller
             ->header('X-Robots-Tag', 'noindex, nofollow');
     }
 
+    /** Revision history for the live editor / preview. Never cached. */
+    public function previewRevisions(string $token): JsonResponse
+    {
+        $data = $this->found($this->domain->call('GuestContentService', 'ListRevisionsFromPreview', 'PLATFORM_API', [
+            'token' => $token,
+        ]));
+
+        return RespondsWithEnvelope::json(ServiceCode::GuestContentPagePreviewRevisions, $data)
+            ->header('Cache-Control', 'no-store, private')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
+    /**
+     * Restore a revision through an edit token. Creates a new draft version from that point.
+     */
+    public function restorePreviewRevision(string $token, string $revisionId): JsonResponse
+    {
+        $data = $this->domain->call('GuestContentService', 'RestoreRevisionFromPreview', 'PLATFORM_API', [
+            'token' => $token,
+            'revision_id' => $revisionId,
+        ]);
+
+        return RespondsWithEnvelope::json(ServiceCode::GuestContentPagePreviewRestore, $data)
+            ->header('Cache-Control', 'no-store, private')
+            ->header('X-Robots-Tag', 'noindex, nofollow');
+    }
+
     public function markdown(string $slug): JsonResponse
     {
         $data = $this->remember('content:markdown:'.$slug, 300, function () use ($slug): array {
