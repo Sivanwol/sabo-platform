@@ -10,6 +10,9 @@ use Sabo\Contracts\Exceptions\ProviderFailed;
 
 /**
  * Filament auth against domain AuthenticateStaff. Session holds the staff row.
+ *
+ * Password login with MFA goes through StaffLogin (does not call validateCredentials).
+ * validateCredentials remains for non-MFA trusted-device paths that still use the guard.
  */
 final class StaffUserProvider implements UserProvider
 {
@@ -61,8 +64,17 @@ final class StaffUserProvider implements UserProvider
         }
 
         try {
-            $row = $this->domain->authenticateStaff($user->email, $password);
+            $row = $this->domain->authenticateStaff(
+                $user->email,
+                $password,
+                StaffDeviceCookie::read(request()),
+            );
         } catch (ProviderFailed) {
+            return false;
+        }
+
+        // MFA challenge must go through StaffLogin; never open a session when a code is required.
+        if ($row['mfa_required'] ?? false) {
             return false;
         }
 

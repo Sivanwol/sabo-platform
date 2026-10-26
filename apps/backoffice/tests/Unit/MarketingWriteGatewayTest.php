@@ -7,6 +7,7 @@ use App\Grpc\MarketingWriteGateway;
 use App\Grpc\PlatformApiGateway;
 use PHPUnit\Framework\TestCase;
 use Sabo\Contracts\DomainClient;
+use Sabo\Contracts\Staff\StaffActor;
 
 class MarketingWriteGatewayTest extends TestCase
 {
@@ -45,7 +46,7 @@ class MarketingWriteGatewayTest extends TestCase
     {
         return new class('domain:9001') extends DomainClient
         {
-            public function call(string $service, string $rpc, string $caller, array $payload): array
+            public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
             {
                 return match ($rpc) {
                     'UpsertFaq' => ['id' => '2'],

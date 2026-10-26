@@ -5,7 +5,9 @@ namespace App\Domain\Mail;
 use App\Domain\Mail\Contracts\OutboundMailService;
 
 /**
- * Records a mail request. The domain does not send mail; platform-api does.
+ * Domain does not send mail. Requestors (backoffice / CLI) call platform-api.
+ * This stub exists only so legacy call sites that still type-hint the interface
+ * do not explode; new code must not rely on it for delivery.
  */
 class LaravelOutboundMailService implements OutboundMailService
 {

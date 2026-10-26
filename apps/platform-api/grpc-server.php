@@ -1,17 +1,17 @@
 <?php
 
+use App\Domain\Cache\TagInvalidator;
 use App\Domain\Files\FileStorage;
+use App\Mail\TemplatedMailSender;
 use App\Support\GrpcListenAddress;
 use Illuminate\Contracts\Console\Kernel;
-use Illuminate\Support\Facades\Cache;
-use Illuminate\Support\Facades\Http;
 
 require __DIR__.'/vendor/autoload.php';
 
 $app = require __DIR__.'/bootstrap/app.php';
 $app->make(Kernel::class)->bootstrap();
 
-// Internal gRPC for other services. Backoffice uploads files and invalidates marketing.
+// Internal gRPC for other services. Backoffice uploads files, invalidates cache, sends mail.
 // ponytail: JSON lines over TCP. Upgrade path: spiral/roadrunner-grpc.
 $listen = GrpcListenAddress::platformApi();
 $server = stream_socket_server($listen, $errno, $errstr);
@@ -32,7 +32,8 @@ while (true) {
         $line = fgets($connection);
         $request = $line === false ? null : json_decode($line, true);
 
-        if (! is_array($request) || ($request['caller'] ?? '') !== 'BACKOFFICE') {
+        $caller = (string) ($request['caller'] ?? '');
+        if (! is_array($request) || ! in_array($caller, ['BACKOFFICE', 'PLATFORM_API'], true)) {
             fwrite($connection, json_encode(['ok' => false, 'error' => 'unknown rpc or caller'])."\n");
             fclose($connection);
 
@@ -41,8 +42,9 @@ while (true) {
 
         $rpc = (string) ($request['rpc'] ?? '');
         $payload = (array) ($request['payload'] ?? []);
+        $mail = $app->make(TemplatedMailSender::class);
 
-        if ($rpc === 'UploadFile') {
+        if ($rpc === 'UploadFile' && $caller === 'BACKOFFICE') {
             $record = $app->make(FileStorage::class)->upload(
                 base64_decode((string) ($payload['contents_base64'] ?? ''), true) ?: '',
                 trim((string) ($payload['folder'] ?? ''), '/'),
@@ -54,26 +56,34 @@ while (true) {
                 (string) ($payload['mime'] ?? 'application/octet-stream'),
             );
             fwrite($connection, json_encode(['ok' => true, 'result' => $record])."\n");
-        } elseif ($rpc === 'InvalidateMarketing') {
-            $removed = 0;
-            try {
-                Cache::tags(['marketing'])->flush();
-                $removed = 1;
-            } catch (Throwable) {
-                Cache::flush();
+        } elseif ($rpc === 'InvalidateMarketing' && $caller === 'BACKOFFICE') {
+            fwrite($connection, json_encode(['ok' => true, 'result' => $app->make(TagInvalidator::class)->invalidateMarketing()])."\n");
+        } elseif ($rpc === 'SignFileUrl' && $caller === 'BACKOFFICE') {
+            fwrite($connection, json_encode(['ok' => true, 'result' => ['url' => $app->make(FileStorage::class)->url((string) ($payload['file_id'] ?? ''))]])."\n");
+        } elseif ($rpc === 'InvalidateTags' && $caller === 'BACKOFFICE') {
+            fwrite($connection, json_encode(['ok' => true, 'result' => $app->make(TagInvalidator::class)->invalidate((array) ($payload['tags'] ?? []))])."\n");
+        } elseif ($rpc === 'Preview' && $caller === 'BACKOFFICE') {
+            $kind = (string) ($payload['kind'] ?? 'admin');
+            $template = (string) ($payload['template'] ?? '');
+            fwrite($connection, json_encode(['ok' => true, 'result' => $mail->preview($kind, $template)])."\n");
+        } elseif ($rpc === 'TestSend' && $caller === 'BACKOFFICE') {
+            $kind = (string) ($payload['kind'] ?? 'admin');
+            $template = (string) ($payload['template'] ?? 'staff-login');
+            $catalog = $app->make(\App\Mail\MailTemplateCatalog::class);
+            $result = $mail->send($kind, $template, (string) ($payload['to'] ?? ''), $catalog->sampleData($kind, $template));
+            fwrite($connection, json_encode(['ok' => true, 'result' => $result])."\n");
+        } elseif ($rpc === 'Send') {
+            $data = [];
+            foreach ((array) ($payload['data'] ?? []) as $key => $value) {
+                $data[(string) $key] = (string) $value;
             }
-
-            $url = (string) (getenv('NEXT_REVALIDATE_URL') ?: 'http://platform:3000/api/revalidate');
-            $token = (string) (getenv('REVALIDATE_TOKEN') ?: '');
-            try {
-                Http::withHeaders(['x-revalidate-token' => $token])
-                    ->timeout(3)
-                    ->post($url, ['tags' => ['marketing', 'seo']]);
-            } catch (Throwable $e) {
-                fwrite(STDERR, 'revalidate failed: '.$e->getMessage()."\n");
-            }
-
-            fwrite($connection, json_encode(['ok' => true, 'result' => ['removed' => $removed]])."\n");
+            $result = $mail->send(
+                (string) ($payload['kind'] ?? ''),
+                (string) ($payload['template'] ?? ''),
+                (string) ($payload['to'] ?? ''),
+                $data,
+            );
+            fwrite($connection, json_encode(['ok' => true, 'result' => $result])."\n");
         } else {
             fwrite($connection, json_encode(['ok' => false, 'error' => 'unknown rpc or caller'])."\n");
         }

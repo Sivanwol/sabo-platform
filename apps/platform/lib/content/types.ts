@@ -1,0 +1,56 @@
+import type { PuckData } from "@sabo/content-blocks/types";
+import { normalizePuckData } from "@sabo/content-blocks/normalize";
+import { puckDataSchema } from "@sabo/content-blocks/schemas";
+import { z } from "zod";
+
+const seoSchema = z.object({
+    title: z.string().default(""),
+    description: z.string().default(""),
+    keywords: z.string().default(""),
+    canonical_url: z.string().nullish(),
+    og_title: z.string().default(""),
+    og_description: z.string().default(""),
+    og_image_path: z.string().nullish(),
+    noindex: z.boolean().default(false),
+    twitter_card: z.string().default("summary_large_image"),
+});
+
+/** `GET /api/content/pages/{slug}` and `GET /api/content/preview/{token}` payload. */
+export const contentPageSchema = z.object({
+    id: z.union([z.string(), z.number()]),
+    title: z.string(),
+    slug: z.string(),
+    // Validated, but kept as sent: Puck stores extra keys (block `id`) that Render needs.
+    content: z
+        .unknown()
+        .transform(normalizePuckData)
+        .refine((value) => puckDataSchema.safeParse(value).success, "invalid Puck document")
+        .transform((value) => value as PuckData),
+    seo: seoSchema,
+    published_at: z.string().nullish(),
+    updated_at: z.string().nullish(),
+    // Draft previews only: the optimistic lock to send back on save, and whether the token may save.
+    version: z.coerce.number().int().optional(),
+    // Some bridges send 1/0; coerce so an edit token is not mistaken for view-only.
+    editable: z.preprocess((value) => value === true || value === 1 || value === "1" || value === "true", z.boolean()).optional(),
+});
+
+export type ContentPage = z.infer<typeof contentPageSchema>;
+export type ContentSeo = z.infer<typeof seoSchema>;
+
+const linkSchema = z.object({ label: z.string(), href: z.string() });
+
+/** `GET /api/content/footer` payload: CMS footer links plus the shared contact block. */
+export const contentFooterSchema = z.object({
+    links: z.array(linkSchema),
+    contact: z
+        .object({
+            email: z.string().nullable(),
+            phone: z.string().nullable(),
+            whatsapp: z.string().nullable().optional(),
+        })
+        .default({ email: null, phone: null, whatsapp: null }),
+});
+
+export type ContentFooter = z.infer<typeof contentFooterSchema>;
+export type ContentFooterLink = z.infer<typeof linkSchema>;

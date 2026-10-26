@@ -9,6 +9,7 @@ use Illuminate\Support\Facades\Storage;
 use Illuminate\Support\Facades\URL;
 use Sabo\Contracts\DomainClient;
 use Sabo\Contracts\Exceptions\NotFound;
+use Sabo\Contracts\Staff\StaffActor;
 use Tests\TestCase;
 
 class FileStorageTest extends TestCase
@@ -206,7 +207,7 @@ class FakeDomainClient extends DomainClient
         return $id;
     }
 
-    public function call(string $service, string $rpc, string $caller, array $payload): array
+    public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
     {
         return match ($rpc) {
             'RegisterFile' => $this->register($payload),

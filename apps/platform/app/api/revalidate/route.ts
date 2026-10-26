@@ -3,8 +3,11 @@ import { NextResponse } from "next/server";
 import { z } from "zod";
 import { isRevalidateAuthorized } from "@/lib/revalidate-auth";
 
+/** Same allowlist as platform-api `TagInvalidator::ALLOWED`. */
+const tagSchema = z.enum(["marketing", "seo", "content", "cities", "ads"]);
+
 const bodySchema = z.object({
-    tags: z.array(z.string().min(1)).min(1),
+    tags: z.array(tagSchema).min(1),
 });
 
 export async function POST(request: Request): Promise<NextResponse> {

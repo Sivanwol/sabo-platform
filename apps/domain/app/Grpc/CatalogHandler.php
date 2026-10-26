@@ -3,6 +3,8 @@
 namespace App\Grpc;
 
 use App\Models\SeoPage;
+use App\Support\CurrentStaffActor;
+use App\Support\StaffAuthorizer;
 use Illuminate\Support\Facades\DB;
 use Sabo\Contracts\ContractValidator;
 use Sabo\Contracts\Exceptions\ConflictStale;
@@ -19,6 +21,7 @@ final class CatalogHandler
         private readonly ProcessLog $log = new ProcessLog,
         private readonly ContractValidator $validator = new ContractValidator,
         private readonly SchemaRegistry $schemas = new SchemaRegistry,
+        private readonly StaffAuthorizer $staff = new StaffAuthorizer,
     ) {}
 
     /**
@@ -44,6 +47,7 @@ final class CatalogHandler
      */
     public function seoUpsert(array $payload): array
     {
+        $actor = $this->staff->requireCanMutateAds(CurrentStaffActor::require());
         $errors = $this->validator->errors($payload, $this->schemas->get('seo-page'));
         if ($errors !== []) {
             throw new ValidationFailed(errors: $errors);
@@ -62,6 +66,7 @@ final class CatalogHandler
             ['key' => $payload['key']],
             ['title' => $payload['title'], 'description' => $payload['description'] ?? '', 'version' => $version],
         );
+        $this->staff->log($actor, 'seo.page.upserted', $saved, ['key' => $saved->key]);
         $this->log->end('seo.upsert', 'ok');
 
         return $saved->only(['key', 'title', 'description', 'version']);

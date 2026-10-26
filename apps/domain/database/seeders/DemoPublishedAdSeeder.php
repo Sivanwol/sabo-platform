@@ -129,10 +129,17 @@ class DemoPublishedAdSeeder extends Seeder
         }
 
         foreach (AdTypeKind::cases() as $kind) {
-            $adType = AdType::factory()->kind($kind)->create([
-                'name' => $kind->label(),
-                'slug' => 'demo-'.$kind->value,
-            ]);
+            // ponytail: firstOrCreate so re-seed doesn't trip ad_types_slug_unique
+            $adType = AdType::query()->firstOrCreate(
+                ['slug' => 'demo-'.$kind->value],
+                [
+                    'name' => $kind->label(),
+                    'kind' => $kind,
+                    'is_active' => true,
+                    'is_public' => true,
+                    'sort_order' => 50,
+                ],
+            );
 
             PublishedAd::factory()->create([
                 'advertiser_profile_id' => $profile->id,

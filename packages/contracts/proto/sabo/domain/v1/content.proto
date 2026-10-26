@@ -1,0 +1,404 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "google/protobuf/struct.proto";
+import "sabo/options.proto";
+
+// Staff CMS for content pages. Back office only. Mutations need admin and above.
+service StaffContentService {
+  // One page of content pages, newest first.
+  rpc List(ListContentPagesRequest) returns (ListContentPagesResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6701;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // One page with its draft.
+  rpc Get(ContentPageKey) returns (ContentPage) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6702;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Create an empty draft from a title and optional slug.
+  rpc Create(CreateContentPageRequest) returns (ContentPage) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6703;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Save the draft. Stale version is rejected.
+  rpc SaveDraft(SaveContentDraftRequest) returns (ContentPage) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6704;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Validate the draft and make it the live page.
+  rpc Publish(PublishContentPageRequest) returns (ContentPage) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6705;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Take the page off the public site.
+  rpc Unpublish(ContentPageKey) returns (ContentPage) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6706;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Remove the page and its revisions.
+  rpc Delete(ContentPageKey) returns (DeleteContentPageResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6707;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Revisions of one page, newest first.
+  rpc ListRevisions(ContentPageKey) returns (ListContentRevisionsResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6708;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Copy a revision into the draft.
+  rpc RestoreRevision(ContentRevisionKey) returns (ContentPage) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6709;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Copy a revision into the draft and publish it.
+  rpc RepublishRevision(ContentRevisionKey) returns (ContentPage) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6710;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Mint a token that lets the platform render the draft. view lasts 30 minutes and needs any staff role.
+  // edit lasts 2 hours, needs admin and above, and lets the platform save the draft.
+  rpc MintPreviewToken(MintContentPreviewTokenRequest) returns (ContentPreviewToken) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6711;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Public content for platform-api.
+service GuestContentService {
+  // Published page by slug. found is false when there is none.
+  rpc GetPublishedBySlug(ContentSlugRequest) returns (PublishedContentPage) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6712;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["content"] };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Draft behind a preview token. found is false when the token is bad or expired.
+  rpc GetPreview(ContentPreviewRequest) returns (PublishedContentPage) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6713;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Save the draft content from a live editor. Needs an edit token. Stale version is rejected.
+  rpc SaveDraftFromPreview(SaveContentPreviewDraftRequest) returns (PublishedContentPage) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6716;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Footer links of published pages.
+  rpc ListFooterLinks(ListFooterLinksRequest) returns (ListFooterLinksResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6714;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["content"] };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+  // Markdown of a published page.
+  rpc GetMarkdown(ContentSlugRequest) returns (ContentMarkdown) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6715;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["content"] };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Lifecycle of a content page.
+enum ContentPageStatus {
+  // Unset.
+  CONTENT_PAGE_STATUS_UNSPECIFIED = 0;
+  // Never published or still being written.
+  CONTENT_PAGE_STATUS_DRAFT = 1;
+  // Live on the public site.
+  CONTENT_PAGE_STATUS_PUBLISHED = 2;
+  // Taken off the public site.
+  CONTENT_PAGE_STATUS_UNPUBLISHED = 3;
+}
+
+// Why a revision was written.
+enum ContentRevisionKind {
+  // Unset.
+  CONTENT_REVISION_KIND_UNSPECIFIED = 0;
+  // Written by a draft save.
+  CONTENT_REVISION_KIND_AUTOSAVE = 1;
+  // Written by a publish.
+  CONTENT_REVISION_KIND_PUBLISH = 2;
+  // Written by an explicit save in the editor.
+  CONTENT_REVISION_KIND_MANUAL = 3;
+  // Written by restoring an older revision.
+  CONTENT_REVISION_KIND_RESTORE = 4;
+}
+
+// Page lookup by id.
+message ContentPageKey {
+  // Content page id.
+  string id = 1;
+}
+
+// Revision lookup.
+message ContentRevisionKey {
+  // Content page id.
+  string page_id = 1;
+  // Revision id.
+  string revision_id = 2;
+}
+
+// Staff list query.
+message ListContentPagesRequest {
+  // 1-based page.
+  int32 page = 1;
+  // Page size, capped on the domain.
+  int32 records_per_page = 2;
+  // Optional status filter. Unset means all.
+  ContentPageStatus status = 3;
+  // Free-text search over title and slug.
+  string search = 4;
+}
+
+// One page of content pages in paginator shape.
+message ListContentPagesResponse {
+  // Rows on this page.
+  repeated ContentPage data = 1;
+  // Rows across all pages.
+  int32 total = 2;
+  // Page size used.
+  int32 per_page = 3;
+  // Page returned.
+  int32 current_page = 4;
+  // Last page number.
+  int32 last_page = 5;
+}
+
+// New draft input.
+message CreateContentPageRequest {
+  // Page title.
+  string title = 1;
+  // Optional slug. Derived from the title when empty.
+  string slug = 2;
+}
+
+// Draft save input. Omitted fields keep their stored value.
+message SaveContentDraftRequest {
+  // Content page id.
+  string id = 1;
+  // Page title.
+  string title = 2;
+  // URL slug.
+  string slug = 3;
+  // Puck document.
+  google.protobuf.Struct content = 4;
+  // SEO fields.
+  google.protobuf.Struct seo = 5;
+  // Whether the page is linked in the footer.
+  bool show_in_footer = 6;
+  // Footer link label. Empty falls back to the title.
+  string footer_label = 7;
+  // Footer sort order, ascending.
+  int32 footer_order = 8;
+  // Version the editor loaded. A mismatch is rejected.
+  int32 version = 9;
+  // Note stored on the revision.
+  string note = 10;
+  // manual or autosave. Empty means autosave.
+  string revision_kind = 11;
+}
+
+// Publish input.
+message PublishContentPageRequest {
+  // Content page id.
+  string id = 1;
+  // Note stored on the revision.
+  string note = 2;
+}
+
+// Delete result.
+message DeleteContentPageResponse {
+  // True when a row was removed.
+  bool deleted = 1;
+}
+
+// One content page with its draft.
+message ContentPage {
+  // Content page id.
+  string id = 1;
+  // Page title.
+  string title = 2;
+  // URL slug.
+  string slug = 3;
+  // Lifecycle state.
+  ContentPageStatus status = 4;
+  // Draft Puck document.
+  google.protobuf.Struct draft_content = 5;
+  // Draft SEO fields.
+  google.protobuf.Struct draft_seo = 6;
+  // Revision that is live. Empty when none.
+  string published_revision_id = 7;
+  // When it was last published, RFC 3339. Empty when never.
+  string published_at = 8;
+  // Whether the page is linked in the footer.
+  bool show_in_footer = 9;
+  // Footer link label.
+  string footer_label = 10;
+  // Footer sort order.
+  int32 footer_order = 11;
+  // Optimistic lock.
+  int32 version = 12;
+  // True when the draft differs from the live revision.
+  bool has_unpublished_changes = 13;
+  // Staff user who saved last.
+  string updated_by_user_id = 14;
+  // Last change, RFC 3339.
+  string updated_at = 15;
+}
+
+// One stored revision.
+message ContentRevision {
+  // Revision id.
+  string id = 1;
+  // Number within the page, ascending.
+  int32 number = 2;
+  // Why it was written.
+  ContentRevisionKind kind = 3;
+  // Title at that time.
+  string title = 4;
+  // Slug at that time.
+  string slug = 5;
+  // Puck document at that time.
+  google.protobuf.Struct content = 6;
+  // SEO fields at that time.
+  google.protobuf.Struct seo = 7;
+  // Note. Empty when none.
+  string note = 8;
+  // Staff user who wrote it.
+  string created_by_user_id = 9;
+  // Write time, RFC 3339.
+  string created_at = 10;
+  // Number of the revision this one was restored from. 0 when not a restore.
+  int32 restored_from_number = 11;
+}
+
+// Revisions of one page.
+message ListContentRevisionsResponse {
+  // Revisions, newest first.
+  repeated ContentRevision items = 1;
+}
+
+// Preview token request.
+message MintContentPreviewTokenRequest {
+  // Content page id.
+  string id = 1;
+  // view or edit. Empty means view.
+  string mode = 2;
+}
+
+// Short-lived draft preview token.
+message ContentPreviewToken {
+  // Signed token.
+  string token = 1;
+  // Expiry, RFC 3339.
+  string expires_at = 2;
+}
+
+// Slug lookup.
+message ContentSlugRequest {
+  // Page slug without a leading slash.
+  string slug = 1;
+}
+
+// Preview lookup.
+message ContentPreviewRequest {
+  // Token from MintPreviewToken.
+  string token = 1;
+}
+
+// Page content for the public site or a preview.
+message PublishedContentPage {
+  // False when there is no such page. The other fields are empty then.
+  bool found = 1;
+  // Content page id.
+  string id = 8;
+  // Last change, RFC 3339.
+  string updated_at = 9;
+  // Page title.
+  string title = 2;
+  // URL slug.
+  string slug = 3;
+  // Sanitized Puck document.
+  google.protobuf.Struct content = 4;
+  // Resolved SEO fields.
+  google.protobuf.Struct seo = 5;
+  // Last publish time, RFC 3339. Empty on a preview.
+  string published_at = 6;
+  // True for a draft preview. Callers must send noindex.
+  bool preview = 7;
+  // Optimistic lock of the page. Send it back on save.
+  int32 version = 10;
+  // True when the preview token allows saving and the staff user still may.
+  bool editable = 11;
+}
+
+// Live editor save input.
+message SaveContentPreviewDraftRequest {
+  // Edit token from MintPreviewToken.
+  string token = 1;
+  // Version the editor loaded. A mismatch is rejected.
+  int32 version = 2;
+  // Puck document.
+  google.protobuf.Struct content = 3;
+  // manual or autosave. Empty means autosave.
+  string revision_kind = 4;
+}
+
+// Footer links query.
+message ListFooterLinksRequest {}
+
+// One footer link.
+message FooterLink {
+  // Link text.
+  string label = 1;
+  // Site path.
+  string href = 2;
+}
+
+// Footer links in display order.
+message ListFooterLinksResponse {
+  // Links.
+  repeated FooterLink links = 1;
+  // Site email for the shared footer.
+  string email = 2;
+  // Site phone for the shared footer.
+  string phone = 3;
+  // WhatsApp number for the shared footer.
+  string whatsapp = 4;
+}
+
+// Markdown view of a page.
+message ContentMarkdown {
+  // False when there is no such page.
+  bool found = 1;
+  // Markdown text.
+  string markdown = 2;
+}

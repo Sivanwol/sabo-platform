@@ -57,17 +57,9 @@ class MarketingSettings extends Page
     {
         return $schema
             ->components([
-                Section::make('יצירת קשר')
+                Section::make('קרוסלה')
                     ->columns(2)
                     ->schema([
-                        TextInput::make('contact_email')
-                            ->label('אימייל')
-                            ->email()
-                            ->maxLength(255),
-                        TextInput::make('contact_phone')
-                            ->label('טלפון')
-                            ->tel()
-                            ->maxLength(40),
                         Select::make('carousel_interval_seconds')
                             ->label('מרווח קרוסלה (שניות)')
                             ->options([
@@ -82,6 +74,7 @@ class MarketingSettings extends Page
                         Repeater::make('courier_packages')
                             ->label('חבילות שליח')
                             ->schema($this->packageFields())
+                            ->itemLabel(self::packageItemLabel(...))
                             ->collapsed()
                             ->columnSpanFull(),
                     ]),
@@ -90,6 +83,7 @@ class MarketingSettings extends Page
                         Repeater::make('customer_packages')
                             ->label('חבילות לקוח')
                             ->schema($this->packageFields())
+                            ->itemLabel(self::packageItemLabel(...))
                             ->collapsed()
                             ->columnSpanFull(),
                     ]),
@@ -166,6 +160,16 @@ class MarketingSettings extends Page
                     ]),
             ])
             ->statePath('data');
+    }
+
+    /**
+     * Repeater row heading: the package title, or a Hebrew placeholder while it is empty.
+     *
+     * @param  array<string, mixed>  $state
+     */
+    public static function packageItemLabel(array $state): string
+    {
+        return filled($state['title'] ?? null) ? (string) $state['title'] : 'חבילה חדשה';
     }
 
     /**

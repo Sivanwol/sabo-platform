@@ -14,7 +14,10 @@ use App\Models\MarketingFaq;
 use App\Models\MarketingRecommendation;
 use App\Models\PublishedAd;
 use App\Models\User;
+use App\Support\CurrentStaffActor;
 use App\Support\MarketingHomeSettings;
+use App\Support\PlatformSettings;
+use App\Support\StaffAuthorizer;
 use Illuminate\Database\Eloquent\Builder;
 use Sabo\Contracts\Exceptions\NotFound;
 use Sabo\Contracts\Exceptions\ValidationFailed;
@@ -30,6 +33,7 @@ final class MarketingHandler
     public function __construct(
         private readonly MarketingHomeSettings $settings = new MarketingHomeSettings,
         private readonly ProcessLog $log = new ProcessLog,
+        private readonly StaffAuthorizer $staff = new StaffAuthorizer,
     ) {}
 
     /**
@@ -100,6 +104,7 @@ final class MarketingHandler
      */
     public function upsertFaq(array $payload): array
     {
+        $actor = $this->staff->requireCanMutateAds(CurrentStaffActor::require());
         $placement = FaqPlacement::tryFrom((string) ($payload['placement'] ?? '')) ?? FaqPlacement::Home;
         $question = trim((string) ($payload['question'] ?? ''));
         $answer = trim((string) ($payload['answer'] ?? ''));
@@ -138,6 +143,7 @@ final class MarketingHandler
             'image_file_id' => filled($payload['image_file_id'] ?? null) ? (string) $payload['image_file_id'] : null,
         ]);
         $faq->save();
+        $this->staff->log($actor, 'marketing.faq.upserted', $faq, ['id' => $faq->id]);
 
         return $this->presentFaq($faq->fresh() ?? $faq);
     }
@@ -148,10 +154,12 @@ final class MarketingHandler
      */
     public function deleteFaq(array $payload): array
     {
+        $actor = $this->staff->requireCanMutateAds(CurrentStaffActor::require());
         $faq = MarketingFaq::query()->find((int) ($payload['id'] ?? 0));
         if ($faq === null) {
             return ['deleted' => false];
         }
+        $this->staff->log($actor, 'marketing.faq.deleted', $faq, ['id' => $faq->id]);
         $faq->delete();
 
         return ['deleted' => true];
@@ -171,7 +179,9 @@ final class MarketingHandler
      */
     public function upsertHomeSettings(array $payload): array
     {
+        $actor = $this->staff->requireCanMutateAds(CurrentStaffActor::require());
         $this->settings->save($payload);
+        $this->staff->log($actor, 'marketing.home_settings.upserted');
 
         return $this->presentSettings($this->settings->values());
     }
@@ -199,6 +209,7 @@ final class MarketingHandler
      */
     public function upsertRecommendation(array $payload): array
     {
+        $actor = $this->staff->requireCanMutateAds(CurrentStaffActor::require());
         $body = trim((string) ($payload['body'] ?? ''));
         $profileId = (int) ($payload['advertiser_profile_id'] ?? 0);
         if ($body === '' || $profileId < 1) {
@@ -222,6 +233,7 @@ final class MarketingHandler
         ]);
         $row->save();
         $row->load(['advertiserProfile.user', 'advertiserProfile.category']);
+        $this->staff->log($actor, 'marketing.recommendation.upserted', $row, ['id' => $row->id]);
 
         return $this->presentRecommendation($row, staff: true) ?? ['id' => (string) $row->id];
     }
@@ -232,10 +244,12 @@ final class MarketingHandler
      */
     public function deleteRecommendation(array $payload): array
     {
+        $actor = $this->staff->requireCanMutateAds(CurrentStaffActor::require());
         $row = MarketingRecommendation::query()->find((int) ($payload['id'] ?? 0));
         if ($row === null) {
             return ['deleted' => false];
         }
+        $this->staff->log($actor, 'marketing.recommendation.deleted', $row, ['id' => $row->id]);
         $row->delete();
 
         return ['deleted' => true];
@@ -250,10 +264,12 @@ final class MarketingHandler
         $cityId = $this->cityId($payload['city_id'] ?? null);
         $search = $this->search($payload['q'] ?? null);
         $settings = $this->settings->values();
+        $contact = app(PlatformSettings::class)->contact();
 
         return [
-            'contact_email' => (string) ($settings['contact_email'] ?? ''),
-            'contact_phone' => (string) ($settings['contact_phone'] ?? ''),
+            'contact_email' => (string) ($contact['email'] ?? ''),
+            'contact_phone' => (string) ($contact['phone'] ?? ''),
+            'contact_whatsapp' => (string) ($contact['whatsapp'] ?? ''),
             'carousel_interval_seconds' => (int) $settings['carousel_interval_seconds'],
             'courier_packages' => $this->presentPackages($settings['courier_packages']),
             'customer_packages' => $this->presentPackages($settings['customer_packages']),
@@ -526,8 +542,6 @@ final class MarketingHandler
     private function presentSettings(array $settings): array
     {
         return [
-            'contact_email' => (string) ($settings['contact_email'] ?? ''),
-            'contact_phone' => (string) ($settings['contact_phone'] ?? ''),
             'carousel_interval_seconds' => (int) $settings['carousel_interval_seconds'],
             'courier_packages' => $this->presentPackages($settings['courier_packages']),
             'customer_packages' => $this->presentPackages($settings['customer_packages']),

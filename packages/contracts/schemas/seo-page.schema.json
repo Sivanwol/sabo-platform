@@ -1,0 +1,20 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://sabo.local/schemas/seo-page.schema.json",
+  "type": "object",
+  "required": ["key", "title"],
+  "additionalProperties": true,
+  "properties": {
+    "key": { "type": "string", "minLength": 1, "maxLength": 100 },
+    "title": { "type": "string", "minLength": 1, "maxLength": 160 },
+    "description": { "type": "string", "maxLength": 320 },
+    "keywords": { "type": "string", "maxLength": 500 },
+    "canonical": { "type": "string", "maxLength": 500 },
+    "robots": { "type": "string", "maxLength": 100 },
+    "og_title": { "type": "string", "maxLength": 160 },
+    "og_description": { "type": "string", "maxLength": 320 },
+    "og_image": { "type": "string", "maxLength": 500 },
+    "twitter_card": { "type": "string", "maxLength": 50 },
+    "version": { "type": "integer", "minimum": 0 }
+  }
+}

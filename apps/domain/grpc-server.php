@@ -41,6 +41,7 @@ while (true) {
                 (string) ($request['rpc'] ?? ''),
                 (string) ($request['caller'] ?? ''),
                 (array) ($request['payload'] ?? []),
+                isset($request['actor']) && is_array($request['actor']) ? $request['actor'] : null,
             );
             fwrite($connection, json_encode(['ok' => true, 'result' => $result ?? new stdClass])."\n");
         }

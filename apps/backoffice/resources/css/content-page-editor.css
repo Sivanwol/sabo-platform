@@ -1,0 +1,60 @@
+@import 'tailwindcss';
+
+/* Shared CMS blocks come from the workspace package; Tailwind skips node_modules. */
+@source '../../node_modules/@sabo/content-blocks/src';
+
+/* Same brand tokens as apps/platform so the editor preview matches the live page. */
+@theme {
+    --color-sabo-yellow: #ffc800;
+    --color-sabo-red: #ee2418;
+    --color-sabo-black: #1e1e1e;
+    --color-sabo-gray: #7c7878;
+    --color-sabo-surface-muted: #f8f8f8;
+    --color-sabo-surface: #fcfcfc;
+    --color-sabo-green: #2a4e30;
+    --color-sabo-dark: #152217;
+    --color-sabo-cream: #fff7eb;
+    --color-sabo-green-deep: #1f3823;
+    --color-sabo-border: #e8e8e8;
+    --color-sabo-positive: #60ba79;
+    --font-marketing: 'Instrument Sans', ui-sans-serif, system-ui, sans-serif;
+}
+
+/*
+ * Puck copies the host page's <html>/<body> attributes into its canvas iframe, so Filament's dark
+ * mode would turn the canvas black under the blocks' dark text. Force the light brand theme with
+ * enough specificity to beat .dark / .fi-body copied from the host.
+ */
+html:has([data-puck-entry]),
+html.dark:has([data-puck-entry]),
+html:has([data-puck-entry]).dark {
+    color-scheme: light !important;
+    background: #fcfcfc !important;
+    color: #1e1e1e !important;
+    font-family: var(--font-marketing);
+}
+
+html:has([data-puck-entry]) body,
+html:has([data-puck-entry]) body.fi-body,
+html:has([data-puck-entry]) body.dark,
+html.dark:has([data-puck-entry]) body {
+    color-scheme: light !important;
+    background: #fcfcfc !important;
+    color: #1e1e1e !important;
+    font-family: var(--font-marketing);
+}
+
+/* Blocks use text-sabo-black; keep them readable even if a dark utility leaks in. */
+html:has([data-puck-entry]) [data-puck-entry],
+html:has([data-puck-entry]) [data-puck-entry] * {
+    color-scheme: light;
+}
+
+html:has([data-puck-entry]) .text-sabo-black {
+    color: #1e1e1e !important;
+}
+
+html:has([data-puck-entry]) .bg-sabo-surface,
+html:has([data-puck-entry]) .bg-white {
+    background-color: #fcfcfc !important;
+}

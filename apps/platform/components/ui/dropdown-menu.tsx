@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import * as React from "react";
 
 import { cn } from "@/lib/utils";
@@ -94,18 +95,35 @@ export function DropdownMenuContent({
 export function DropdownMenuItem({
     className,
     onSelect,
+    href,
     children,
     ...props
-}: React.ComponentProps<"button"> & { onSelect?: () => void }) {
+}: React.ComponentProps<"button"> & { onSelect?: () => void; href?: string }) {
     const ctx = React.useContext(DropdownContext);
+    const itemClass = cn(
+        "hover:bg-accent focus:bg-accent relative flex w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-none select-none",
+        className,
+    );
+
+    if (href) {
+        return (
+            <Link
+                href={href}
+                className={itemClass}
+                onClick={() => {
+                    onSelect?.();
+                    ctx?.setOpen(false);
+                }}
+            >
+                {children}
+            </Link>
+        );
+    }
 
     return (
         <button
             type="button"
-            className={cn(
-                "hover:bg-accent focus:bg-accent relative flex w-full cursor-default items-center rounded-sm px-2 py-1.5 text-sm outline-none select-none",
-                className,
-            )}
+            className={itemClass}
             onClick={() => {
                 onSelect?.();
                 ctx?.setOpen(false);

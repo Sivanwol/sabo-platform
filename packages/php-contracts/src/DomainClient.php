@@ -3,6 +3,7 @@
 namespace Sabo\Contracts;
 
 use Sabo\Contracts\Exceptions\ProviderFailed;
+use Sabo\Contracts\Staff\StaffActor;
 
 /**
  * Sends one domain RPC over the internal network.
@@ -18,9 +19,10 @@ class DomainClient
 
     /**
      * @param  array<string, mixed>  $payload
+     * @param  array{user_id: string, roles: list<string>}|StaffActor|null  $actor
      * @return array<string, mixed>
      */
-    public function call(string $service, string $rpc, string $caller, array $payload): array
+    public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
     {
         [$host, $port] = $this->splitAddress();
         $timeout = (float) (getenv('DOMAIN_GRPC_TIMEOUT') ?: 5);
@@ -36,12 +38,18 @@ class DomainClient
         }
         stream_set_timeout($socket, (int) $timeout);
 
-        fwrite($socket, (string) json_encode([
+        $request = [
             'service' => $service,
             'rpc' => $rpc,
             'caller' => $caller,
             'payload' => $payload,
-        ])."\n");
+        ];
+        $normalized = $actor instanceof StaffActor ? $actor->toArray() : $actor;
+        if (is_array($normalized)) {
+            $request['actor'] = $normalized;
+        }
+
+        fwrite($socket, (string) json_encode($request)."\n");
 
         $line = fgets($socket);
         fclose($socket);
@@ -56,7 +64,7 @@ class DomainClient
         }
 
         if (($decoded['ok'] ?? false) !== true) {
-            throw new ProviderFailed((string) ($decoded['error'] ?? 'domain rpc failed'));
+            throw WireError::toException((string) ($decoded['error'] ?? 'domain rpc failed'));
         }
 
         $result = $decoded['result'] ?? [];

@@ -4,7 +4,7 @@ package sabo.platform.v1;
 
 import "sabo/options.proto";
 
-// Mail preview and test send for the back office.
+// Templated mail: preview/test for staff UI; Send for requestors (backoffice / ops).
 service MailService {
   // Render a template without sending it.
   rpc Preview(MailPreviewRequest) returns (MailPreviewResponse) {
@@ -13,12 +13,19 @@ service MailService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 3000;
   }
-  // Send one template to a staff address.
+  // Send one template to a staff address (sample data).
   rpc TestSend(MailTestSendRequest) returns (MailTestSendResponse) {
     option (sabo.options.access) = { callers: [BACKOFFICE] };
     option (sabo.options.service_code) = 5002;
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
+  }
+  // Render and send a templated message. Retry stays inside platform-api.
+  rpc Send(MailSendRequest) returns (MailSendResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE, PLATFORM_API] };
+    option (sabo.options.service_code) = 5009;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 15000;
   }
 }
 
@@ -37,6 +44,24 @@ service CacheService {
     option (sabo.options.service_code) = 5006;
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
+  }
+  // Drop allowlisted tags (marketing, seo, content, cities, ads) and revalidate Next.js.
+  rpc InvalidateTags(InvalidateRequest) returns (InvalidateResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 5007;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+}
+
+// Signed download links for stored files.
+service FileUrlService {
+  // Sign a short-lived URL for one stored file.
+  rpc Sign(SignFileUrlRequest) returns (SignFileUrlResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 5008;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
   }
 }
 
@@ -90,6 +115,28 @@ message MailTestSendResponse {
   bool accepted = 1;
 }
 
+// Requestor-owned send: kind + template + recipient + tag map.
+message MailSendRequest {
+  // admin (staff) or platform (marketplace).
+  string kind = 1;
+  // Template key within the kind folder (e.g. staff-login).
+  string template = 2;
+  // Recipient email.
+  string to = 3;
+  // Flat string tags for {{ name }} placeholders.
+  map<string, string> data = 4;
+}
+
+// Provider acceptance after internal retries.
+message MailSendResponse {
+  // True when the mailer accepted the message.
+  bool accepted = 1;
+  // Optional provider id when available.
+  string provider_message_id = 2;
+  // Short error when accepted is false.
+  string error = 3;
+}
+
 // Tags to drop.
 message InvalidateRequest {
   // Cache tags.
@@ -103,6 +150,18 @@ message InvalidateMarketingRequest {}
 message InvalidateResponse {
   // Removed entries.
   int32 removed = 1;
+}
+
+// Stored file to sign.
+message SignFileUrlRequest {
+  // Stored file id.
+  string file_id = 1;
+}
+
+// Signed link.
+message SignFileUrlResponse {
+  // Absolute signed URL.
+  string url = 1;
 }
 
 // Failed-job list query.

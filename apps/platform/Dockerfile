@@ -6,6 +6,7 @@ RUN corepack enable && corepack prepare pnpm@11.17.0 --activate
 
 WORKDIR /app
 COPY packages/ts-contracts /packages/ts-contracts
+COPY packages/content-blocks /packages/content-blocks
 COPY apps/platform /app
 
 ENV CI=true

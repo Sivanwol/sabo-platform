@@ -4,6 +4,7 @@ namespace Tests\Feature;
 
 use Sabo\Contracts\DomainClient;
 use Sabo\Contracts\ServiceCode;
+use Sabo\Contracts\Staff\StaffActor;
 use Tests\TestCase;
 
 class MarketingApiTest extends TestCase
@@ -18,7 +19,7 @@ class MarketingApiTest extends TestCase
                 parent::__construct('fake:1');
             }
 
-            public function call(string $service, string $rpc, string $caller, array $payload): array
+            public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
             {
                 if ($service === 'MarketingService' && $rpc === 'GetHomePayload') {
                     return [

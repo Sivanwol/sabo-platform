@@ -33,6 +33,7 @@ final class MarketingPayloadPresenter
             'contact' => [
                 'email' => $this->nullableString($shared['contact_email'] ?? null),
                 'phone' => $this->nullableString($shared['contact_phone'] ?? null),
+                'whatsapp' => $this->nullableString($shared['contact_whatsapp'] ?? $shared['contact_phone'] ?? null),
             ],
             'carousel_interval_seconds' => (int) ($shared['carousel_interval_seconds'] ?? 20),
             'packages' => [

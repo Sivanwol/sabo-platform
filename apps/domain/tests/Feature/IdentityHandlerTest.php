@@ -21,7 +21,7 @@ class IdentityHandlerTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['model_has_roles', 'roles', 'users'] as $table) {
+        foreach (['password_reset_tokens', 'model_has_roles', 'roles', 'users'] as $table) {
             Schema::dropIfExists($table);
         }
 
@@ -32,6 +32,8 @@ class IdentityHandlerTest extends TestCase
             $table->string('password');
             $table->string('public_number')->nullable();
             $table->string('status')->default('active');
+            $table->boolean('must_change_password')->default(false);
+            $table->timestamp('password_changed_at')->nullable();
             $table->timestamp('suspended_at')->nullable();
             $table->timestamp('banned_at')->nullable();
             $table->timestamps();
@@ -46,6 +48,11 @@ class IdentityHandlerTest extends TestCase
             $table->unsignedBigInteger('role_id');
             $table->string('model_type');
             $table->uuid('model_id');
+        });
+        Schema::create('password_reset_tokens', function (Blueprint $table): void {
+            $table->string('email')->primary();
+            $table->string('token');
+            $table->timestamp('created_at')->nullable();
         });
 
         app(PermissionRegistrar::class)->forgetCachedPermissions();
@@ -122,6 +129,33 @@ class IdentityHandlerTest extends TestCase
         ]);
 
         $this->assertSame((string) $user->id, $result['user_id']);
+    }
+
+    public function test_request_password_reset_returns_token_without_sending_mail(): void
+    {
+        $user = $this->staffUser('admin');
+
+        $result = (new IdentityHandler)->requestPasswordReset(['email' => $user->email]);
+
+        $this->assertTrue($result['found']);
+        $this->assertSame($user->email, $result['email']);
+        $this->assertNotSame('', $result['token']);
+    }
+
+    public function test_confirm_password_reset_updates_password(): void
+    {
+        $user = $this->staffUser('operator');
+        $token = (new IdentityHandler)->requestPasswordReset(['email' => $user->email])['token'];
+
+        (new IdentityHandler)->confirmPasswordReset([
+            'email' => $user->email,
+            'token' => $token,
+            'password' => 'new-password',
+            'password_confirmation' => 'new-password',
+        ]);
+
+        $this->assertTrue(Hash::check('new-password', (string) $user->fresh()->password));
+        $this->assertFalse((bool) $user->fresh()->must_change_password);
     }
 
     private function staffUser(string $role): User

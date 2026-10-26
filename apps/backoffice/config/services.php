@@ -14,6 +14,11 @@ return [
     |
     */
 
+    // Public Next.js origin. Content previews open at {url}/preview/content/{token}.
+    'platform' => [
+        'url' => env('PLATFORM_PUBLIC_URL', 'http://localhost:3000'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

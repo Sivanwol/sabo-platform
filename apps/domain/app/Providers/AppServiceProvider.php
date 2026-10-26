@@ -4,7 +4,10 @@ namespace App\Providers;
 
 use App\Domain\Fulfillment\FileStorageGateway;
 use App\Domain\Fulfillment\NullFileStorageGateway;
+use App\Domain\Mail\Contracts\OutboundMailService;
+use App\Domain\Mail\LaravelOutboundMailService;
 use App\Models\User;
+// OutboundMailService remains a no-op stub for legacy call sites; requestors send via platform-api.
 use App\Support\ObservedUserContext;
 use Illuminate\Contracts\Auth\Authenticatable;
 use Illuminate\Support\ServiceProvider;
@@ -14,9 +17,10 @@ class AppServiceProvider extends ServiceProvider
 {
     public function register(): void
     {
-        // Domain is gRPC-only and makes no outbound calls, so a real gateway
-        // binds in the app that runs the export job (platform-api worker).
+        // File storage for fulfillment exports is filled in by the platform-api worker.
         $this->app->bind(FileStorageGateway::class, NullFileStorageGateway::class);
+        // No-op stub: domain does not send mail; requestors send via platform-api.
+        $this->app->bind(OutboundMailService::class, LaravelOutboundMailService::class);
     }
 
     public function boot(): void

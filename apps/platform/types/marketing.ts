@@ -130,6 +130,7 @@ export type MarketingHomePayload = {
     contact: {
         email: string | null;
         phone: string | null;
+        whatsapp?: string | null;
     };
     carousel_interval_seconds: 15 | 20 | 40 | number;
     packages: {

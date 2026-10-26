@@ -2,7 +2,6 @@
 
 namespace App\Domain\Auth;
 
-use App\Domain\Mail\Contracts\OutboundMailService;
 use App\Models\User;
 use App\Support\EmailAddressMasker;
 use App\Support\OperationalLog;
@@ -22,14 +21,22 @@ class StaffLoginMfaService
 
     public const ExpiresMinutes = 10;
 
-    public function __construct(
-        private readonly OutboundMailService $mail,
-    ) {}
-
-    public function sendCode(User $user): void
+    /**
+     * Persist a new OTP hash. Returns plain code for the requestor to email, or empty code on cooldown.
+     *
+     * @return array{cooldown_seconds: int, email: string, name: string, code: string, expires_minutes: int}
+     */
+    public function issueCode(User $user): array
     {
-        if ($this->secondsUntilResend($user) > 0) {
-            return;
+        $cooldown = $this->secondsUntilResend($user);
+        if ($cooldown > 0) {
+            return [
+                'cooldown_seconds' => $cooldown,
+                'email' => (string) $user->email,
+                'name' => (string) ($user->name ?: $user->email),
+                'code' => '',
+                'expires_minutes' => self::ExpiresMinutes,
+            ];
         }
 
         $code = $this->generateCode();
@@ -56,19 +63,17 @@ class StaffLoginMfaService
             'updated_at' => now(),
         ]);
 
-        $this->mail->sendTemplate('auth.staff_login', $user->email, [
-            'user' => [
-                'id' => $user->id,
-                'name' => $user->name,
-                'email' => $user->email,
-            ],
-            'code' => $code,
-            'expires_minutes' => self::ExpiresMinutes,
-        ]);
-
-        OperationalLog::info('staff_login_code_sent', [
+        OperationalLog::info('staff_login_code_issued', [
             'code_expires_minutes' => self::ExpiresMinutes,
         ], $user);
+
+        return [
+            'cooldown_seconds' => self::CooldownSeconds,
+            'email' => (string) $user->email,
+            'name' => (string) ($user->name ?: $user->email),
+            'code' => $code,
+            'expires_minutes' => self::ExpiresMinutes,
+        ];
     }
 
     public function verify(User $user, string $code): bool

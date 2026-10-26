@@ -1,0 +1,81 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "google/protobuf/struct.proto";
+import "sabo/options.proto";
+
+// Staff payment actions that are more than row CRUD. Back office only.
+service StaffPaymentsService {
+  // Add or remove credits on one wallet through the ledger. Admin and above only.
+  rpc AdjustCredits(AdjustCreditsRequest) returns (AdjustCreditsResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6530;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Create or update coupon recipients from CSV text. Admin and above only.
+  rpc ImportCouponRecipients(ImportCouponRecipientsRequest) returns (ImportCouponRecipientsResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6531;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 10000;
+  }
+  // Read the hosted payment URL of one intent. Audited.
+  rpc OpenPaymentLink(OpenPaymentLinkRequest) returns (OpenPaymentLinkResponse) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6532;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// One credit correction.
+message AdjustCreditsRequest {
+  // Wallet id.
+  string wallet_id = 1;
+  // admin_adjustment or admin_refund.
+  string type = 2;
+  // Credits to add, or remove when negative. Never zero.
+  int32 credits_delta = 3;
+  // Why, shown in the ledger.
+  string description = 4;
+}
+
+// Wallet and ledger entry after the correction.
+message AdjustCreditsResponse {
+  // Wallet row as StaffResourceService returns it.
+  google.protobuf.Struct wallet = 1;
+  // New ledger entry.
+  google.protobuf.Struct entry = 2;
+}
+
+// CSV import input.
+message ImportCouponRecipientsRequest {
+  // Coupon id.
+  string coupon_id = 1;
+  // CSV text. Columns: email, phone, credits. A header row is skipped.
+  string csv = 2;
+}
+
+// CSV import result.
+message ImportCouponRecipientsResponse {
+  // Rows that made a new recipient.
+  int32 created = 1;
+  // Rows that updated an existing recipient.
+  int32 updated = 2;
+  // Rows skipped as invalid.
+  int32 failed = 3;
+}
+
+// Payment intent key.
+message OpenPaymentLinkRequest {
+  // Payment intent id.
+  string payment_intent_id = 1;
+}
+
+// Hosted payment page.
+message OpenPaymentLinkResponse {
+  // URL to open in a new tab.
+  string url = 1;
+}

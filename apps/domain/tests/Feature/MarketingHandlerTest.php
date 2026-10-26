@@ -6,9 +6,14 @@ use App\Enums\FaqPlacement;
 use App\Grpc\GrpcWorker;
 use App\Grpc\MarketingHandler;
 use App\Models\MarketingFaq;
+use App\Models\User;
+use App\Support\CurrentStaffActor;
 use Illuminate\Database\Schema\Blueprint;
 use Illuminate\Support\Facades\Schema;
 use Sabo\Contracts\Exceptions\PermissionDenied;
+use Sabo\Contracts\Staff\StaffActor;
+use Spatie\Permission\Models\Role;
+use Spatie\Permission\PermissionRegistrar;
 use Tests\TestCase;
 
 class MarketingHandlerTest extends TestCase
@@ -29,6 +34,7 @@ class MarketingHandlerTest extends TestCase
             'users',
             'model_has_roles',
             'roles',
+            'activity_log',
         ] as $table) {
             Schema::dropIfExists($table);
         }
@@ -66,7 +72,21 @@ class MarketingHandlerTest extends TestCase
         Schema::create('users', function (Blueprint $table): void {
             $table->uuid('id')->primary();
             $table->string('name')->nullable();
+            $table->string('email')->nullable();
+            $table->string('public_number')->nullable();
             $table->string('status')->default('active');
+            $table->timestamps();
+        });
+        Schema::create('activity_log', function (Blueprint $table): void {
+            $table->bigIncrements('id');
+            $table->string('log_name')->nullable();
+            $table->text('description');
+            $table->nullableUuidMorphs('subject', 'subject');
+            $table->string('event')->nullable();
+            $table->nullableUuidMorphs('causer', 'causer');
+            $table->json('properties')->nullable();
+            $table->json('attribute_changes')->nullable();
+            $table->uuid('batch_uuid')->nullable();
             $table->timestamps();
         });
         Schema::create('advertiser_profiles', function (Blueprint $table): void {
@@ -144,10 +164,9 @@ class MarketingHandlerTest extends TestCase
 
     public function test_settings_round_trip_keeps_default_period(): void
     {
+        $this->actingAsStaffAdmin();
         $handler = new MarketingHandler;
         $saved = $handler->upsertHomeSettings([
-            'contact_email' => 'hello@example.com',
-            'contact_phone' => '03-1234567',
             'carousel_interval_seconds' => 20,
             'courier_packages' => [],
             'customer_packages' => [],
@@ -156,15 +175,14 @@ class MarketingHandlerTest extends TestCase
         ]);
 
         $this->assertSame('monthly', $saved['packages_section']['default_period']);
-        $this->assertSame('hello@example.com', $handler->getHomeSettings()['contact_email']);
+        $this->assertSame(20, $handler->getHomeSettings()['carousel_interval_seconds']);
     }
 
     public function test_settings_round_trip_keeps_discount_and_promo(): void
     {
+        $this->actingAsStaffAdmin();
         $handler = new MarketingHandler;
         $saved = $handler->upsertHomeSettings([
-            'contact_email' => 'hello@example.com',
-            'contact_phone' => '03-1234567',
             'carousel_interval_seconds' => 20,
             'courier_packages' => [
                 [
@@ -207,5 +225,24 @@ class MarketingHandlerTest extends TestCase
             'מבצע השקה למצטרפים חדשים!',
             $handler->getHomeSettings()['promo']['title'],
         );
+    }
+
+    private function actingAsStaffAdmin(): void
+    {
+        $user = User::query()->create([
+            'name' => 'Admin',
+            'email' => 'admin-'.uniqid('', true).'@example.com',
+            'status' => 'active',
+        ]);
+        Role::findOrCreate('admin', 'web');
+        $user->assignRole('admin');
+        app(PermissionRegistrar::class)->forgetCachedPermissions();
+        CurrentStaffActor::set(new StaffActor((string) $user->id, ['admin']));
+    }
+
+    protected function tearDown(): void
+    {
+        CurrentStaffActor::clear();
+        parent::tearDown();
     }
 }

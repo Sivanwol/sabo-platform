@@ -5,6 +5,7 @@ namespace Tests\Unit;
 use App\Grpc\DomainGateway;
 use PHPUnit\Framework\TestCase;
 use Sabo\Contracts\DomainClient;
+use Sabo\Contracts\Staff\StaffActor;
 
 class MarketingGatewayTest extends TestCase
 {
@@ -15,7 +16,7 @@ class MarketingGatewayTest extends TestCase
             /** @var list<string> */
             public array $rpcs = [];
 
-            public function call(string $service, string $rpc, string $caller, array $payload): array
+            public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
             {
                 $this->rpcs[] = "{$service}.{$rpc}.{$caller}";
 
@@ -32,7 +33,7 @@ class MarketingGatewayTest extends TestCase
     {
         $domain = new class('domain:9001') extends DomainClient
         {
-            public function call(string $service, string $rpc, string $caller, array $payload): array
+            public function call(string $service, string $rpc, string $caller, array $payload, array|StaffActor|null $actor = null): array
             {
                 return array_merge($payload, ['contact_email' => (string) ($payload['contact_email'] ?? '')]);
             }

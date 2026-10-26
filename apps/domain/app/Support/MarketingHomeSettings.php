@@ -81,9 +81,15 @@ class MarketingHomeSettings
         }
 
         $setting = ApplicationSetting::query()->firstOrNew(['key' => self::KEY]);
+        $current = is_array($setting->value) ? $setting->value : [];
+        // Contact moved to PlatformSettings / general settings; keep legacy keys for the bridge.
         $setting->value = [
-            'contact_email' => $this->nullableString($values['contact_email'] ?? null),
-            'contact_phone' => $this->nullableString($values['contact_phone'] ?? null),
+            'contact_email' => array_key_exists('contact_email', $values)
+                ? $this->nullableString($values['contact_email'] ?? null)
+                : $this->nullableString($current['contact_email'] ?? null),
+            'contact_phone' => array_key_exists('contact_phone', $values)
+                ? $this->nullableString($values['contact_phone'] ?? null)
+                : $this->nullableString($current['contact_phone'] ?? null),
             'carousel_interval_seconds' => $interval,
             'courier_packages' => $this->packages($values['courier_packages'] ?? []),
             'customer_packages' => $this->packages($values['customer_packages'] ?? []),

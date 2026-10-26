@@ -1,0 +1,41 @@
+syntax = "proto3";
+
+package sabo.domain.v1;
+
+import "sabo/options.proto";
+
+// Staff homepage statistics.
+service StaffDashboardService {
+  // User totals and 7-day signup series for the backoffice homepage.
+  rpc GetUserStats(GetUserStatsRequest) returns (UserStats) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6601;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+}
+
+// Empty request. Counts are for the whole platform.
+message GetUserStatsRequest {}
+
+// Totals and daily new-signup series for non-staff users.
+message UserStats {
+  // Non-staff users of every type.
+  int32 total_users = 1;
+  // Non-staff users with the advertiser_user role.
+  int32 businesses = 2;
+  // Non-staff users with the delivery_user role.
+  int32 couriers = 3;
+  // One row per day for the last 7 days including today.
+  repeated DailyUserSignups daily = 4;
+}
+
+// New businesses and couriers created on one calendar day.
+message DailyUserSignups {
+  // Day in Asia/Jerusalem, YYYY-MM-DD.
+  string date = 1;
+  // New advertiser_user accounts that day.
+  int32 businesses = 2;
+  // New delivery_user accounts that day.
+  int32 couriers = 3;
+}
