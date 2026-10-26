@@ -21,3 +21,5 @@ Service Dockerfile paths (set in Railway Build settings if the CLI plan does not
 | platform | `apps/platform/Dockerfile` |
 
 Do not delete Postgres, Redis, Develop File Storage, or nightwatch-agent from this file.
+
+Laravel services clear caches on deploy/boot (`php artisan optimize:clear` in Docker CMD / worker·scheduler start). Domain migrations stay manual — do not auto-migrate on boot.

@@ -34,5 +34,5 @@ ENV APP_ENV=production \
 
 EXPOSE 9001
 
-# Migrations are intentional and separate — do not auto-migrate on boot.
-CMD ["php", "grpc-server.php"]
+# Migrations stay intentional/manual. Clear caches on every boot (CD + restart).
+CMD ["sh", "-c", "php artisan optimize:clear && exec php grpc-server.php"]

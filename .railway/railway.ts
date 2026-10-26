@@ -124,7 +124,7 @@ export default defineRailway(() => {
 
     const platformWorker = service("platform-worker", {
         source: github(REPO, { branch: BRANCH }),
-        start: "php artisan queue:work --sleep=3 --tries=3 --max-time=3600",
+        start: "php artisan optimize:clear && php artisan queue:work --sleep=3 --tries=3 --max-time=3600",
         env: {
             APP_NAME: "Sabo Platform Worker",
             APP_ENV: "develop",
@@ -144,7 +144,7 @@ export default defineRailway(() => {
 
     const platformScheduler = service("platform-scheduler", {
         source: github(REPO, { branch: BRANCH }),
-        start: "php artisan schedule:work",
+        start: "php artisan optimize:clear && php artisan schedule:work",
         env: {
             APP_NAME: "Sabo Platform Scheduler",
             APP_ENV: "develop",

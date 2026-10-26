@@ -36,4 +36,5 @@ ENV APP_ENV=production \
 EXPOSE 8000 9002
 
 # Railway private networking is IPv6 — bind HTTP and gRPC on ::.
-CMD ["sh", "-c", "php grpc-server.php & exec php artisan serve --host='[::]' --port=8000"]
+# Clear caches before serving so Redis/bootstrap never keep a prior deploy.
+CMD ["sh", "-c", "php artisan optimize:clear && php grpc-server.php & exec php artisan serve --host='[::]' --port=8000"]

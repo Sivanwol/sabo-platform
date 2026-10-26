@@ -49,4 +49,5 @@ ENV APP_ENV=production
 
 EXPOSE 8001
 
-CMD ["sh", "-c", "exec php artisan serve --host='[::]' --port=8001"]
+# Clear caches before serving so Filament/Redis never keep a prior deploy.
+CMD ["sh", "-c", "php artisan optimize:clear && exec php artisan serve --host='[::]' --port=8001"]
