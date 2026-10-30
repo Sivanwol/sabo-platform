@@ -10,10 +10,10 @@ import type {
     MarketingRecommendationItem,
 } from '@/types/marketing';
 
-const DEFAULT_PHOTO = '/images/marketing/courier-card-portrait.jpg';
+const DEFAULT_PHOTO = '/images/marketing/figma/courier-yaakov.jpg';
 const PAGE_SIZE = 2;
 
-/** Figma שליח (87:3181): used only when the payload has no published quotes. */
+/** Figma המלצות (386:882 / 386:893 + offer portraits): used when payload has no quotes. */
 const FIGMA_RECOMMENDATIONS: MarketingRecommendationItem[] = [
     {
         id: -1,
@@ -21,7 +21,7 @@ const FIGMA_RECOMMENDATIONS: MarketingRecommendationItem[] = [
         type: 'בעלים',
         title: 'Urban Store · תל אביב',
         body: 'מאז שהתחלנו להשתמש במערכת, הרבה יותר קל לנו למצוא משלוחים במהירות. הכל פשוט, נוח וחוסך לנו המון זמן בהתנהלות היומיומית.',
-        logo_url: null,
+        logo_url: '/images/marketing/figma/courier-yaakov.jpg',
     },
     {
         id: -2,
@@ -29,7 +29,7 @@ const FIGMA_RECOMMENDATIONS: MarketingRecommendationItem[] = [
         type: 'בעלים',
         title: 'Cafe Line · חיפה',
         body: 'ההצעות מגיעות תוך דקות, והמחיר גלוי מראש. אנחנו בוחרים שליח בלי הפתעות.',
-        logo_url: null,
+        logo_url: '/images/marketing/figma/courier-uri.jpg',
     },
     {
         id: -3,
@@ -37,7 +37,7 @@ const FIGMA_RECOMMENDATIONS: MarketingRecommendationItem[] = [
         type: 'מנהל תפעול',
         title: 'Fresh Box · ראשון לציון',
         body: 'בלי אחוזי תיווך. משלמים לשליח את מה שסיכמנו, והחשבון נשאר ברור.',
-        logo_url: null,
+        logo_url: '/images/marketing/figma/courier-samar.jpg',
     },
     {
         id: -4,
@@ -45,7 +45,7 @@ const FIGMA_RECOMMENDATIONS: MarketingRecommendationItem[] = [
         type: 'בעלים',
         title: 'Bloom · הרצליה',
         body: 'פרסום אחד, כמה הצעות, ואנחנו בדרך. זה חוסך לנו שיחות ותיאומים.',
-        logo_url: null,
+        logo_url: '/images/marketing/figma/courier-dana.jpg',
     },
 ];
 

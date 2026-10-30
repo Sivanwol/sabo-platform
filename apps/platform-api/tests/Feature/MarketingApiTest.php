@@ -186,7 +186,7 @@ class MarketingApiTest extends TestCase
         $response->assertJsonPath('data.how_it_works.steps.2.chosen_courier_id', 'adv-courier-yaakov');
         $response->assertJsonPath(
             'data.couriers_pool.0.photo_url',
-            '/images/marketing/how/face-1.png',
+            '/images/marketing/figma/courier-uri.jpg',
         );
         $response->assertJsonPath(
             'data.vehicle_types.0.icon_url',
