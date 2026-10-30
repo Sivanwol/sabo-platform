@@ -296,6 +296,14 @@ function OfferCard({
                 <img
                     src={offer.photo_url ?? '/images/marketing/courier-portrait.jpg'}
                     alt=""
+                    onError={(event) => {
+                        const img = event.currentTarget;
+                        if (img.dataset.fallbackApplied === '1') {
+                            return;
+                        }
+                        img.dataset.fallbackApplied = '1';
+                        img.src = '/images/marketing/courier-portrait.jpg';
+                    }}
                     className="size-[75px] shrink-0 rounded-full object-cover"
                 />
                 <div className="min-w-0 pt-1">

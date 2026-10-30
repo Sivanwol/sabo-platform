@@ -79,63 +79,9 @@ class MarketingHomeSeeder extends Seeder
                     ],
                 ],
             ],
-            'customer_packages' => $current['customer_packages'] !== [] ? $current['customer_packages'] : [
-                [
-                    'title' => 'עסק מתקדם',
-                    'subtitle' => 'בעלי עסקים, חברות שילוח, קבלני משלוחים וכל מי שזקוק לשירותי שילוח באופן קבוע.',
-                    'featured' => true,
-                    'badge_label' => 'הכי מקיף',
-                    'cta_label' => 'לרכישת מנוי',
-                    'details_label' => 'לפירוט המלא',
-                    'details_url' => '/esek#prices',
-                    'features' => [
-                        'סוגי פרסום נוספים במערכת.',
-                        'יותר חיבורים לעבודה קבועה עם שליחים ומובילים.',
-                        'עד 100 משלוחים בכל פרסום.',
-                        'קרדיט חינם לפרסום במערכת, המתחדש מדי חודש.',
-                        'פרסום חינם מול שליחים נבחרים.',
-                        'גישה לסטטיסטיקות, נתוני פעילות וניטור ביצועים.',
-                    ],
-                    'pricing' => [
-                        'monthly' => [
-                            'price_ils' => 349,
-                            'period_label' => 'בחודש',
-                            'price_note' => '',
-                            'discount_percent' => null,
-                        ],
-                        'yearly' => [
-                            'price_ils' => 3490,
-                            'period_label' => 'בשנה',
-                            'price_note' => '',
-                            'discount_percent' => null,
-                        ],
-                    ],
-                ],
-                [
-                    'title' => 'עסק בסיסי',
-                    'subtitle' => 'למפרסם מזדמן ולאדם פרטי',
-                    'cta_label' => 'הצטרפות',
-                    'features' => [
-                        'אפשרות לחיבור לעבודה משותפת וקבועה עם שליחים ומובילים, כולל קבלת נתוני המשלוח והפרטים הרלוונטיים.',
-                        'עד 3 משלוחים בכל פרסום.',
-                        'בנוסף, תקבלו קרדיט התחלתי בעת ההרשמה וקרדיט חודשי חינם לפרסום במערכת.',
-                    ],
-                    'pricing' => [
-                        'monthly' => [
-                            'price_ils' => null,
-                            'period_label' => 'ללא דמי מנוי',
-                            'price_note' => 'תשלום בקרדיטים · 3 ₪ לקרדיט',
-                            'discount_percent' => null,
-                        ],
-                        'yearly' => [
-                            'price_ils' => null,
-                            'period_label' => 'ללא דמי מנוי',
-                            'price_note' => 'תשלום בקרדיטים · 3 ₪ לקרדיט',
-                            'discount_percent' => null,
-                        ],
-                    ],
-                ],
-            ],
+            'customer_packages' => MarketingHomeSettings::needsFigmaCustomerPackages($current['customer_packages'])
+                ? MarketingHomeSettings::figmaCustomerPackages()
+                : $current['customer_packages'],
             'packages_section' => MarketingHomeSettings::PACKAGES_SECTION_DEFAULTS,
             'package_recommendation' => $current['package_recommendation']['label'] !== ''
                 ? $current['package_recommendation']
@@ -145,14 +91,10 @@ class MarketingHomeSeeder extends Seeder
                     'max_ils' => 90,
                     'disclaimer' => 'האומדן אינו התחייבות למחיר סופי.',
                 ],
+            // Figma 463:1680 does not show the launch promo unless backoffice enables it.
             'promo' => $current['promo']['title'] !== ''
                 ? $current['promo']
-                : [
-                    'enabled' => true,
-                    'title' => 'מבצע השקה למצטרפים חדשים!',
-                    'subtitle' => 'לזמן מוגבל, עד לתאריך 10/10/2026 – מצטרפים ל־SABO ונהנים ממחירים מיוחדים!',
-                    'period' => 'both',
-                ],
+                : MarketingHomeSettings::PROMO_DEFAULTS,
         ]);
 
         $this->upsertFaq(FaqPlacement::Home, 'איך SABO עובד?', 'מפרסמים משלוח, שליחים מגישים הצעה.');

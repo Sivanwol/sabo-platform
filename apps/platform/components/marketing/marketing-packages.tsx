@@ -397,9 +397,11 @@ function PackageCard({
     const freePlan = final == null || final === 0;
     const features = featureLines.map((feature, index) => ({
         text: feature,
-        // Customer free plan Figma: first two are checks, the rest are close marks.
-        // The courier free plan (220:3) checks every line.
-        positive: !(freePlan && closeMarksOnFree) || index < 2,
+        // Figma 463:1651: 3-feature free customer plan keeps all yellow checks.
+        // Close marks only appear when a free customer plan lists more than 3 comparison rows.
+        positive:
+            !(freePlan && closeMarksOnFree && featureLines.length > 3) ||
+            index < 3,
     }));
 
     return (
@@ -479,7 +481,7 @@ function PackageCard({
                     {pkg.details_label && pkg.details_url ? (
                         <a
                             href={pkg.details_url}
-                            className="mt-4 self-center text-base font-medium text-sabo-dark underline underline-offset-4 md:text-lg"
+                            className="mt-4 self-center rounded-full bg-[#f3f4f5] px-6 py-2 text-base font-medium text-sabo-dark md:text-lg"
                         >
                             {pkg.details_label}
                         </a>

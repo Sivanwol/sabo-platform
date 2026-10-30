@@ -8,8 +8,29 @@ import { t } from "@/lib/i18n/he";
 import { useModalA11y } from "@/components/marketing/use-modal-a11y";
 import { scheduleLayout } from "@/lib/advertiser-courier-search";
 import type { MarketingAdvertiserCourier } from "@/lib/load-marketing";
+import { marketingPortraitFallback } from "@/lib/marketing-portrait";
 
 const VISIBLE_SLOTS = 3;
+
+const REVIEWER_FACES = [
+    "/images/marketing/how/face-reviewer-1.png",
+    "/images/marketing/how/face-reviewer-2.png",
+    "/images/marketing/how/face-reviewer-3.png",
+] as const;
+
+const STAT_ICONS = [
+    "/images/marketing/figma/icons/stat-map.png",
+    "/images/marketing/figma/icons/stat-boxes.png",
+    "/images/marketing/figma/icons/stat-kettlebell.png",
+] as const;
+
+const HOUR_ICONS: Record<string, string> = {
+    morning: "/images/marketing/figma/icons/time-morning.png",
+    noon: "/images/marketing/figma/icons/time-noon.png",
+    evening: "/images/marketing/figma/icons/time-evening.png",
+    same_day: "/images/marketing/figma/icons/time-noon.png",
+    next_day: "/images/marketing/figma/icons/time-evening.png",
+};
 
 type CourierProfileProps = {
     courier: MarketingAdvertiserCourier;
@@ -27,26 +48,38 @@ export function CourierProfileCard({
     const layout = scheduleLayout(courier);
     const slots = layout === "hours" ? courier.hours : courier.delivery_times;
     const visibleSlots = expanded ? slots : slots.slice(0, VISIBLE_SLOTS);
+    const faces =
+        courier.face_urls.length > 0 ? courier.face_urls : [...REVIEWER_FACES];
     const stats = [
         {
-            value: courier.load_capacity,
-            label: t("marketing.advertiserCourierProfile.loadCapacity"),
+            value: courier.work_area,
+            label: t("marketing.advertiserCourierProfile.workArea"),
+            icon: STAT_ICONS[0],
         },
         {
             value: String(courier.trips_count),
             label: t("marketing.advertiserCourierProfile.deliveries"),
+            icon: STAT_ICONS[1],
         },
         {
-            value: courier.work_area,
-            label: t("marketing.advertiserCourierProfile.workArea"),
+            value: courier.load_capacity,
+            label: t("marketing.advertiserCourierProfile.loadCapacity"),
+            icon: STAT_ICONS[2],
         },
     ];
 
     return (
         <article
             dir="rtl"
-            className="relative grid gap-5 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,280px)]"
+            className="relative grid gap-5 p-5 sm:p-6 md:grid-cols-[minmax(0,1fr)_minmax(0,325px)]"
         >
+            <img
+                src="/images/marketing/work-motion-bars.svg"
+                alt=""
+                aria-hidden
+                className="pointer-events-none absolute end-0 bottom-0 w-[107px] opacity-90"
+            />
+
             {onClose ? (
                 <button
                     type="button"
@@ -64,11 +97,11 @@ export function CourierProfileCard({
                 </button>
             ) : null}
 
-            <div className="min-w-0 md:order-1">
-                <h2 className="pe-2 ps-10 font-marketing text-[clamp(2rem,4vw,3.5rem)] leading-none font-extrabold text-sabo-dark">
+            <div className="relative z-10 min-w-0 md:order-1">
+                <h2 className="pe-2 ps-10 font-marketing text-[clamp(2rem,4vw,3.125rem)] leading-[1.5] font-extrabold tracking-tight text-sabo-dark">
                     {courier.name}
                 </h2>
-                <p className="mt-3 max-w-[34rem] text-sm leading-snug font-light text-sabo-dark sm:text-base">
+                <p className="mt-3 max-w-[34rem] text-[18px] leading-snug font-light text-sabo-dark">
                     {courier.bio}
                 </p>
 
@@ -76,12 +109,17 @@ export function CourierProfileCard({
                     {stats.map((stat) => (
                         <li
                             key={stat.label}
-                            className="flex flex-col items-center justify-center rounded-2xl border border-black/5 bg-white px-2 py-4 text-center shadow-sabo-card"
+                            className="flex flex-col items-center justify-center rounded-[15px] bg-white px-2 py-4 text-center shadow-[0_0_4.5px_rgba(92,123,185,0.25)]"
                         >
-                            <span className="text-lg leading-tight font-bold text-sabo-dark sm:text-2xl">
+                            <img
+                                src={stat.icon}
+                                alt=""
+                                className="mb-1 h-[72px] w-auto max-w-[118px] object-contain"
+                            />
+                            <span className="text-[25px] leading-tight font-bold text-sabo-dark/80">
                                 {stat.value}
                             </span>
-                            <span className="mt-1 text-xs font-light text-sabo-dark/70 sm:text-sm">
+                            <span className="mt-0.5 text-[18px] font-light text-sabo-dark/80">
                                 {stat.label}
                             </span>
                         </li>
@@ -93,7 +131,7 @@ export function CourierProfileCard({
                 {slots.length > 0 ? (
                     <section>
                         <div className="flex items-center justify-between gap-3">
-                            <h3 className="font-marketing text-xl font-extrabold text-sabo-dark sm:text-2xl">
+                            <h3 className="font-marketing text-[25px] font-bold text-sabo-dark">
                                 {layout === "hours"
                                     ? t("marketing.advertiserCourierProfile.workHours")
                                     : t("marketing.advertiserCourierProfile.deliveryTimes")}
@@ -102,9 +140,17 @@ export function CourierProfileCard({
                                 <button
                                     type="button"
                                     onClick={() => setExpanded(true)}
-                                    className="rounded-full bg-sabo-surface-muted px-3 py-1 text-xs text-sabo-dark focus-visible:outline-2 focus-visible:outline-sabo-dark"
+                                    className="inline-flex items-center gap-2 rounded-full bg-[#f3f4f5] px-4 py-2 text-base text-sabo-dark focus-visible:outline-2 focus-visible:outline-sabo-dark"
                                 >
                                     {t("marketing.advertiserCourierProfile.showMore")}
+                                    <img
+                                        src="/images/marketing/figma/icons/view-more.svg"
+                                        alt=""
+                                        className="size-4"
+                                        onError={(event) => {
+                                            event.currentTarget.style.display = "none";
+                                        }}
+                                    />
                                 </button>
                             ) : null}
                         </div>
@@ -112,17 +158,27 @@ export function CourierProfileCard({
                             {visibleSlots.map((slot) => (
                                 <li
                                     key={slot.key}
-                                    className="rounded-2xl border border-black/5 bg-white px-4 py-2 text-start shadow-sabo-card"
+                                    className="flex items-center justify-end gap-3 rounded-[13px] bg-white px-2 py-1.5 shadow-[0_0_4px_rgba(92,123,185,0.25)]"
                                 >
-                                    <p className="text-sm font-medium text-sabo-dark">
-                                        {slot.label}
-                                    </p>
-                                    <p
-                                        dir="ltr"
-                                        className="text-start text-xs font-light text-sabo-dark/70"
-                                    >
-                                        {slot.range}
-                                    </p>
+                                    <div className="min-w-0 text-end">
+                                        <p className="text-[16px] font-light text-sabo-dark/80">
+                                            {slot.label}
+                                        </p>
+                                        <p
+                                            dir="ltr"
+                                            className="text-end text-[12.5px] font-light text-sabo-dark/80"
+                                        >
+                                            {slot.range}
+                                        </p>
+                                    </div>
+                                    <img
+                                        src={
+                                            HOUR_ICONS[slot.key] ??
+                                            "/images/marketing/figma/icons/time-noon.png"
+                                        }
+                                        alt=""
+                                        className="h-[46px] w-[55px] shrink-0 object-contain"
+                                    />
                                 </li>
                             ))}
                         </ul>
@@ -130,14 +186,14 @@ export function CourierProfileCard({
                 ) : null}
 
                 <section className="mt-5">
-                    <h3 className="font-marketing text-xl font-extrabold text-sabo-dark sm:text-2xl">
+                    <h3 className="font-marketing text-[25px] font-bold text-sabo-dark">
                         {t("marketing.advertiserCourierProfile.shipmentTypes")}
                     </h3>
                     <ul className="mt-3 flex flex-wrap gap-2">
                         {courier.shipment_types.map((label) => (
                             <li
                                 key={label}
-                                className="inline-flex min-h-[33px] items-center rounded-full bg-[#fdf5e0] px-4 text-xs font-light text-sabo-dark sm:text-sm"
+                                className="inline-flex min-h-[42px] items-center rounded-full bg-[#fff7eb] px-3 text-[12.24px] font-light text-sabo-dark/80"
                             >
                                 {label}
                             </li>
@@ -146,45 +202,72 @@ export function CourierProfileCard({
                 </section>
             </div>
 
-            <aside className="order-first flex min-w-0 flex-col gap-3 md:order-2">
+            <aside className="relative z-10 order-first flex min-w-0 flex-col gap-3 md:order-2">
                 <div className="relative overflow-hidden rounded-[24px] bg-sabo-surface-muted">
                     <img
                         src={courier.profile_image_url || courier.photo_url}
                         alt=""
-                        className="aspect-[4/5] max-h-[360px] w-full object-cover"
+                        onError={marketingPortraitFallback}
+                        className="aspect-[325/405] max-h-[405px] w-full object-cover"
                     />
-                    <div className="absolute inset-x-2 bottom-2 flex flex-col gap-1.5 text-xs font-bold sm:text-sm">
-                        <span className="rounded-full bg-sabo-red px-4 py-2 text-white">
-                            {courier.vehicle_label}
+                    <div className="absolute inset-x-2 bottom-2 flex flex-col gap-1.5 text-xs font-medium sm:text-sm">
+                        <span className="flex min-h-[71px] items-center justify-between gap-3 rounded-e-full bg-sabo-red pe-3 ps-4 text-[20px] leading-tight text-white">
+                            <span className="text-end whitespace-pre-line">
+                                {courier.vehicle_label.replace(" עד ", "\nעד ")}
+                            </span>
+                            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#f3f4f5]">
+                                <img
+                                    src="/images/marketing/bus-mini.svg"
+                                    alt=""
+                                    className="size-[35px]"
+                                />
+                            </span>
                         </span>
-                        <span className="rounded-full bg-white/95 px-4 py-2 text-sabo-dark">
-                            {courier.joined_label}
-                            <span className="block text-[11px] font-light">
-                                {courier.joined_date}
+                        <span className="flex min-h-[71px] items-center justify-between gap-3 rounded-e-full bg-[#f3f4f5] pe-3 ps-4 text-sabo-dark">
+                            <span className="text-end">
+                                <span className="block text-[20px] leading-none font-medium">
+                                    {courier.joined_label}
+                                </span>
+                                <span className="mt-1 block text-[12px] font-light">
+                                    {courier.joined_date}
+                                </span>
+                            </span>
+                            <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white">
+                                <img
+                                    src="/images/marketing/seniority-bars.svg"
+                                    alt=""
+                                    className="h-6 w-[23px]"
+                                />
                             </span>
                         </span>
                     </div>
                 </div>
 
-                <div className="flex items-center justify-between gap-3 rounded-2xl bg-sabo-cream px-3 py-3">
+                <div className="flex items-center justify-between gap-3 rounded-[15px] bg-[#fff7eb] px-3 py-3">
                     <div className="flex -space-x-2 space-x-reverse">
-                        {courier.face_urls.slice(0, 3).map((url) => (
+                        {faces.slice(0, 3).map((url) => (
                             <img
                                 key={url}
                                 src={url}
                                 alt=""
-                                className="size-9 rounded-full object-cover ring-2 ring-white"
+                                onError={marketingPortraitFallback}
+                                className="size-[45px] rounded-full object-cover ring-2 ring-white"
                             />
                         ))}
-                        <span className="flex size-9 items-center justify-center rounded-full bg-sabo-yellow text-xs font-bold text-sabo-dark ring-2 ring-white">
+                        <span className="flex size-[45px] items-center justify-center rounded-full bg-sabo-yellow text-[18px] font-bold text-sabo-dark ring-2 ring-white">
                             +{courier.extra_faces}
                         </span>
                     </div>
                     <div className="text-end">
-                        <p className="text-2xl leading-none font-extrabold text-sabo-dark">
+                        <p className="inline-flex items-center gap-1 text-[40px] leading-none font-bold text-sabo-dark">
                             {courier.rating}
+                            <img
+                                src="/images/marketing/offer-star.svg"
+                                alt=""
+                                className="size-[26px]"
+                            />
                         </p>
-                        <p className="mt-1 text-xs text-sabo-dark/70">
+                        <p className="mt-1 text-[18px] font-light text-sabo-dark">
                             {courier.rating_count} {t("marketing.couriers.ratings")}
                         </p>
                     </div>
@@ -193,13 +276,13 @@ export function CourierProfileCard({
                 {/* ponytail: contact details unlock after sign-up, so both actions go to registration. */}
                 <Link
                     href={registerHref}
-                    className="flex h-[52px] items-center justify-center rounded-full bg-sabo-dark text-base font-medium text-white hover:bg-sabo-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow"
+                    className="flex h-[62px] items-center justify-center rounded-full bg-sabo-dark text-[20px] font-medium text-white hover:bg-sabo-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow"
                 >
                     {t("marketing.advertiserCourierProfile.contact")}
                 </Link>
                 <Link
                     href={registerHref}
-                    className="flex h-[52px] items-center justify-center rounded-full bg-sabo-yellow text-base font-medium text-sabo-dark hover:bg-sabo-black hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-dark"
+                    className="flex h-[62px] items-center justify-center rounded-full bg-sabo-yellow text-[20px] font-medium text-sabo-dark hover:bg-sabo-black hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-dark"
                 >
                     {t("marketing.advertiserCourierProfile.invite")}
                 </Link>
@@ -242,7 +325,7 @@ export function CourierProfileDialog({
                         aria-modal="true"
                         aria-label={courier.name}
                         tabIndex={-1}
-                        className="relative max-h-[min(90vh,856px)] w-full max-w-[1010px] overflow-y-auto rounded-[39px] bg-white shadow-[0_0_109px_rgba(0,0,0,0.15)] outline-none"
+                        className="relative max-h-[min(90vh,856px)] w-full max-w-[1145px] overflow-y-auto rounded-[39px] bg-white shadow-[0_0_109px_rgba(0,0,0,0.15)] outline-none"
                         initial={reduceMotion ? false : { opacity: 0, y: 16 }}
                         animate={{ opacity: 1, y: 0 }}
                         exit={reduceMotion ? undefined : { opacity: 0, y: 16 }}

@@ -33,9 +33,9 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Never remove the last remaining superuser via staff CLI
 - Prefer clear, labeled staff UI explanations; avoid opaque A/B choices and copy that implies history can rewind in place
 - Content editor layout: definition, main settings, and SEO are tabs above the editor, not a side-by-side pane. Do not add screen-mode switches (הגדרות מסך / מסך ראשי)
-- Never rebuild shared components (the marketing footer included). Reuse the existing component; do not reimplement or restyle it in the editor or preview. Prefer an icon package (e.g. React Icons) over hand-authored SVGs unless the icon is missing
-- Marketing footer credit («Built by Devco») is the last element, after the icons and columns. Footer contact (email, phone, WhatsApp) always comes from general settings and must remain visible
+- Never rebuild shared components (the marketing footer included): reuse as-is in editor/preview; prefer icon packages (e.g. React Icons) over hand-authored SVGs; footer credit («Built by Devco») stays last after icons/columns; footer contact (email, phone, WhatsApp) always from general settings and must remain visible
 - Public pages use the open-source `accessibility` overlay (Hebrew icon toolbar for font size and related tools) on the guest shell. Do not build a custom toolbar. Keyboard and tab access is required across the site
+- Marketing Figma landings must wire the full exported image set under `apps/platform/public/images/marketing/` into page mocks — no empty asset URLs, single-placeholder stubs, or popups/sections that diverge from Figma
 - Whenever `AGENTS.md` is edited, include it in the commit for the work that edited it. Do not leave a memory update unstaged or for a later commit
 
 ## Learned Workspace Facts
@@ -45,7 +45,7 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Railway PR environments share the `develop` database — do not provision a copied DB per PR
 - Run migrations on the domain service/instance only; CD/deploy should clear app caches (e.g. OPcache) so instances do not serve stale code
 - Canonical GitHub repo is `sabo-platform`; `sabo-simple-board` is archived legacy; `simple_deliver_platform` is legacy naming — point Graphify/tooling at `sabo-platform` and ignore legacy names when wiring new services
-- `apps/platform` is the Railway `platform-web` service (Next.js); advertiser (מפרסם) landing is `/esek`; backoffice `/` redirects to `/admin`; support PostHog (Cloud EU) and Sentry; prefer Motion (`motion.dev`) for UI motion where useful
+- `apps/platform` is the Railway `platform-web` service (Next.js); courier (שליח) landing is `/shaliach`; advertiser (מפרסם) landing is `/esek`; home header/hero CTAs must interconnect these landings (no dead ends); backoffice `/` redirects to `/admin`; support PostHog (Cloud EU) and Sentry; prefer Motion (`motion.dev`) for UI motion where useful
 - After PHP/Node security releases, pin patched versions in Dockerfiles and CI, and confirm Railway `develop` services are running that pin — do not leave floating majors
 - `platform-api` is JSON/API-only (empty web index); use Clockwork/API debugging, not a web UI
 - Propagate correlation/`SOURCE` IDs across platform → platform-api → domain (and schedulers) for observability

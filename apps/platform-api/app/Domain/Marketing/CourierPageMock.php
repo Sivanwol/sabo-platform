@@ -159,9 +159,9 @@ final class CourierPageMock
                         'joined_date' => 'הצטרפות: 15.10.2026',
                         'photo_url' => '/images/marketing/figma/courier-yaakov.jpg',
                         'face_urls' => [
-                            '/images/marketing/figma/courier-uri.jpg',
-                            '/images/marketing/figma/courier-samar.jpg',
-                            '/images/marketing/figma/courier-dana.jpg',
+                            '/images/marketing/how/face-reviewer-1.png',
+                            '/images/marketing/how/face-reviewer-2.png',
+                            '/images/marketing/how/face-reviewer-3.png',
                         ],
                     ],
                 ],

@@ -10,7 +10,6 @@ import {
 } from "react";
 import { t } from "@/lib/i18n/he";
 
-import { CourierProfileCard } from "@/components/marketing/courier-profile-dialog";
 import { MarketingPillLink } from "@/components/marketing/marketing-header";
 import {
     MarketingOfferCard,
@@ -18,15 +17,23 @@ import {
 } from "@/components/marketing/marketing-offer-card";
 import { useModalA11y } from "@/components/marketing/use-modal-a11y";
 import type { MarketingAdvertiserCourier } from "@/lib/load-marketing";
+import { marketingPortraitFallback } from "@/lib/marketing-portrait";
 import {
     clearOfferIdleTimer,
     restartOfferIdleTimer,
 } from "@/lib/offer-idle";
+import { cn } from "@/lib/utils";
 import type {
     MarketingHowItWorksAd,
     MarketingHowItWorksStep,
     MarketingHomeRoutes,
 } from "@/types/marketing";
+
+const REVIEWER_FACES = [
+    "/images/marketing/how/face-reviewer-1.png",
+    "/images/marketing/how/face-reviewer-2.png",
+    "/images/marketing/how/face-reviewer-3.png",
+] as const;
 
 /** Advertiser steps read couriers_pool ids; the offers step opens a profile on top of this dialog. */
 export type AdvertiserHowItWorks = {
@@ -160,16 +167,39 @@ export function MarketingHowItWorksDialog({
                                     resetOfferingRef={resetOfferingRef}
                                 />
                             ) : null}
-                            {step.key === "earn" && chosenCourier ? (
-                                <div className="overflow-hidden rounded-[24px] shadow-sabo-card">
-                                    <CourierProfileCard
-                                        courier={chosenCourier}
-                                        registerHref={registerHref}
-                                    />
-                                </div>
-                            ) : null}
-                            {step.key === "earn" && !chosenCourier && step.profile ? (
-                                <EarnProfile profile={step.profile} />
+                            {step.key === "earn" ? (
+                                <EarnProfile
+                                    profile={
+                                        chosenCourier
+                                            ? {
+                                                  name: chosenCourier.name,
+                                                  bio: chosenCourier.bio,
+                                                  rating: Number(chosenCourier.rating),
+                                                  rating_count: chosenCourier.rating_count,
+                                                  extra_faces: chosenCourier.extra_faces,
+                                                  vehicle: chosenCourier.vehicle_label,
+                                                  joined_label: chosenCourier.joined_label,
+                                                  joined_date: chosenCourier.joined_date,
+                                                  photo_url:
+                                                      chosenCourier.profile_image_url ||
+                                                      chosenCourier.photo_url,
+                                                  face_urls:
+                                                      chosenCourier.face_urls.length > 0
+                                                          ? chosenCourier.face_urls
+                                                          : [...REVIEWER_FACES],
+                                              }
+                                            : step.profile
+                                    }
+                                    registerHref={registerHref}
+                                    onOpenProfile={
+                                        chosenCourier && advertiser
+                                            ? () =>
+                                                  advertiser.onOpenCourier(
+                                                      chosenCourier.id,
+                                                  )
+                                            : undefined
+                                    }
+                                />
                             ) : null}
                         </div>
 
@@ -326,135 +356,260 @@ function AdvertiserOffers({
     onOpen: (courierId: string) => void;
 }) {
     const items = ids.flatMap((id) => couriers.find((c) => c.id === id) ?? []);
+    const lowestPrice = items.reduce<number | null>((min, courier) => {
+        const price = Number(courier.price);
+        if (!Number.isFinite(price)) {
+            return min;
+        }
+        return min === null || price < min ? price : min;
+    }, null);
 
     return (
-        <ul className="mx-auto grid max-w-[686px] grid-cols-1 gap-4 sm:grid-cols-2">
-            {items.map((courier) => (
-                <li key={courier.id}>
-                    <button
-                        type="button"
-                        aria-haspopup="dialog"
-                        onClick={() => onOpen(courier.id)}
-                        className="w-full rounded-sabo-card bg-white p-3 text-start shadow-sabo-card transition-shadow hover:ring-2 hover:ring-sabo-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-dark"
-                    >
-                        <span className="flex items-start gap-3">
-                            <img
-                                src={courier.photo_url}
-                                alt=""
-                                className="size-16 shrink-0 rounded-full object-cover"
-                            />
-                            <span className="min-w-0">
-                                <span className="block text-xl leading-none font-bold text-sabo-dark">
-                                    {courier.name}
+        <ul className="mx-auto grid max-w-[686px] grid-cols-1 justify-items-center gap-x-[26px] gap-y-[14px] sm:grid-cols-2">
+            {items.map((courier) => {
+                const isLowest =
+                    lowestPrice !== null && Number(courier.price) === lowestPrice;
+
+                return (
+                    <li key={courier.id} className="w-full max-w-[341px]">
+                        <button
+                            type="button"
+                            aria-haspopup="dialog"
+                            onClick={() => onOpen(courier.id)}
+                            className="relative flex min-h-[262px] w-full flex-col rounded-[25px] bg-[#f8f8f8] p-3 text-start shadow-sabo-card transition-shadow hover:ring-2 hover:ring-sabo-yellow focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-dark"
+                        >
+                            {isLowest ? (
+                                <span className="absolute start-0 top-0 rounded-ee-[18px] rounded-ss-[25px] bg-sabo-dark px-3 py-1.5 text-[14px] font-light text-[#f8f8f8]">
+                                    {t("marketing.advertiserAdPreview.lowestPrice")}
                                 </span>
-                                <span className="mt-2 flex items-center gap-2 text-sm text-sabo-dark">
-                                    <span className="inline-flex items-center gap-1 font-bold">
-                                        {courier.rating}
-                                        <img
-                                            src="/images/marketing/offer-star.svg"
-                                            alt=""
-                                            className="size-3.5"
-                                        />
+                            ) : null}
+                            <span className="flex items-start gap-3 pt-1">
+                                <img
+                                    src={courier.photo_url}
+                                    alt=""
+                                    onError={marketingPortraitFallback}
+                                    className="size-[75px] shrink-0 rounded-full object-cover"
+                                />
+                                <span className="min-w-0 pt-1">
+                                    <span className="block text-[22px] leading-none font-bold text-sabo-dark">
+                                        {courier.name}
                                     </span>
-                                    <span aria-hidden>|</span>
-                                    <span className="font-light">
-                                        {courier.trips}
+                                    <span className="mt-2 flex flex-wrap items-center gap-2 text-[18px] leading-none text-black">
+                                        <span className="inline-flex items-center gap-1 font-bold text-sabo-dark">
+                                            <span>{courier.rating}</span>
+                                            <img
+                                                src="/images/marketing/offer-star.svg"
+                                                alt=""
+                                                className="h-[15px] w-[15px]"
+                                            />
+                                        </span>
+                                        <span className="h-4 w-px bg-black/40" aria-hidden />
+                                        <span className="font-light">{courier.trips}</span>
                                     </span>
                                 </span>
                             </span>
-                        </span>
-                        <span className="mt-3 flex items-center justify-between text-sm font-medium text-sabo-dark">
-                            <span>{courier.weight_label}</span>
-                            <span>
-                                {t("marketing.adPreview.etaLabel")} {courier.eta}
+
+                            <span className="my-3 h-px bg-black/15" aria-hidden />
+
+                            <span className="flex items-center justify-between gap-1">
+                                <img
+                                    src="/images/marketing/offer-vehicle.svg"
+                                    alt=""
+                                    className="h-[43px] w-[42px] shrink-0"
+                                />
+                                <span className="h-10 w-px bg-black/20" aria-hidden />
+                                <span className="text-center text-black">
+                                    <span className="block text-[18px] leading-none font-medium">
+                                        {courier.weight_label}
+                                    </span>
+                                    <span className="mt-1 block text-[8px] leading-none font-light">
+                                        {t("marketing.adPreview.capacityLabel")}
+                                    </span>
+                                </span>
+                                <span className="h-10 w-px bg-black/20" aria-hidden />
+                                <span className="text-center text-black">
+                                    <span className="block leading-none font-medium">
+                                        <span className="text-[14px]">עד </span>
+                                        <span className="text-[18px]">{courier.eta}</span>
+                                    </span>
+                                    <span className="mt-1 block text-[8px] leading-none font-light">
+                                        {t("marketing.adPreview.etaLabel")}
+                                    </span>
+                                </span>
                             </span>
-                        </span>
-                        <span className="mt-3 flex h-12 items-center justify-between rounded-full bg-sabo-dark ps-4 pe-4 text-white">
-                            <span className="font-bold">
-                                <span className="text-sm">₪</span>
-                                <span className="text-xl">{courier.price}</span>
+
+                            <span className="mt-auto flex h-[58px] items-center justify-between rounded-full bg-sabo-dark ps-4 pe-1.5 text-white">
+                                <span className="leading-none font-bold">
+                                    <span className="text-[18px]">₪</span>
+                                    <span className="text-[25px]">{courier.price}</span>
+                                </span>
+                                <span className="flex size-11 items-center justify-center rounded-full bg-sabo-yellow">
+                                    <img
+                                        src="/images/marketing/offer-arrow.svg"
+                                        alt=""
+                                        className="h-[15px] w-[22px]"
+                                    />
+                                </span>
                             </span>
-                            <span className="text-sm font-medium text-sabo-yellow">
-                                {t("marketing.advertiserCourierProfile.toProfile")}
-                            </span>
-                        </span>
-                    </button>
-                </li>
-            ))}
+                        </button>
+                    </li>
+                );
+            })}
         </ul>
     );
 }
 
+type EarnProfileData = {
+    name: string;
+    bio: string;
+    rating: number;
+    rating_count: number;
+    extra_faces: number;
+    vehicle: string;
+    joined_label: string;
+    joined_date: string;
+    photo_url: string;
+    face_urls: string[];
+};
+
+/** Figma 532:1413 — compact choose-courier card (not the full profile). */
 function EarnProfile({
     profile,
+    registerHref,
+    onOpenProfile,
 }: {
-    profile: NonNullable<MarketingHowItWorksStep["profile"]>;
+    profile?: EarnProfileData | null;
+    registerHref: string;
+    onOpenProfile?: () => void;
 }) {
+    if (!profile) {
+        return null;
+    }
+
+    const faces =
+        profile.face_urls.length > 0 ? profile.face_urls : [...REVIEWER_FACES];
+
     return (
         <div className="mx-auto max-w-[746px]">
-            <div className="overflow-hidden rounded-[24px] bg-white shadow-sabo-card">
-                <div className="grid gap-4 p-5 sm:grid-cols-[minmax(0,1fr)_minmax(0,1.1fr)] sm:p-6">
+            <button
+                type="button"
+                onClick={onOpenProfile}
+                className={cn(
+                    "w-full overflow-hidden rounded-[15px] bg-[#f8f8f8] text-start shadow-sabo-card",
+                    onOpenProfile
+                        ? "cursor-pointer focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-dark"
+                        : "cursor-default",
+                )}
+            >
+                <div className="grid gap-4 p-5 sm:grid-cols-[minmax(0,325px)_minmax(0,1fr)] sm:p-6">
                     <div className="order-2 text-end sm:order-1">
-                        <h3 className="font-marketing text-[clamp(1.75rem,3vw,2.75rem)] leading-none font-extrabold text-sabo-dark">
+                        <h3 className="font-marketing text-[clamp(1.75rem,3vw,2.375rem)] leading-[1.5] font-extrabold tracking-tight text-sabo-dark">
                             {profile.name}
                         </h3>
-                        <p className="mt-3 text-sm leading-snug font-light text-sabo-dark sm:text-base">
+                        <p className="mt-3 text-[13.64px] leading-[1.2] font-light text-sabo-dark">
                             {profile.bio}
                         </p>
-                        <div className="mt-4 flex items-center justify-end gap-3 rounded-2xl bg-sabo-surface-muted px-3 py-2">
+                        <div className="mt-4 flex items-center justify-between gap-3 rounded-[15px] bg-[#fff7eb] px-3 py-3">
                             <div className="flex -space-x-2 space-x-reverse">
-                                {profile.face_urls.slice(0, 3).map((url) => (
+                                {faces.slice(0, 3).map((url) => (
                                     <img
                                         key={url}
                                         src={url}
                                         alt=""
-                                        className="size-10 rounded-full object-cover ring-2 ring-white"
+                                        onError={marketingPortraitFallback}
+                                        className="size-[45px] rounded-full object-cover ring-2 ring-white"
                                     />
                                 ))}
-                                <span className="flex size-10 items-center justify-center rounded-full bg-sabo-dark text-xs font-bold text-white ring-2 ring-white">
+                                <span className="flex size-[45px] items-center justify-center rounded-full bg-sabo-yellow text-[18px] font-bold text-sabo-dark ring-2 ring-white">
                                     +{profile.extra_faces}
                                 </span>
                             </div>
                             <div className="text-end">
-                                <p className="text-2xl font-extrabold text-sabo-dark">
+                                <p className="inline-flex items-center gap-1 text-[40px] leading-none font-bold text-sabo-dark">
                                     {profile.rating}
+                                    <img
+                                        src="/images/marketing/offer-star.svg"
+                                        alt=""
+                                        className="size-[26px]"
+                                    />
                                 </p>
-                                <p className="text-xs text-sabo-dark/70">
+                                <p className="mt-1 text-[18px] font-light text-sabo-dark">
                                     {profile.rating_count} דירוגים
                                 </p>
                             </div>
                         </div>
-                        <div className="mt-4 flex flex-col gap-2">
-                            <span className="inline-flex items-center justify-center rounded-full bg-sabo-yellow px-6 py-3 text-sm font-medium text-sabo-dark">
+                        <div className="mt-4 flex flex-col gap-3">
+                            <a
+                                href={registerHref}
+                                onClick={(event) => event.stopPropagation()}
+                                className="inline-flex h-[62px] items-center justify-center rounded-full bg-sabo-dark text-[20px] font-medium text-white hover:bg-sabo-black focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow"
+                            >
                                 יצירת קשר
-                            </span>
-                            <span className="inline-flex items-center justify-center rounded-full bg-sabo-dark px-6 py-3 text-sm font-medium text-white">
+                            </a>
+                            <a
+                                href={registerHref}
+                                onClick={(event) => event.stopPropagation()}
+                                className="inline-flex h-[62px] items-center justify-center rounded-full bg-sabo-yellow text-[20px] font-medium text-sabo-dark hover:bg-sabo-black hover:text-white focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-dark"
+                            >
                                 הזמנה לעבודה
-                            </span>
+                            </a>
                         </div>
                     </div>
-                    <div className="order-1 overflow-hidden rounded-2xl bg-sabo-surface-muted sm:order-2">
+                    <div className="order-1 overflow-hidden rounded-[24px] bg-sabo-surface-muted sm:order-2">
                         <img
                             src={profile.photo_url}
                             alt=""
-                            className="h-full max-h-[320px] w-full object-cover"
+                            onError={marketingPortraitFallback}
+                            className="aspect-[325/405] max-h-[405px] w-full object-cover"
                         />
                     </div>
                 </div>
-                <div className="grid gap-3 border-t border-black/5 px-5 py-4 sm:grid-cols-2 sm:px-6">
-                    <div className="rounded-2xl bg-sabo-surface-muted px-4 py-3 text-end">
-                        <p className="text-sm font-bold text-sabo-dark">
+            </button>
+
+            <div
+                dir="ltr"
+                className="relative mx-auto mt-4 flex max-w-[516px] items-stretch justify-center"
+            >
+                <div className="flex min-h-[71px] flex-1 items-center gap-3 rounded-s-full bg-[#f3f4f5] pe-6 ps-3">
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-white">
+                        <img
+                            src="/images/marketing/seniority-bars.svg"
+                            alt=""
+                            className="h-6 w-[23px]"
+                        />
+                    </span>
+                    <div className="text-end" dir="rtl">
+                        <p className="text-[20px] leading-none font-medium text-sabo-dark">
                             {profile.joined_label}
                         </p>
-                        <p className="mt-1 text-xs text-sabo-dark/70">
+                        <p className="mt-1 text-[12px] leading-none font-light text-sabo-dark">
                             {profile.joined_date}
                         </p>
                     </div>
-                    <div className="rounded-2xl bg-sabo-surface-muted px-4 py-3 text-end">
-                        <p className="text-sm font-bold text-sabo-dark">
-                            {profile.vehicle}
-                        </p>
-                    </div>
+                </div>
+                <div className="absolute top-1/2 left-1/2 z-10 flex size-[50px] -translate-x-1/2 -translate-y-1/2 items-center justify-center rounded-full bg-sabo-red shadow-sabo-card">
+                    <img
+                        src="/images/marketing/offer-arrow.svg"
+                        alt=""
+                        className="h-3.5 w-5 brightness-0 invert"
+                    />
+                </div>
+                <div className="flex min-h-[71px] flex-1 items-center justify-end gap-3 rounded-e-full bg-sabo-red pe-3 ps-6 text-white">
+                    <p
+                        dir="rtl"
+                        className="text-end text-[20px] leading-tight font-medium whitespace-pre-line"
+                    >
+                        {profile.vehicle.includes("\n")
+                            ? profile.vehicle
+                            : profile.vehicle.replace(" עד ", "\nעד ")}
+                    </p>
+                    <span className="flex size-12 shrink-0 items-center justify-center rounded-full bg-[#f3f4f5]">
+                        <img
+                            src="/images/marketing/bus-mini.svg"
+                            alt=""
+                            className="size-[35px]"
+                        />
+                    </span>
                 </div>
             </div>
         </div>

@@ -87,9 +87,9 @@ final class AdvertiserPageMock
                 ],
                 'tenure_years' => 2,
                 'face_urls' => [
-                    '/images/marketing/figma/courier-yaakov.jpg',
-                    '/images/marketing/figma/courier-samar.jpg',
-                    '/images/marketing/figma/courier-dana.jpg',
+                    '/images/marketing/how/face-reviewer-1.png',
+                    '/images/marketing/how/face-reviewer-2.png',
+                    '/images/marketing/how/face-reviewer-3.png',
                 ],
             ],
             [
@@ -132,9 +132,9 @@ final class AdvertiserPageMock
                 ],
                 'tenure_years' => 3,
                 'face_urls' => [
-                    '/images/marketing/figma/courier-uri.jpg',
-                    '/images/marketing/figma/courier-samar.jpg',
-                    '/images/marketing/figma/courier-dana.jpg',
+                    '/images/marketing/how/face-reviewer-1.png',
+                    '/images/marketing/how/face-reviewer-2.png',
+                    '/images/marketing/how/face-reviewer-3.png',
                 ],
             ],
             [
@@ -176,9 +176,9 @@ final class AdvertiserPageMock
                 ],
                 'tenure_years' => 4,
                 'face_urls' => [
-                    '/images/marketing/figma/courier-uri.jpg',
-                    '/images/marketing/figma/courier-yaakov.jpg',
-                    '/images/marketing/figma/courier-dana.jpg',
+                    '/images/marketing/how/face-reviewer-1.png',
+                    '/images/marketing/how/face-reviewer-2.png',
+                    '/images/marketing/how/face-reviewer-3.png',
                 ],
             ],
             [
@@ -220,9 +220,9 @@ final class AdvertiserPageMock
                 ],
                 'tenure_years' => 1,
                 'face_urls' => [
-                    '/images/marketing/figma/courier-uri.jpg',
-                    '/images/marketing/figma/courier-yaakov.jpg',
-                    '/images/marketing/figma/courier-samar.jpg',
+                    '/images/marketing/how/face-reviewer-1.png',
+                    '/images/marketing/how/face-reviewer-2.png',
+                    '/images/marketing/how/face-reviewer-3.png',
                 ],
             ],
             [
@@ -261,8 +261,9 @@ final class AdvertiserPageMock
                 ],
                 'tenure_years' => 1,
                 'face_urls' => [
-                    '/images/marketing/figma/courier-uri.jpg',
-                    '/images/marketing/figma/courier-dana.jpg',
+                    '/images/marketing/how/face-reviewer-1.png',
+                    '/images/marketing/how/face-reviewer-2.png',
+                    '/images/marketing/how/face-reviewer-3.png',
                 ],
             ],
             [
@@ -302,8 +303,9 @@ final class AdvertiserPageMock
                 ],
                 'tenure_years' => 5,
                 'face_urls' => [
-                    '/images/marketing/figma/courier-uri.jpg',
-                    '/images/marketing/figma/courier-dana.jpg',
+                    '/images/marketing/how/face-reviewer-1.png',
+                    '/images/marketing/how/face-reviewer-2.png',
+                    '/images/marketing/how/face-reviewer-3.png',
                 ],
             ],
         ];

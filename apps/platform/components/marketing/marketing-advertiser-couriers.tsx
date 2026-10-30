@@ -592,6 +592,14 @@ function AdvertiserCourierCard({
                     <img
                         src={courier.card_image_url || courier.photo_url}
                         alt=""
+                        onError={(event) => {
+                            const img = event.currentTarget;
+                            if (img.dataset.fallbackApplied === "1") {
+                                return;
+                            }
+                            img.dataset.fallbackApplied = "1";
+                            img.src = "/images/marketing/courier-portrait.jpg";
+                        }}
                         className="absolute inset-0 size-full object-cover"
                     />
                 </div>
