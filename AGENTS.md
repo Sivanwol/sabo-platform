@@ -33,8 +33,8 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Never remove the last remaining superuser via staff CLI
 - Prefer clear, labeled staff UI explanations; avoid opaque A/B choices and copy that implies history can rewind in place
 - Content editor layout: definition, main settings, and SEO are tabs above the editor, not a side-by-side pane. Do not add screen-mode switches (הגדרות מסך / מסך ראשי)
-- Never rebuild shared components (the marketing footer included). Reuse the existing component; do not reimplement or restyle it in the editor or preview
-- Marketing footer credit («Built by Devco») is the last element, after the icons and columns
+- Never rebuild shared components (the marketing footer included). Reuse the existing component; do not reimplement or restyle it in the editor or preview. Prefer an icon package (e.g. React Icons) over hand-authored SVGs unless the icon is missing
+- Marketing footer credit («Built by Devco») is the last element, after the icons and columns. Footer contact (email, phone, WhatsApp) always comes from general settings and must remain visible
 - Public pages use the open-source `accessibility` overlay (Hebrew icon toolbar for font size and related tools) on the guest shell. Do not build a custom toolbar. Keyboard and tab access is required across the site
 - Whenever `AGENTS.md` is edited, include it in the commit for the work that edited it. Do not leave a memory update unstaged or for a later commit
 
@@ -43,12 +43,12 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 - Only `apps/domain` may touch Postgres; backoffice and platform-api must not run direct DB queries
 - Domain owns data/queries only — no mail or production mail-provider keys. Mail is requestor-owned: backoffice/platform fetch domain data, then platform-api sends over gRPC; retries and delivery status live in platform-api. Templates live in platform-api (admin vs platform); local/develop uses the default server mailer (Mailpit), never Resend; production is Resend/SendGrid (SES/AWS out of scope)
 - Railway PR environments share the `develop` database — do not provision a copied DB per PR
-- Run migrations on the domain service/instance only
+- Run migrations on the domain service/instance only; CD/deploy should clear app caches (e.g. OPcache) so instances do not serve stale code
 - Canonical GitHub repo is `sabo-platform`; `sabo-simple-board` is archived legacy; `simple_deliver_platform` is legacy naming — point Graphify/tooling at `sabo-platform` and ignore legacy names when wiring new services
-- `apps/platform` is the Railway `platform-web` service (Next.js); backoffice `/` redirects to `/admin`
+- `apps/platform` is the Railway `platform-web` service (Next.js); advertiser (מפרסם) landing is `/esek`; backoffice `/` redirects to `/admin`; support PostHog (Cloud EU) and Sentry; prefer Motion (`motion.dev`) for UI motion where useful
 - After PHP/Node security releases, pin patched versions in Dockerfiles and CI, and confirm Railway `develop` services are running that pin — do not leave floating majors
 - `platform-api` is JSON/API-only (empty web index); use Clockwork/API debugging, not a web UI
 - Propagate correlation/`SOURCE` IDs across platform → platform-api → domain (and schedulers) for observability
-- Next.js platform should support PostHog (Cloud EU) and Sentry; prefer Motion (`motion.dev`) for UI motion where useful
-- Content page version restore is append-only: recovering an old revision creates a new restore revision — it does not rewind history to the old version in place
+- Public CMS/content pages are slug-routed; staff preview must render without the editor shell; backoffice CMS links use the public platform URL, not localhost
+- Content page versions are append-only: restore creates a new revision rather than rewinding in place; live edit supports jumping versions for preview and prompts to create a new version when editing from a point
 - Platform Docker dev serves `node_modules` from the `platform_node_modules` volume, so a host install does not update the running app. A `node_modules` directory inside bind-mounted `packages/content-blocks` makes Turbopack reload-loop

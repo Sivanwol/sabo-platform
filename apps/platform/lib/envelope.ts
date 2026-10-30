@@ -11,7 +11,8 @@ export type Envelope<T> = {
 /** Reads the envelope and branches on the generated service code. */
 export function readEnvelope<T>(body: Envelope<T>, expected: number): T {
     if (body.service !== expected || !body.status || body.data === null) {
-        throw new Error(body.errors[0]?.code ?? "INTERNAL");
+        // Deploy races and HTML/404 proxies often omit `errors` entirely.
+        throw new Error(body.errors?.[0]?.code ?? "INTERNAL");
     }
     return body.data;
 }

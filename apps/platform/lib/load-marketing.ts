@@ -336,7 +336,14 @@ async function fetchMarketing<T>(
         headers: correlationHeaders(),
         next: { tags: ["marketing"] },
     });
-    const body = (await response.json()) as Envelope<T>;
+
+    let body: Envelope<T>;
+    try {
+        body = (await response.json()) as Envelope<T>;
+    } catch {
+        throw new Error(`marketing ${path} returned non-JSON (${response.status})`);
+    }
+
     const data = readEnvelope(body, service);
 
     return schema.parse(data);
@@ -379,4 +386,26 @@ export async function fetchMarketingCouriersClient(): Promise<MarketingCourierPa
     const data = readEnvelope(body, ServiceCode.GUEST_MARKETING_COURIER_SHOW);
 
     return marketingCourierPayloadSchema.parse(data);
+}
+
+/** Browser-visible fetch for /esek — same host-mapped URL as couriers. */
+export async function fetchMarketingAdvertiserClient(): Promise<MarketingAdvertiserPayload> {
+    const base = process.env.NEXT_PUBLIC_PLATFORM_API_URL;
+
+    if (!base) {
+        throw new Error("NEXT_PUBLIC_PLATFORM_API_URL is not configured");
+    }
+
+    const response = await fetch(`${base}/api/marketing/advertiser`);
+    let body: Envelope<MarketingAdvertiserPayload>;
+    try {
+        body = (await response.json()) as Envelope<MarketingAdvertiserPayload>;
+    } catch {
+        throw new Error(
+            `marketing /api/marketing/advertiser returned non-JSON (${response.status})`,
+        );
+    }
+    const data = readEnvelope(body, ServiceCode.GUEST_MARKETING_ADVERTISER_SHOW);
+
+    return marketingAdvertiserPayloadSchema.parse(data);
 }
