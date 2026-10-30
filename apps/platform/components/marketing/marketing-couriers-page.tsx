@@ -92,6 +92,7 @@ export function MarketingCouriersPage({
                         section={data.packages.section}
                         promo={data.promo}
                         routes={routes}
+                        compareHref={`${routes.advertisers}#prices`}
                     />
                     <MarketingQuestions faqs={data.faqs} />
                     <MarketingCtaBanner routes={routes} variant="courier" />

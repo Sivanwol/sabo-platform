@@ -50,29 +50,33 @@ export function MarketingFooter({
         {
             title: t('marketing.footer.columns.system'),
             links: [
-                { label: t('marketing.nav.about'), href: '#about' },
-                { label: t('marketing.nav.how'), href: '#how' },
+                { label: t('marketing.nav.about'), href: '/#about' },
+                { label: t('marketing.nav.how'), href: '/#how' },
                 {
                     label: t('marketing.footer.links.pricesAndPlans'),
-                    href: '#prices',
+                    href: '/#prices',
                 },
-                { label: t('marketing.nav.faq'), href: '#faq' },
+                { label: t('marketing.nav.faq'), href: '/#faq' },
             ],
         },
         {
             title: t('marketing.footer.columns.advertisers'),
             links: [
                 {
+                    label: t('marketing.footer.links.advertiserPage'),
+                    href: routes.advertisers,
+                },
+                {
                     label: t('marketing.footer.links.publishShipment'),
                     href: routes.registerBusiness,
                 },
                 {
                     label: t('marketing.footer.links.availableCouriers'),
-                    href: '#couriers',
+                    href: `${routes.advertisers}#couriers`,
                 },
                 {
                     label: t('marketing.footer.links.firstPublishGuide'),
-                    href: '#how',
+                    href: `${routes.advertisers}#how`,
                 },
             ],
         },
@@ -81,7 +85,7 @@ export function MarketingFooter({
             links: [
                 {
                     label: t('marketing.footer.links.courierPage'),
-                    href: routes.registerCourier,
+                    href: routes.couriers,
                 },
                 {
                     label: t('marketing.footer.links.openJobs'),
@@ -89,7 +93,7 @@ export function MarketingFooter({
                 },
                 {
                     label: t('marketing.footer.links.howToBid'),
-                    href: '#how',
+                    href: `${routes.couriers}#how`,
                 },
             ],
         },

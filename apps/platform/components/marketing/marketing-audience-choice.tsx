@@ -48,7 +48,7 @@ export function MarketingAudienceChoice({
                     <ChoiceButton
                         tone="yellow"
                         active={audience === 'customer'}
-                        href={routes.registerBusiness}
+                        href={routes.advertisers}
                         onSelect={(source) =>
                             onAudienceChange('customer', source)
                         }

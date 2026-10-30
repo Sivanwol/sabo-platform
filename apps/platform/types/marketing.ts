@@ -168,7 +168,7 @@ export type MarketingHowItWorksStepKey = "register" | "offers" | "earn";
 
 export type MarketingHowItWorksOption = {
     label: string;
-    image_url: string;
+    image_url?: string;
     description?: string;
 };
 

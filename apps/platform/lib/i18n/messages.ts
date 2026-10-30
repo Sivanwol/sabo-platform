@@ -973,6 +973,7 @@ const he = {
                 },
                 links: {
                     pricesAndPlans: 'מחירים ומסלולים',
+                    advertiserPage: 'עמוד המפרסמים',
                     publishShipment: 'פרסום משלוח',
                     availableCouriers: 'שליחים זמינים',
                     firstPublishGuide: 'מדריך פרסום ראשון',

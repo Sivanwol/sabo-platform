@@ -181,8 +181,17 @@ class MarketingApiTest extends TestCase
         $response->assertJsonPath('data.how_it_works.steps.0.key', 'register');
         $response->assertJsonPath('data.how_it_works.steps.0.card_title', 'מפרסמים משלוח');
         $response->assertJsonPath('data.how_it_works.steps.0.options.0.label', 'בודד');
+        $response->assertJsonMissingPath('data.how_it_works.steps.0.options.0.image_url');
         $response->assertJsonPath('data.how_it_works.steps.1.offer_courier_ids.0', 'adv-courier-uri');
         $response->assertJsonPath('data.how_it_works.steps.2.chosen_courier_id', 'adv-courier-yaakov');
+        $response->assertJsonPath(
+            'data.couriers_pool.0.photo_url',
+            '/images/marketing/how/face-1.png',
+        );
+        $response->assertJsonPath(
+            'data.vehicle_types.0.icon_url',
+            '/images/marketing/ad-icon-bike.svg',
+        );
         $response->assertJsonPath('data.ad_preview.offers.0.courier_id', 'adv-courier-uri');
         $response->assertJsonPath('data.ad_preview.offers.3.lowest_price', true);
         $response->assertJsonPath('data.couriers_pool.0.id', 'adv-courier-uri');

@@ -51,9 +51,9 @@ final class AdvertiserPageMock
                 'name' => 'אורי מזרחי',
                 'city' => 'תל אביב',
                 'bio' => 'שלום! אני אורי, שליח עם ניסיון של כמה שנים בתחום. חשוב לי שכל משלוח יגיע בזמן, בצורה בטוחה ושלמה. עובד באזור תל אביב והמרכז, זמין גם למשלוחים דחופים.',
-                'photo_url' => '/images/marketing/advertiser/courier-uri.png',
-                'card_image_url' => '/images/marketing/advertiser/courier-uri-card.png',
-                'profile_image_url' => '/images/marketing/advertiser/courier-uri.png',
+                'photo_url' => '/images/marketing/how/face-1.png',
+                'card_image_url' => '/images/marketing/courier-card-portrait.jpg',
+                'profile_image_url' => '/images/marketing/how/profile-photo.jpeg',
                 'vehicles' => ['private_car'],
                 'vehicle_label' => 'רכב פרטי',
                 'trips' => '147 משלוחים',
@@ -95,9 +95,9 @@ final class AdvertiserPageMock
                 'name' => 'יעקוב כהן',
                 'city' => 'תל אביב',
                 'bio' => 'שלום! אני יעקב, שליח עם ניסיון של כמה שנים בתחום. חשוב לי שכל משלוח יגיע בזמן, בצורה בטוחה ושלמה. עובד באזור תל אביב והמרכז, זמין גם למשלוחים דחופים.',
-                'photo_url' => '/images/marketing/advertiser/courier-yaakov.png',
-                'card_image_url' => '/images/marketing/advertiser/courier-yaakov-card.png',
-                'profile_image_url' => '/images/marketing/advertiser/courier-yaakov.png',
+                'photo_url' => '/images/marketing/how/face-2.png',
+                'card_image_url' => '/images/marketing/courier-card-portrait.jpg',
+                'profile_image_url' => '/images/marketing/courier-portrait.jpg',
                 'vehicles' => ['small_commercial'],
                 'vehicle_label' => 'מסחרית עד 3.5 טון',
                 'trips' => '147 משלוחים',
@@ -139,9 +139,9 @@ final class AdvertiserPageMock
                 'name' => 'סאמר חדד',
                 'city' => 'חיפה',
                 'bio' => 'שלום! אני סאמר, שליח עם ניסיון של כמה שנים בתחום. עובד באזור חיפה והצפון, זמין גם למשלוחים דחופים.',
-                'photo_url' => '/images/marketing/advertiser/courier-samar.png',
-                'card_image_url' => '/images/marketing/advertiser/courier-samar-card.png',
-                'profile_image_url' => '/images/marketing/advertiser/courier-samar.png',
+                'photo_url' => '/images/marketing/courier-portrait.jpg',
+                'card_image_url' => '/images/marketing/courier-card-portrait.jpg',
+                'profile_image_url' => '/images/marketing/how/profile-photo.jpeg',
                 'vehicles' => ['motorcycle'],
                 'vehicle_label' => 'אופנוע',
                 'trips' => '310 משלוחים',
@@ -182,9 +182,9 @@ final class AdvertiserPageMock
                 'name' => 'דנה לוי',
                 'city' => 'ראשון לציון',
                 'bio' => 'שלום! אני דנה, שליחה עם ניסיון של כמה שנים בתחום. עובדת באזור המרכז והשפלה, זמינה גם למשלוחים דחופים.',
-                'photo_url' => '/images/marketing/advertiser/courier-dana.png',
-                'card_image_url' => '/images/marketing/advertiser/courier-dana-card.png',
-                'profile_image_url' => '/images/marketing/advertiser/courier-dana.png',
+                'photo_url' => '/images/marketing/how/face-1.png',
+                'card_image_url' => '/images/marketing/courier-card-portrait.jpg',
+                'profile_image_url' => '/images/marketing/courier-portrait.jpg',
                 'vehicles' => ['bicycle'],
                 'vehicle_label' => 'אופניים',
                 'trips' => '92 משלוחים',
@@ -225,9 +225,9 @@ final class AdvertiserPageMock
                 'name' => 'נועה ברק',
                 'city' => 'ירושלים',
                 'bio' => 'שלום! אני נועה, שליחה באזור ירושלים. זמינה למשלוחים קלים ובינוניים.',
-                'photo_url' => '/images/marketing/advertiser/courier-noa.png',
-                'card_image_url' => '/images/marketing/advertiser/courier-noa-card.png',
-                'profile_image_url' => '/images/marketing/advertiser/courier-noa.png',
+                'photo_url' => '/images/marketing/how/face-2.png',
+                'card_image_url' => '/images/marketing/courier-card-portrait.jpg',
+                'profile_image_url' => '/images/marketing/how/profile-photo.jpeg',
                 'vehicles' => ['private_car'],
                 'vehicle_label' => 'רכב פרטי',
                 'trips' => '64 משלוחים',
@@ -265,9 +265,9 @@ final class AdvertiserPageMock
                 'name' => 'עמית שלו',
                 'city' => 'תל אביב',
                 'bio' => 'שלום! אני עמית, מוביל עם משאית באזור המרכז. מתמחה בהובלות כבדות.',
-                'photo_url' => '/images/marketing/advertiser/courier-amit.png',
-                'card_image_url' => '/images/marketing/advertiser/courier-amit-card.png',
-                'profile_image_url' => '/images/marketing/advertiser/courier-amit.png',
+                'photo_url' => '/images/marketing/courier-portrait.jpg',
+                'card_image_url' => '/images/marketing/courier-card-portrait.jpg',
+                'profile_image_url' => '/images/marketing/courier-portrait.jpg',
                 'vehicles' => ['truck_standard'],
                 'vehicle_label' => 'משאית רגילה',
                 'trips' => '210 משלוחים',
@@ -337,21 +337,19 @@ final class AdvertiserPageMock
                     'cta_label' => 'פרסום משלוח',
                     'dialog_title' => 'איך אפשר לפרסם משלוח?',
                     'dialog_subtitle' => 'בחרו את סוג הפרסום שמתאים לכם',
+                    // Figma 526:1867 — text-only option cards (no product images).
                     'options' => [
                         [
                             'label' => 'בודד',
-                            'description' => 'משלוח בודד \ הובלה בודדת \ איסוף בודד',
-                            'image_url' => '/images/marketing/advertiser/publish-single.png',
+                            'description' => 'משלוח בודד | הובלה בודדת | איסוף בודד',
                         ],
                         [
                             'label' => 'רשימת משלוחים',
-                            'description' => 'רשימת משלוחים קלים \ משאות כבדים - מערכת \ רשימת איסופים',
-                            'image_url' => '/images/marketing/advertiser/publish-list.png',
+                            'description' => 'רשימת משלוחים קלים | משאות כבדים - מערכת | רשימת איסופים',
                         ],
                         [
                             'label' => 'משרה',
-                            'description' => 'מודעה למשרה קבועה \ חלקית \ פר משלוח \ לפי שעה',
-                            'image_url' => '/images/marketing/advertiser/publish-job.png',
+                            'description' => 'מודעה למשרה קבועה | חלקית | פר משלוח | לפי שעה',
                         ],
                     ],
                 ],
@@ -384,7 +382,7 @@ final class AdvertiserPageMock
                         'vehicle' => $chosen['vehicle_label'],
                         'joined_label' => $chosen['joined_label'],
                         'joined_date' => $chosen['joined_date'],
-                        'photo_url' => $chosen['photo_url'],
+                        'photo_url' => $chosen['profile_image_url'],
                         'face_urls' => $chosen['face_urls'],
                     ],
                 ],
@@ -559,11 +557,21 @@ final class AdvertiserPageMock
             $types[] = [
                 'id' => $id,
                 'label' => $label,
-                'icon_url' => '/images/marketing/advertiser/vehicles/'.$id.'.svg',
+                'icon_url' => self::vehicleIconUrl($id),
             ];
         }
 
         return $types;
+    }
+
+    private static function vehicleIconUrl(string $id): string
+    {
+        return match (true) {
+            $id === 'bicycle' => '/images/marketing/ad-icon-bike.svg',
+            $id === 'motorcycle', $id === 'rickshaw' => '/images/marketing/offer-vehicle.svg',
+            str_starts_with($id, 'truck_') => '/images/marketing/offer-vehicle.svg',
+            default => '/images/marketing/ad-icon-car.svg',
+        };
     }
 
     /**

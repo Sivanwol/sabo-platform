@@ -181,7 +181,7 @@ export const marketingHomePayloadSchema = z.object({
 
 const howItWorksOptionSchema = z.object({
     label: z.string(),
-    image_url: z.string(),
+    image_url: z.string().optional(),
     description: z.string().optional(),
 });
 

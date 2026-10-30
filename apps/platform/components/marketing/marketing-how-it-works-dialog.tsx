@@ -191,17 +191,33 @@ export function MarketingHowItWorksDialog({
 function RegisterOptions({
     options,
 }: {
-    options: Array<{ label: string; image_url: string; description?: string }>;
+    options: Array<{
+        label: string;
+        image_url?: string;
+        description?: string;
+    }>;
 }) {
+    const textOnly = options.every((option) => !option.image_url);
+
     return (
         <ul className="mx-auto flex max-w-[554px] flex-col gap-5">
             {options.map((option) => (
                 <li
                     key={option.label}
-                    className="flex min-h-[120px] items-center justify-between gap-4 rounded-[23px] bg-white px-5 py-4 shadow-sabo-card sm:min-h-[173px]"
+                    className={
+                        textOnly
+                            ? "flex min-h-[120px] flex-col justify-center gap-2 rounded-[23px] bg-white px-6 py-5 text-end shadow-sabo-card sm:min-h-[140px]"
+                            : "flex min-h-[120px] items-center justify-between gap-4 rounded-[23px] bg-white px-5 py-4 shadow-sabo-card sm:min-h-[173px]"
+                    }
                 >
                     <span className="min-w-0">
-                        <span className="block text-[clamp(1.125rem,2vw,1.9rem)] font-medium text-sabo-dark/80">
+                        <span
+                            className={
+                                textOnly
+                                    ? "block text-[clamp(1.5rem,2.5vw,2rem)] font-bold text-sabo-dark"
+                                    : "block text-[clamp(1.125rem,2vw,1.9rem)] font-medium text-sabo-dark/80"
+                            }
+                        >
                             {option.label}
                         </span>
                         {option.description ? (
@@ -210,11 +226,13 @@ function RegisterOptions({
                             </span>
                         ) : null}
                     </span>
-                    <img
-                        src={option.image_url}
-                        alt=""
-                        className="h-[min(128px,28vw)] w-auto max-w-[38%] object-contain"
-                    />
+                    {option.image_url ? (
+                        <img
+                            src={option.image_url}
+                            alt=""
+                            className="h-[min(128px,28vw)] w-auto max-w-[38%] object-contain"
+                        />
+                    ) : null}
                 </li>
             ))}
         </ul>

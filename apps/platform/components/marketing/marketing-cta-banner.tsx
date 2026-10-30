@@ -52,7 +52,7 @@ export function MarketingCtaBanner({
                   heading: t('marketing.ctaBanner.heading'),
                   subheading: t('marketing.ctaBanner.subheading'),
                   yellow: {
-                      href: routes.registerBusiness,
+                      href: routes.advertisers,
                       label: t('marketing.ctaBanner.publishShipment'),
                   },
                   dark: {

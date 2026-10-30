@@ -128,7 +128,7 @@ export function MarketingHeader({
                                     {t('marketing.header.iAmCourier')}
                                 </Link>
                                 <Link
-                                    href={routes.registerBusiness}
+                                    href={routes.advertisers}
                                     className={cn(
                                         'shrink-0 bg-sabo-black px-3 py-2.5 text-center text-white sm:px-5 md:px-8 md:py-3',
                                         FOCUS,
