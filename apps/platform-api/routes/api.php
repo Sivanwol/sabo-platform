@@ -25,11 +25,19 @@ Route::middleware('guard:guest')->group(function () {
             'key' => $row['key'] ?? $key,
             'title' => $row['title'] ?? '',
             'description' => $row['description'] ?? '',
+            'keywords' => $row['keywords'] ?? '',
+            'canonical' => $row['canonical'] ?? '',
+            'robots' => $row['robots'] ?? '',
+            'og_title' => $row['og_title'] ?? '',
+            'og_description' => $row['og_description'] ?? '',
+            'og_image' => $row['og_image'] ?? '',
+            'twitter_card' => $row['twitter_card'] ?? '',
         ]);
     })->service(ServiceCode::GuestSeoPageShow)->name('guest.seo.show');
 
     Route::get('marketing/home', [MarketingController::class, 'home'])->service(ServiceCode::GuestMarketingHomeShow)->name('guest.marketing.home');
     Route::get('marketing/couriers', [MarketingController::class, 'couriers'])->service(ServiceCode::GuestMarketingCourierShow)->name('guest.marketing.couriers');
+    Route::get('marketing/advertiser', [MarketingController::class, 'advertiser'])->service(ServiceCode::GuestMarketingAdvertiserShow)->name('guest.marketing.advertiser');
     Route::get('marketing/deliveries', [MarketingController::class, 'deliveries'])->service(ServiceCode::GuestMarketingDeliveriesList)->name('guest.marketing.deliveries');
 
     Route::get('content/pages/{slug}', [ContentController::class, 'show'])->service(ServiceCode::GuestContentPageShow)->name('guest.content.show');

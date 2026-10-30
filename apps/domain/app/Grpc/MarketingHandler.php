@@ -73,6 +73,23 @@ final class MarketingHandler
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>
      */
+    public function getAdvertiserPayload(array $payload): array
+    {
+        $this->log->begin('marketing.advertiser', []);
+        $result = [
+            'shared' => $this->shared($payload),
+            'faqs' => $this->faqs(FaqPlacement::AdvertiserQuestions),
+            'faq_highlights' => $this->faqs(FaqPlacement::AdvertiserHighlights),
+        ];
+        $this->log->end('marketing.advertiser', 'ok');
+
+        return $result;
+    }
+
+    /**
+     * @param  array<string, mixed>  $payload
+     * @return array<string, mixed>
+     */
     public function listDeliveries(array $payload): array
     {
         return $this->deliveries(
@@ -286,17 +303,19 @@ final class MarketingHandler
     }
 
     /**
-     * @return list<array{id: string, name: string}>
+     * @return list<array{id: string, name: string, lat: float|null, lng: float|null}>
      */
     private function allCities(): array
     {
         return City::query()
             ->where('status', 'active')
             ->orderBy('name')
-            ->get(['id', 'name'])
+            ->get(['id', 'name', 'latitude', 'longitude'])
             ->map(fn (City $city): array => [
                 'id' => (string) $city->id,
                 'name' => $city->name,
+                'lat' => $city->latitude !== null ? (float) $city->latitude : null,
+                'lng' => $city->longitude !== null ? (float) $city->longitude : null,
             ])
             ->values()
             ->all();
@@ -510,6 +529,8 @@ final class MarketingHandler
                 'price_note' => (string) ($monthly['price_note'] ?? $package['price_note'] ?? ''),
                 'features' => array_values(array_map('strval', $package['features'] ?? [])),
                 'cta_label' => (string) ($package['cta_label'] ?? ''),
+                'details_label' => (string) ($package['details_label'] ?? ''),
+                'details_url' => (string) ($package['details_url'] ?? ''),
                 'featured' => (bool) ($package['featured'] ?? false),
                 'badge_label' => (string) ($package['badge_label'] ?? ''),
                 'pricing' => $pricing,

@@ -67,16 +67,19 @@ export function recommendationsForBoard(
 type MarketingRecommendationsProps = {
     audience: MarketingAudience;
     recommendations: MarketingRecommendationItem[];
+    /** /esek shows the block regardless of audience. */
+    alwaysShow?: boolean;
 };
 
 export function MarketingRecommendations({
     audience,
     recommendations,
+    alwaysShow = false,
 }: MarketingRecommendationsProps) {
     
     const [page, setPage] = useState(0);
 
-    if (!shouldShowMarketingRecommendations(audience)) {
+    if (!alwaysShow && !shouldShowMarketingRecommendations(audience)) {
         return <section id="about" className="sr-only" aria-hidden="true" />;
     }
 

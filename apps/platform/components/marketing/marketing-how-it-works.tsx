@@ -3,9 +3,14 @@
 import { useState } from "react";
 import { t } from "@/lib/i18n/he";
 
-import { MarketingHowItWorksDialog } from "@/components/marketing/marketing-how-it-works-dialog";
+import { CourierProfileDialog } from "@/components/marketing/courier-profile-dialog";
+import {
+    MarketingHowItWorksDialog,
+    type AdvertiserHowItWorks,
+} from "@/components/marketing/marketing-how-it-works-dialog";
 import { MarketingPillLink } from "@/components/marketing/marketing-header";
 import { howItWorksStepKeyAt } from "@/lib/how-it-works-steps";
+import type { MarketingAdvertiserCourier } from "@/lib/load-marketing";
 import type {
     MarketingAudience,
     MarketingHowItWorks,
@@ -39,12 +44,21 @@ export function MarketingHowItWorks({
     audience,
     routes,
     howItWorks,
+    advertiserCouriers,
 }: {
     audience: MarketingAudience;
     routes: MarketingHomeRoutes;
     howItWorks?: MarketingHowItWorks;
+    /** Set on /esek: cards use the API copy and the popups read couriers_pool. */
+    advertiserCouriers?: MarketingAdvertiserCourier[];
 }) {
     const isCourier = audience === "courier";
+    const [profileId, setProfileId] = useState<string | null>(null);
+    const advertiser: AdvertiserHowItWorks | undefined = advertiserCouriers
+        ? { couriers: advertiserCouriers, onOpenCourier: setProfileId }
+        : undefined;
+    const profileCourier =
+        advertiserCouriers?.find((courier) => courier.id === profileId) ?? null;
     const [openKey, setOpenKey] = useState<MarketingHowItWorksStepKey | null>(
         null,
     );
@@ -62,7 +76,7 @@ export function MarketingHowItWorks({
         mark: STEP_MARKS[index] ?? STEP_MARKS[0],
     }));
     const steps =
-        isCourier && courierSteps.length === 3
+        (isCourier || advertiser) && courierSteps.length === 3
             ? courierSteps
             : isCourier
               ? [
@@ -210,7 +224,15 @@ export function MarketingHowItWorks({
                 <MarketingHowItWorksDialog
                     step={openStep}
                     routes={routes}
+                    advertiser={advertiser}
                     onClose={() => setOpenKey(null)}
+                />
+            ) : null}
+            {advertiser ? (
+                <CourierProfileDialog
+                    courier={profileCourier}
+                    registerHref={routes.registerBusiness}
+                    onClose={() => setProfileId(null)}
                 />
             ) : null}
         </section>

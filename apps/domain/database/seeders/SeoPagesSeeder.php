@@ -15,6 +15,11 @@ class SeoPagesSeeder extends Seeder
         foreach ([
             ['key' => 'home', 'title' => 'Sabo', 'description' => 'משלוחים חכמים לעסקים ושליחים'],
             ['key' => 'landing.shaliach', 'title' => 'Sabo לשליחים', 'description' => 'הצטרף כשליח לפלטפורמת Sabo'],
+            [
+                'key' => 'landing.esek',
+                'title' => 'Sabo לעסקים ומפרסמים',
+                'description' => 'כל פתרונות השילוח וההובלה במקום אחד — פרסמו משלוח וקבלו הצעות משליחים באזורכם.',
+            ],
         ] as $row) {
             SeoPage::query()->updateOrCreate(
                 ['key' => $row['key']],

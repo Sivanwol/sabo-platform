@@ -1,6 +1,6 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useEffect, useState } from 'react';
 import { t } from '@/lib/i18n/he';
 
@@ -62,45 +62,49 @@ export function CourierFaqHighlights({ items }: { items: MarketingFaqItem[] }) {
                     */}
                     <div className="mt-8 flex flex-col gap-8 lg:mt-12 lg:grid lg:grid-cols-2 lg:items-end lg:gap-10">
                         <div className="mt-[min(125px,30vw)] w-full min-w-0 lg:col-start-2 lg:row-start-1">
-                            <motion.article
-                                key={selected?.id ?? 'default'}
-                                initial={reduceMotion ? false : { opacity: 0 }}
-                                animate={{ opacity: 1 }}
-                                transition={{ duration: 0.28 }}
-                                className="relative flex min-h-[340px] flex-col justify-end rounded-sabo-card bg-white px-5 pb-7 text-sabo-black shadow-sabo-card sm:px-10 sm:pb-9 lg:min-h-[500px]"
-                            >
-                                <img
-                                    src={
-                                        selected?.image_url ||
-                                        '/images/marketing/courier/faq-default.png'
-                                    }
-                                    alt=""
-                                    aria-hidden
-                                    className="pointer-events-none absolute inset-x-0 -top-[min(125px,30vw)] mx-auto max-h-[min(432px,70vw)] max-w-[88%] object-contain select-none"
-                                />
-                                {selected ? (
-                                    <>
-                                        <h3 className="text-xl leading-tight font-bold text-sabo-black md:text-[35px]">
-                                            {selected.question}
-                                        </h3>
-                                        <p className="mt-3 text-base leading-[130%] font-light text-sabo-black md:text-[22px]">
-                                            {selected.answer}
-                                        </p>
-                                    </>
-                                ) : (
-                                    <>
-                                        <h3 className="text-xl leading-tight font-bold text-sabo-black md:text-[35px]">
-                                            {t('marketing.faq.cardHeading')}
-                                        </h3>
-                                        <p className="mt-3 text-base leading-[150%] font-normal whitespace-pre-line text-sabo-black md:text-lg">
-                                            {t('marketing.faq.cardStats')}
-                                        </p>
-                                        <p className="mt-3 text-sm leading-[150%] font-light text-sabo-gray md:text-base">
-                                            {t('marketing.faq.cardNote')}
-                                        </p>
-                                    </>
-                                )}
-                            </motion.article>
+                            {/* Fade the old card out, then the new one in. */}
+                            <AnimatePresence mode="wait">
+                                <motion.article
+                                    key={selected?.id ?? 'default'}
+                                    initial={reduceMotion ? false : { opacity: 0 }}
+                                    animate={{ opacity: 1 }}
+                                    exit={reduceMotion ? undefined : { opacity: 0 }}
+                                    transition={{ duration: reduceMotion ? 0 : 0.2 }}
+                                    className="relative flex min-h-[340px] flex-col justify-end rounded-sabo-card bg-white px-5 pb-7 text-sabo-black shadow-sabo-card sm:px-10 sm:pb-9 lg:min-h-[500px]"
+                                >
+                                    <img
+                                        src={
+                                            selected?.image_url ||
+                                            '/images/marketing/courier/faq-default.png'
+                                        }
+                                        alt=""
+                                        aria-hidden
+                                        className="pointer-events-none absolute inset-x-0 -top-[min(125px,30vw)] mx-auto max-h-[min(432px,70vw)] max-w-[88%] object-contain select-none"
+                                    />
+                                    {selected ? (
+                                        <>
+                                            <h3 className="text-xl leading-tight font-bold text-sabo-black md:text-[35px]">
+                                                {selected.question}
+                                            </h3>
+                                            <p className="mt-3 text-base leading-[130%] font-light text-sabo-black md:text-[22px]">
+                                                {selected.answer}
+                                            </p>
+                                        </>
+                                    ) : (
+                                        <>
+                                            <h3 className="text-xl leading-tight font-bold text-sabo-black md:text-[35px]">
+                                                {t('marketing.faq.cardHeading')}
+                                            </h3>
+                                            <p className="mt-3 text-base leading-[150%] font-normal whitespace-pre-line text-sabo-black md:text-lg">
+                                                {t('marketing.faq.cardStats')}
+                                            </p>
+                                            <p className="mt-3 text-sm leading-[150%] font-light text-sabo-gray md:text-base">
+                                                {t('marketing.faq.cardNote')}
+                                            </p>
+                                        </>
+                                    )}
+                                </motion.article>
+                            </AnimatePresence>
                         </div>
 
                         <div className="flex w-full min-w-0 flex-col gap-5 sm:gap-[35px] lg:col-start-1 lg:row-start-1">

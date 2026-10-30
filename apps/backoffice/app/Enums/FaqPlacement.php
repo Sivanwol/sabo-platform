@@ -7,6 +7,8 @@ enum FaqPlacement: string
     case Home = 'home';
     case CourierHighlights = 'courier_highlights';
     case CourierQuestions = 'courier_questions';
+    case AdvertiserHighlights = 'advertiser_highlights';
+    case AdvertiserQuestions = 'advertiser_questions';
 
     public function label(): string
     {
@@ -14,6 +16,8 @@ enum FaqPlacement: string
             self::Home => 'דף הבית',
             self::CourierHighlights => 'שליח — הדגשות',
             self::CourierQuestions => 'שליח — שאלות',
+            self::AdvertiserHighlights => 'מפרסם — הדגשות',
+            self::AdvertiserQuestions => 'מפרסם — שאלות',
         };
     }
 

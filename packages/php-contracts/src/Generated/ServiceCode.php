@@ -14,6 +14,7 @@ enum ServiceCode: int
     case GuestMarketingHomeShow = 1005;
     case GuestMarketingCourierShow = 1006;
     case GuestMarketingDeliveriesList = 1007;
+    case GuestMarketingAdvertiserShow = 1008;
     case GuestContentPageShow = 1100;
     case GuestRouteMap = 1101;
     case GuestFooter = 1102;

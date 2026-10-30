@@ -21,6 +21,13 @@ class CatalogRpcTest extends TestCase
             $table->string('key')->unique();
             $table->string('title');
             $table->text('description')->nullable();
+            $table->string('keywords', 500)->nullable();
+            $table->string('canonical', 500)->nullable();
+            $table->string('robots', 100)->nullable();
+            $table->string('og_title', 160)->nullable();
+            $table->string('og_description', 320)->nullable();
+            $table->string('og_image', 500)->nullable();
+            $table->string('twitter_card', 50)->nullable();
             $table->unsignedInteger('version')->default(1);
             $table->timestamps();
         });
@@ -50,6 +57,13 @@ class CatalogRpcTest extends TestCase
             'key' => 'home',
             'title' => 'Sabo',
             'description' => 'לוח',
+            'keywords' => 'שילוח',
+            'canonical' => 'https://example.com/',
+            'robots' => 'index,follow',
+            'og_title' => 'Sabo OG',
+            'og_description' => 'OG desc',
+            'og_image' => 'https://example.com/og.png',
+            'twitter_card' => 'summary_large_image',
             'version' => 1,
             'created_at' => now(),
             'updated_at' => now(),
@@ -64,5 +78,9 @@ class CatalogRpcTest extends TestCase
         );
 
         $this->assertSame('Sabo', $result['title']);
+        $this->assertSame('שילוח', $result['keywords']);
+        $this->assertSame('https://example.com/', $result['canonical']);
+        $this->assertSame('Sabo OG', $result['og_title']);
+        $this->assertSame('summary_large_image', $result['twitter_card']);
     }
 }

@@ -197,7 +197,7 @@ class MarketingHomeSettings
             $features = collect($package['features'] ?? [])
                 ->map(function (mixed $feature): string {
                     if (is_array($feature)) {
-                        return trim((string) ($feature['feature'] ?? $feature['value'] ?? reset($feature) ?: ''));
+                        return trim((string) ($feature['feature'] ?? $feature['text'] ?? $feature['value'] ?? reset($feature) ?: ''));
                     }
 
                     return trim((string) $feature);
@@ -213,6 +213,8 @@ class MarketingHomeSettings
                 'badge_label' => trim((string) ($package['badge_label'] ?? '')),
                 'features' => $features,
                 'cta_label' => trim((string) ($package['cta_label'] ?? '')),
+                'details_label' => trim((string) ($package['details_label'] ?? '')),
+                'details_url' => trim((string) ($package['details_url'] ?? '')),
                 'pricing' => $this->pricing($package),
             ];
         }

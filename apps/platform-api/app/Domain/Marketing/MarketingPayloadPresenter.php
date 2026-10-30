@@ -51,6 +51,8 @@ final class MarketingPayloadPresenter
             'cities' => array_map(fn (array $city): array => [
                 'id' => (int) ($city['id'] ?? 0),
                 'name' => (string) ($city['name'] ?? ''),
+                'lat' => $this->nullableFloat($city['lat'] ?? null),
+                'lng' => $this->nullableFloat($city['lng'] ?? null),
             ], array_values(array_filter((array) ($shared['cities'] ?? []), 'is_array'))),
             'deliveries' => $this->presentDeliveries((array) ($shared['deliveries'] ?? [])),
             'couriers' => array_map(
@@ -114,6 +116,8 @@ final class MarketingPayloadPresenter
                 'badge_label' => (string) ($package['badge_label'] ?? ''),
                 'features' => array_values(array_map('strval', (array) ($package['features'] ?? []))),
                 'cta_label' => (string) ($package['cta_label'] ?? ''),
+                'details_label' => (string) ($package['details_label'] ?? ''),
+                'details_url' => (string) ($package['details_url'] ?? ''),
                 'pricing' => [
                     'monthly' => $this->priceBlock((array) ($pricing['monthly'] ?? [])),
                     'yearly' => $this->priceBlock((array) ($pricing['yearly'] ?? [])),
@@ -295,5 +299,18 @@ final class MarketingPayloadPresenter
         $trimmed = trim((string) ($value ?? ''));
 
         return $trimmed === '' ? null : $trimmed;
+    }
+
+    private function nullableFloat(mixed $value): ?float
+    {
+        if ($value === null || $value === '') {
+            return null;
+        }
+
+        if (! is_numeric($value)) {
+            return null;
+        }
+
+        return (float) $value;
     }
 }

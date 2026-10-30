@@ -1,6 +1,6 @@
 "use client";
 
-import { useEffect, useMemo, useRef, useState } from "react";
+import { useEffect, useId, useMemo, useRef, useState } from "react";
 import type React from "react";
 
 import { Button } from "@/components/ui/button";
@@ -19,6 +19,10 @@ type CityComboboxProps = {
     placeholder?: string;
     disabled?: boolean;
     error?: string;
+    /** Marks the input as the initial focus target inside a modal (see useModalA11y). */
+    autoFocus?: boolean;
+    /** Fired when a city is chosen with the Enter key (the "run the search" gesture). */
+    onCommit?: (cityId: string) => void;
 };
 
 const minimumSearchLength = 2;
@@ -31,19 +35,25 @@ export function CityCombobox({
     placeholder = "בחרו עיר",
     disabled = false,
     error,
+    autoFocus = false,
+    onCommit,
 }: CityComboboxProps) {
+    const listboxId = useId();
+    const [activeIndex, setActiveIndex] = useState(0);
     const [open, setOpen] = useState(false);
-    const [query, setQuery] = useState("");
+    // null = show the selected city's name; string = the user is typing a search.
+    const [draftQuery, setDraftQuery] = useState<string | null>(null);
     const [debouncedQuery, setDebouncedQuery] = useState("");
     const [visibleCount, setVisibleCount] = useState(pageSize);
     const [touched, setTouched] = useState(false);
     const containerRef = useRef<HTMLDivElement>(null);
-    const searchIsReady = debouncedQuery.trim().length >= minimumSearchLength;
 
     const selectedCity = useMemo(
         () => cities.find((city) => String(city.id) === value),
         [cities, value],
     );
+    const query = draftQuery ?? selectedCity?.name ?? "";
+    const searchIsReady = debouncedQuery.trim().length >= minimumSearchLength;
 
     const filteredCities = useMemo(() => {
         if (!searchIsReady) {
@@ -73,18 +83,15 @@ export function CityCombobox({
 
     const visibleCities = filteredCities.slice(0, visibleCount);
     const hasMore = filteredCities.length > visibleCities.length;
+    const optionId = (index: number) => `${listboxId}-option-${index}`;
+    const activeOption = open ? visibleCities[activeIndex] : undefined;
     const showInvalidSelection = touched && value === "" && query.trim() !== "" && !open;
-
-    useEffect(() => {
-        if (selectedCity) {
-            setQuery(selectedCity.name);
-        }
-    }, [selectedCity]);
 
     useEffect(() => {
         const timeout = window.setTimeout(() => {
             setDebouncedQuery(query);
             setVisibleCount(pageSize);
+            setActiveIndex(0);
         }, 250);
 
         return () => window.clearTimeout(timeout);
@@ -106,17 +113,55 @@ export function CityCombobox({
         return () => document.removeEventListener("pointerdown", handlePointerDown);
     }, [open]);
 
-    const handleBlur = () => {
+    useEffect(() => {
+        if (activeOption) {
+            document
+                .getElementById(`${listboxId}-option-${activeIndex}`)
+                ?.scrollIntoView({ block: "nearest" });
+        }
+    }, [activeIndex, activeOption, listboxId]);
+
+    const choose = (city: CityComboboxOption, commit = false) => {
+        onChange(String(city.id));
+        setDraftQuery(null);
         setTouched(true);
         setOpen(false);
 
-        if (selectedCity) {
-            setQuery(selectedCity.name);
-
-            return;
+        if (commit) {
+            onCommit?.(String(city.id));
         }
+    };
 
-        setQuery("");
+    const handleKeyDown = (event: React.KeyboardEvent<HTMLInputElement>) => {
+        if (event.key === "ArrowDown" || event.key === "ArrowUp") {
+            event.preventDefault();
+            setOpen(true);
+
+            if (visibleCities.length > 0) {
+                const step = event.key === "ArrowDown" ? 1 : -1;
+
+                setActiveIndex(
+                    (current) =>
+                        (current + step + visibleCities.length) % visibleCities.length,
+                );
+            }
+        } else if (event.key === "Enter") {
+            if (activeOption) {
+                event.preventDefault();
+                choose(activeOption, true);
+            } else if (selectedCity && onCommit) {
+                event.preventDefault();
+                onCommit(String(selectedCity.id));
+            }
+        } else if (event.key === "Escape" && open) {
+            setOpen(false);
+        }
+    };
+
+    const handleBlur = () => {
+        setTouched(true);
+        setOpen(false);
+        setDraftQuery(null);
     };
 
     return (
@@ -125,13 +170,20 @@ export function CityCombobox({
                 <SearchIcon className="pointer-events-none absolute top-1/2 right-3 size-4 -translate-y-1/2 text-slate-400" />
                 <Input
                     value={query}
+                    data-autofocus={autoFocus || undefined}
+                    role="combobox"
+                    aria-expanded={open}
+                    aria-controls={listboxId}
+                    aria-autocomplete="list"
+                    aria-activedescendant={activeOption ? optionId(activeIndex) : undefined}
                     onFocus={() => setOpen(true)}
                     onBlur={handleBlur}
+                    onKeyDown={handleKeyDown}
                     onChange={(event) => {
                         onChange("");
                         setTouched(true);
                         setOpen(true);
-                        setQuery(event.target.value);
+                        setDraftQuery(event.target.value);
                     }}
                     placeholder={placeholder}
                     className={cn(
@@ -146,6 +198,8 @@ export function CityCombobox({
             {open && (
                 <div className="absolute top-full right-0 left-0 z-50 mt-2 rounded-md border border-slate-200 bg-white p-2 shadow-lg">
                     <div
+                        id={listboxId}
+                        role="listbox"
                         className="max-h-72 overflow-y-auto"
                         onScroll={(event) => {
                             const target = event.currentTarget;
@@ -169,21 +223,23 @@ export function CityCombobox({
                             <CityComboboxNotice>לא נמצאו ערים מתאימות.</CityComboboxNotice>
                         )}
 
-                        {visibleCities.map((city) => {
+                        {visibleCities.map((city, index) => {
                             const selected = String(city.id) === value;
 
                             return (
                                 <button
                                     key={city.id}
+                                    id={optionId(index)}
                                     type="button"
-                                    className="flex w-full items-center justify-between rounded-md px-3 py-2 text-right text-sm hover:bg-slate-100"
+                                    role="option"
+                                    aria-selected={selected}
+                                    tabIndex={-1}
+                                    className={cn(
+                                        "flex w-full items-center justify-between rounded-md px-3 py-2 text-right text-sm hover:bg-slate-100",
+                                        index === activeIndex && "bg-slate-100",
+                                    )}
                                     onMouseDown={(event) => event.preventDefault()}
-                                    onClick={() => {
-                                        onChange(String(city.id));
-                                        setQuery(city.name);
-                                        setTouched(true);
-                                        setOpen(false);
-                                    }}
+                                    onClick={() => choose(city)}
                                 >
                                     <span>{city.name}</span>
                                     {selected ? <CheckIcon className="size-4 text-emerald-600" /> : null}

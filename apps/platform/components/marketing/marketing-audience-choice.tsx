@@ -2,11 +2,15 @@ import Link from 'next/link';
 import { t } from '@/lib/i18n/he';
 
 import { cn } from '@/lib/utils';
-import type { MarketingAudience, MarketingHomeRoutes } from '@/types/marketing';
+import type {
+    MarketingAudience,
+    MarketingAudienceChangeHandler,
+    MarketingHomeRoutes,
+} from '@/types/marketing';
 
 type MarketingAudienceChoiceProps = {
     audience: MarketingAudience;
-    onAudienceChange: (audience: MarketingAudience) => void;
+    onAudienceChange: MarketingAudienceChangeHandler;
     routes: MarketingHomeRoutes;
 };
 
@@ -45,7 +49,9 @@ export function MarketingAudienceChoice({
                         tone="yellow"
                         active={audience === 'customer'}
                         href={routes.registerBusiness}
-                        onSelect={() => onAudienceChange('customer')}
+                        onSelect={(source) =>
+                            onAudienceChange('customer', source)
+                        }
                     >
                         {t('marketing.cta.wantToShip')}
                     </ChoiceButton>
@@ -56,7 +62,7 @@ export function MarketingAudienceChoice({
                         tone="dark"
                         active={audience === 'courier'}
                         href={routes.couriers}
-                        onSelect={() => onAudienceChange('courier')}
+                        onSelect={(source) => onAudienceChange('courier', source)}
                     >
                         {t('marketing.cta.wantToDeliver')}
                     </ChoiceButton>
@@ -76,13 +82,14 @@ function ChoiceButton({
     tone: 'yellow' | 'dark';
     active: boolean;
     href: string;
-    onSelect: () => void;
+    onSelect: (source: HTMLElement) => void;
     children: string;
 }) {
     return (
         <Link
             href={href}
-            onClick={onSelect}
+            data-audience-scroll-anchor=""
+            onClick={(event) => onSelect(event.currentTarget)}
             aria-current={active ? 'true' : undefined}
             className={cn(
                 'flex h-[88px] w-full max-w-[423.5px] items-center justify-center rounded-full px-8 text-center text-2xl leading-none font-medium whitespace-nowrap transition-colors sm:h-[104px] sm:text-[32px] lg:h-[121px] lg:w-auto lg:flex-1 lg:text-[39px]',

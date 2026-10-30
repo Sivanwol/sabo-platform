@@ -1,5 +1,11 @@
 export type MarketingAudience = 'none' | 'customer' | 'courier';
 
+/** Homepage audience toggles may pass the clicked control for scroll anchoring. */
+export type MarketingAudienceChangeHandler = (
+    audience: MarketingAudience,
+    source?: HTMLElement | null,
+) => void;
+
 export type MarketingBillingPeriod = 'monthly' | 'yearly';
 
 export type MarketingPackagePricing = {
@@ -18,6 +24,8 @@ export type MarketingPackage = {
     badge_label: string;
     features: string[];
     cta_label: string;
+    details_label?: string;
+    details_url?: string;
     pricing: Record<MarketingBillingPeriod, MarketingPackagePricing>;
 };
 
@@ -142,7 +150,7 @@ export type MarketingHomePayload = {
     promo?: MarketingPromo;
     faqs: MarketingFaqItem[];
     recommendations: MarketingRecommendationItem[];
-    cities: Array<{ id: number; name: string }>;
+    cities: Array<{ id: number; name: string; lat: number | null; lng: number | null }>;
     deliveries: {
         active_count: number;
         cities: Array<{ id: number; name: string }>;
@@ -161,6 +169,7 @@ export type MarketingHowItWorksStepKey = "register" | "offers" | "earn";
 export type MarketingHowItWorksOption = {
     label: string;
     image_url: string;
+    description?: string;
 };
 
 export type MarketingHowItWorksAd = {
@@ -198,8 +207,13 @@ export type MarketingHowItWorksStep = {
     offer_label?: string;
     take_label?: string;
     send_offer_label?: string;
+    dialog_title?: string;
+    dialog_subtitle?: string;
     options?: MarketingHowItWorksOption[];
     ads?: MarketingHowItWorksAd[];
+    /** Advertiser page: couriers_pool ids behind the offers step and the earn step. */
+    offer_courier_ids?: string[];
+    chosen_courier_id?: string;
     profile?: MarketingHowItWorksProfile;
 };
 
@@ -217,6 +231,8 @@ export type MarketingCourierPayload = MarketingHomePayload & {
 export type MarketingHomeRoutes = {
     home: string;
     couriers: string;
+    advertisers: string;
+    /** Until a real board page exists, point at the deliveries showcase. */
     board: string;
     login: string;
     register: string;

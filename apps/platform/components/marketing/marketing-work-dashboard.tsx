@@ -1,12 +1,13 @@
 'use client';
 
 import Link from 'next/link';
-import { motion, useReducedMotion } from 'motion/react';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { t } from '@/lib/i18n/he';
 
 import { cn } from '@/lib/utils';
 import type {
     MarketingAudience,
+    MarketingAudienceChangeHandler,
     MarketingWorkDashboard as MarketingWorkDashboardData,
 } from '@/types/marketing';
 
@@ -151,7 +152,7 @@ type ResolvedStat = {
 type MarketingWorkDashboardProps = {
     audience: MarketingAudience;
     /** Without it the courier landing page shows no audience chips (Figma 418:483). */
-    onAudienceChange?: (audience: MarketingAudience) => void;
+    onAudienceChange?: MarketingAudienceChangeHandler;
     courierHref?: string;
     workDashboard?: MarketingWorkDashboardData;
 };
@@ -234,40 +235,48 @@ export function MarketingWorkDashboard({
                         <AudienceChip
                             active={audience === 'courier'}
                             href={courierHref}
-                            onClick={() => onAudienceChange('courier')}
+                            onClick={(source) =>
+                                onAudienceChange('courier', source)
+                            }
                         >
                             {t('marketing.hero.iAmCourier')}
                         </AudienceChip>
                         <AudienceChip
                             active={audience !== 'courier'}
-                            onClick={() => onAudienceChange('customer')}
+                            onClick={(source) =>
+                                onAudienceChange('customer', source)
+                            }
                         >
                             {t('marketing.hero.iAmCustomer')}
                         </AudienceChip>
                     </div>
                 ) : null}
 
-                <motion.div
-                    key={isCourier ? 'courier' : 'customer'}
-                    initial={reduceMotion ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.28 }}
-                    className="mt-10 grid gap-5 lg:grid-cols-2"
-                    dir="ltr"
-                >
-                    <StatsCard
-                        title={t('marketing.work.statsTitle')}
-                        subtitle={t('marketing.work.statsSubtitle')}
-                        stats={stats}
-                        chartTitle={chartTitle}
-                        chartPoints={chartPoints}
-                    />
-                    {isCourier ? (
-                        <CourierJobsCard workDashboard={workDashboard} />
-                    ) : (
-                        <PaymentsCard />
-                    )}
-                </motion.div>
+                <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.div
+                        key={isCourier ? 'courier' : 'customer'}
+                        layout
+                        initial={reduceMotion ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={reduceMotion ? undefined : { opacity: 0 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.28 }}
+                        className="mt-10 grid gap-5 lg:grid-cols-2"
+                        dir="ltr"
+                    >
+                        <StatsCard
+                            title={t('marketing.work.statsTitle')}
+                            subtitle={t('marketing.work.statsSubtitle')}
+                            stats={stats}
+                            chartTitle={chartTitle}
+                            chartPoints={chartPoints}
+                        />
+                        {isCourier ? (
+                            <CourierJobsCard workDashboard={workDashboard} />
+                        ) : (
+                            <PaymentsCard />
+                        )}
+                    </motion.div>
+                </AnimatePresence>
 
                 <div
                     dir="rtl"
@@ -314,7 +323,7 @@ function AudienceChip({
     children,
 }: {
     active: boolean;
-    onClick?: () => void;
+    onClick?: (source: HTMLElement) => void;
     href?: string;
     children: string;
 }) {
@@ -324,14 +333,23 @@ function AudienceChip({
 
     if (href) {
         return (
-            <Link href={href} className={className}>
+            <Link href={href} data-audience-scroll-anchor="" className={className}>
                 {children}
             </Link>
         );
     }
 
     return (
-        <button type="button" onClick={onClick} className={className}>
+        <button
+            type="button"
+            data-audience-scroll-anchor=""
+            onClick={
+                onClick
+                    ? (event) => onClick(event.currentTarget)
+                    : undefined
+            }
+            className={className}
+        >
             {children}
         </button>
     );

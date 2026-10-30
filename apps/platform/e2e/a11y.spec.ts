@@ -4,7 +4,7 @@ import { expect, test } from '@playwright/test';
 const WCAG_TAGS = ['wcag2a', 'wcag2aa', 'wcag21a', 'wcag21aa'] as const;
 
 /** Guest routes that always exist. CMS slug is optional when none is published. */
-const ALWAYS = ['/', '/shaliach', '/accessibility'] as const;
+const ALWAYS = ['/', '/shaliach', '/esek', '/accessibility'] as const;
 
 async function axeScan(page: import('@playwright/test').Page, path: string) {
     await page.goto(path, { waitUntil: 'networkidle' });

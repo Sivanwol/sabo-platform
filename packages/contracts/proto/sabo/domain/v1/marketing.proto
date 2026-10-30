@@ -14,6 +14,10 @@ enum FaqPlacement {
   FAQ_PLACEMENT_COURIER_HIGHLIGHTS = 2;
   // Courier page FAQ accordion.
   FAQ_PLACEMENT_COURIER_QUESTIONS = 3;
+  // Advertiser page highlight cards.
+  FAQ_PLACEMENT_ADVERTISER_HIGHLIGHTS = 4;
+  // Advertiser page FAQ accordion.
+  FAQ_PLACEMENT_ADVERTISER_QUESTIONS = 5;
 }
 
 // Billing period shown on package cards.
@@ -39,6 +43,13 @@ service MarketingService {
   rpc GetCourierPayload(MarketingPayloadRequest) returns (MarketingCourierPayload) {
     option (sabo.options.access) = { callers: [PLATFORM_API] };
     option (sabo.options.service_code) = 6402;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+  // Advertiser landing payload for platform-api.
+  rpc GetAdvertiserPayload(MarketingPayloadRequest) returns (MarketingAdvertiserPayload) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6412;
     option (sabo.options.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] };
     option (sabo.options.deadline_ms) = 5000;
   }
@@ -378,5 +389,15 @@ message MarketingCourierPayload {
   // Courier FAQ accordion.
   repeated MarketingFaq faqs = 2;
   // Courier highlight cards.
+  repeated MarketingFaq faq_highlights = 3;
+}
+
+// Advertiser landing payload.
+message MarketingAdvertiserPayload {
+  // Shared fields.
+  MarketingSharedPayload shared = 1;
+  // Advertiser FAQ accordion.
+  repeated MarketingFaq faqs = 2;
+  // Advertiser highlight cards.
   repeated MarketingFaq faq_highlights = 3;
 }

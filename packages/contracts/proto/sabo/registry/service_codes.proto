@@ -21,6 +21,8 @@ enum ServiceCode {
   GUEST_MARKETING_COURIER_SHOW = 1006 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] }];
   // Marketing deliveries list JSON.
   GUEST_MARKETING_DELIVERIES_LIST = 1007 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 60, tags: ["marketing"] }];
+  // Marketing advertiser landing JSON.
+  GUEST_MARKETING_ADVERTISER_SHOW = 1008 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] }];
   // Published content page by slug.
   GUEST_CONTENT_PAGE_SHOW = 1100 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["content"] }];
   // Slug to page-key map.

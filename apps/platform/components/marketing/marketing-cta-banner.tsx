@@ -6,7 +6,7 @@ import type { MarketingHomeRoutes } from '@/types/marketing';
 
 type MarketingCtaBannerProps = {
     routes: MarketingHomeRoutes;
-    variant?: 'home' | 'courier';
+    variant?: 'home' | 'courier' | 'advertiser';
 };
 
 /**
@@ -20,8 +20,22 @@ export function MarketingCtaBanner({
 }: MarketingCtaBannerProps) {
     
     // Figma 418:480: courier banner pairs sign-up (yellow) with browsing open jobs (dark).
+    // The advertiser banner pairs publishing (yellow) with advertiser sign-up (dark).
     const copy =
-        variant === 'courier'
+        variant === 'advertiser'
+            ? {
+                  heading: t('marketing.advertiserCtaBanner.heading'),
+                  subheading: t('marketing.advertiserCtaBanner.subheading'),
+                  yellow: {
+                      href: routes.registerBusiness,
+                      label: t('marketing.advertiserCtaBanner.publish'),
+                  },
+                  dark: {
+                      href: routes.registerBusiness,
+                      label: t('marketing.advertiserCtaBanner.register'),
+                  },
+              }
+            : variant === 'courier'
             ? {
                   heading: t('marketing.courierCtaBanner.heading'),
                   subheading: t('marketing.courierCtaBanner.subheading'),

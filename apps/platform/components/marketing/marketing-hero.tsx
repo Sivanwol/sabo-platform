@@ -1,13 +1,17 @@
 import Link from 'next/link';
-import type { ReactNode } from 'react';
+import type { MouseEvent, ReactNode } from 'react';
 import { t } from '@/lib/i18n/he';
 
 import { cn } from '@/lib/utils';
-import type { MarketingAudience, MarketingHomeRoutes } from '@/types/marketing';
+import type {
+    MarketingAudience,
+    MarketingAudienceChangeHandler,
+    MarketingHomeRoutes,
+} from '@/types/marketing';
 
 type MarketingHeroProps = {
     audience: MarketingAudience;
-    onAudienceChange: (audience: MarketingAudience) => void;
+    onAudienceChange: MarketingAudienceChangeHandler;
     routes: MarketingHomeRoutes;
 };
 
@@ -45,9 +49,10 @@ export function MarketingHero({
                     <AudienceButton
                         tone="yellow"
                         active={audience === 'customer'}
-                        onClick={() =>
+                        onClick={(event) =>
                             onAudienceChange(
                                 audience === 'customer' ? 'none' : 'customer',
+                                event.currentTarget,
                             )
                         }
                     >
@@ -79,7 +84,7 @@ function AudienceButton({
 }: {
     tone: 'yellow' | 'green';
     active: boolean;
-    onClick?: () => void;
+    onClick?: (event: MouseEvent<HTMLButtonElement>) => void;
     href?: string;
     children: ReactNode;
 }) {
@@ -102,6 +107,7 @@ function AudienceButton({
     return (
         <button
             type="button"
+            data-audience-scroll-anchor=""
             onClick={onClick}
             aria-pressed={active}
             className={className}

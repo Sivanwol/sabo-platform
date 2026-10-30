@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
-import { useEffect, useMemo, useState } from 'react';
+import { useEffect, useMemo, useState, type ReactNode } from 'react';
 import { t } from '@/lib/i18n/he';
 
 import { MarketingPager } from '@/components/marketing/marketing-pager';
@@ -209,6 +209,73 @@ function parseCourierBio(bio: string): {
     };
 }
 
+/** The centered card plus its side neighbours; shared by the home, /shaliach and /esek carousels. */
+export function CourierCardRing<T extends { id: string }>({
+    items,
+    activeIndex,
+    cardSpread,
+    renderCard,
+}: {
+    items: T[];
+    activeIndex: number;
+    cardSpread: number;
+    renderCard: (item: T, featured: boolean) => ReactNode;
+}) {
+    const reduceMotion = useReducedMotion();
+
+    return (
+        <AnimatePresence initial={false}>
+            {courierCarouselOffsets(items.length).map((offset) => {
+                const item = items[(activeIndex + offset + items.length) % items.length];
+
+                if (!item) {
+                    return null;
+                }
+
+                const isCenter = offset === 0;
+
+                return (
+                    <motion.div
+                        key={item.id}
+                        className="absolute top-1/2 left-1/2 w-[min(100%,537px)] origin-center"
+                        style={{ zIndex: isCenter ? 3 : 1 }}
+                        initial={
+                            reduceMotion
+                                ? false
+                                : {
+                                      opacity: 0,
+                                      scale: 0.86,
+                                      x: '-50%',
+                                      y: '-46%',
+                                  }
+                        }
+                        animate={{
+                            opacity: isCenter ? 1 : 0.92,
+                            scale: isCenter ? 1 : 0.9,
+                            x: `calc(-50% + ${offset * cardSpread}px)`,
+                            y: isCenter ? '-50%' : '-46%',
+                        }}
+                        exit={
+                            reduceMotion
+                                ? undefined
+                                : {
+                                      opacity: 0,
+                                      scale: 0.88,
+                                  }
+                        }
+                        transition={{
+                            duration: reduceMotion ? 0 : TRANSITION_MS / 1000,
+                            ease: [0.22, 1, 0.36, 1],
+                        }}
+                    >
+                        {renderCard(item, isCenter)}
+                    </motion.div>
+                );
+            })}
+        </AnimatePresence>
+    );
+}
+
 export function MarketingCourierCarousel({
     audience,
     couriers,
@@ -267,8 +334,6 @@ export function MarketingCourierCarousel({
 
         return () => window.clearInterval(timer);
     }, [filtered.length, intervalMs, reduceMotion, showCards]);
-
-    const offsets = showCards ? courierCarouselOffsets(filtered.length) : [];
 
     const cityPicker = (
         <div
@@ -348,63 +413,14 @@ export function MarketingCourierCarousel({
             )}
             aria-live="polite"
         >
-            <AnimatePresence initial={false}>
-                {offsets.map((offset) => {
-                    const index =
-                        (safeIndex + offset + filtered.length) %
-                        filtered.length;
-                    const courier = filtered[index];
-
-                    if (!courier) {
-                        return null;
-                    }
-
-                    const isCenter = offset === 0;
-
-                    return (
-                        <motion.div
-                            key={courier.id}
-                            className="absolute top-1/2 left-1/2 w-[min(100%,537px)] origin-center"
-                            style={{ zIndex: isCenter ? 3 : 1 }}
-                            initial={
-                                reduceMotion
-                                    ? false
-                                    : {
-                                          opacity: 0,
-                                          scale: 0.86,
-                                          x: '-50%',
-                                          y: '-46%',
-                                      }
-                            }
-                            animate={{
-                                opacity: isCenter ? 1 : 0.92,
-                                scale: isCenter ? 1 : 0.9,
-                                x: `calc(-50% + ${offset * cardSpread}px)`,
-                                y: isCenter ? '-50%' : '-46%',
-                            }}
-                            exit={
-                                reduceMotion
-                                    ? undefined
-                                    : {
-                                          opacity: 0,
-                                          scale: 0.88,
-                                      }
-                            }
-                            transition={{
-                                duration: reduceMotion
-                                    ? 0
-                                    : TRANSITION_MS / 1000,
-                                ease: [0.22, 1, 0.36, 1],
-                            }}
-                        >
-                            <CourierCard
-                                courier={courier}
-                                featured={isCenter}
-                            />
-                        </motion.div>
-                    );
-                })}
-            </AnimatePresence>
+            <CourierCardRing
+                items={filtered}
+                activeIndex={safeIndex}
+                cardSpread={cardSpread}
+                renderCard={(courier, featured) => (
+                    <CourierCard courier={courier} featured={featured} />
+                )}
+            />
         </div>
     ) : null;
 

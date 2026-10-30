@@ -99,6 +99,7 @@ final class GrpcWorker
             return match ($rpc) {
                 'GetHomePayload' => $this->marketing->getHomePayload($payload),
                 'GetCourierPayload' => $this->marketing->getCourierPayload($payload),
+                'GetAdvertiserPayload' => $this->marketing->getAdvertiserPayload($payload),
                 'ListDeliveries' => $this->marketing->listDeliveries($payload),
                 'ListFaqs' => $this->marketing->listFaqs($payload),
                 'UpsertFaq' => $this->marketing->upsertFaq($payload),

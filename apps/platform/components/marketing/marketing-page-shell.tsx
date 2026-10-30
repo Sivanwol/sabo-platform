@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import type { PropsWithChildren } from 'react';
-import { useEffect, useState } from 'react';
+import { useCallback, useState, useSyncExternalStore } from 'react';
 import { t } from '@/lib/i18n/he';
 
 import { AccessibilityToolbar } from '@/components/marketing/accessibility-toolbar';
@@ -14,17 +14,28 @@ type MarketingPageShellProps = PropsWithChildren<{
     cookiesHref: string;
 }>;
 
+function subscribeConsent(onStoreChange: () => void): () => void {
+    window.addEventListener('storage', onStoreChange);
+    return () => window.removeEventListener('storage', onStoreChange);
+}
+
 /** Shared frame for the guest marketing pages: head title, smooth scroll, cookie banner. */
 export function MarketingPageShell({
     cookiesHref,
     children,
 }: MarketingPageShellProps) {
-    // Consent lives in document.cookie — only read after mount so SSR and the
-    // first client paint match (banner off), then reveal if still needed.
-    const [showBanner, setShowBanner] = useState(false);
-
-    useEffect(() => {
-        setShowBanner(!readConsent());
+    // Consent lives in document.cookie — SSR and the first client paint stay
+    // banner-off (getServerSnapshot), then the client snapshot reveals it.
+    const hasConsent = useSyncExternalStore(
+        subscribeConsent,
+        readConsent,
+        () => true,
+    );
+    const [dismissed, setDismissed] = useState(false);
+    const showBanner = !hasConsent && !dismissed;
+    const accept = useCallback(() => {
+        writeConsent();
+        setDismissed(true);
     }, []);
 
     return (
@@ -68,10 +79,7 @@ export function MarketingPageShell({
                         <Button
                             type="button"
                             className="rounded-full bg-sabo-yellow text-sabo-black hover:bg-sabo-black hover:text-white"
-                            onClick={() => {
-                                writeConsent();
-                                setShowBanner(false);
-                            }}
+                            onClick={accept}
                         >
                             {t('welcome.cookies.accept')}
                         </Button>

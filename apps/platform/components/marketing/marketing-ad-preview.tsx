@@ -3,7 +3,12 @@ import { t } from '@/lib/i18n/he';
 import { cn } from '@/lib/utils';
 import type { MarketingAdPreviewOffer } from '@/types/marketing';
 
-type Offer = MarketingAdPreviewOffer;
+/** Advertiser offers also carry the courier photo and the Figma badge flags. */
+type Offer = MarketingAdPreviewOffer & {
+    photo_url?: string;
+    lowest_price?: boolean;
+    courier_pending?: boolean;
+};
 
 /** Figma Group 103/102/104/105 — visual LTR 2×2 order: TL, TR, BL, BR (home only). */
 const OFFERS: Offer[] = [
@@ -46,11 +51,19 @@ const SHADOW = 'shadow-sabo-card';
 export function MarketingAdPreview({
     variant = 'home',
     offers: offersProp,
+    closing,
 }: {
-    variant?: 'home' | 'courier';
+    variant?: 'home' | 'courier' | 'advertiser';
     offers?: Offer[];
+    /** Advertiser only: the line under the cards. */
+    closing?: string;
 }) {
     const courier = variant === 'courier';
+    const advertiser = variant === 'advertiser';
+    const darkBand = courier || advertiser;
+    const copyKey = advertiser
+        ? 'marketing.advertiserAdPreview'
+        : 'marketing.courierAdPreview';
     const offers = offersProp ?? OFFERS;
 
     return (
@@ -58,10 +71,10 @@ export function MarketingAdPreview({
             id={courier ? 'about' : undefined}
             className={cn(
                 'px-4 py-16 md:px-8 md:py-24',
-                courier ? 'relative bg-white' : 'bg-white',
+                darkBand ? 'relative bg-white' : 'bg-white',
             )}
         >
-            {courier ? (
+            {darkBand ? (
                 // Figma bg-panel 220:112: dark band behind the heading and the top of the cards.
                 <div
                     aria-hidden
@@ -69,16 +82,16 @@ export function MarketingAdPreview({
                 />
             ) : null}
             <div className="relative mx-auto w-full max-w-[1400px]">
-                {courier ? (
+                {darkBand ? (
                     <div className="text-center text-white">
                         <h2 className="font-marketing text-4xl leading-none font-extrabold whitespace-pre-line sm:text-5xl lg:text-[80px] lg:leading-[1.05]">
-                            {t('marketing.courierAdPreview.heading')}
+                            {t(`${copyKey}.heading`)}
                         </h2>
                         <p className="mt-2 text-xl font-normal md:text-3xl lg:text-[54px] lg:leading-none">
-                            {t('marketing.courierAdPreview.subheading')}
+                            {t(`${copyKey}.subheading`)}
                         </p>
                         <p className="mx-auto mt-4 max-w-[594px] text-base leading-[120.5%] font-light text-white/90 lg:text-[22px]">
-                            {t('marketing.courierAdPreview.body')}
+                            {t(`${copyKey}.body`)}
                         </p>
                     </div>
                 ) : (
@@ -119,6 +132,12 @@ export function MarketingAdPreview({
                                     <OfferCard
                                         key={offer.name}
                                         offer={offer}
+                                        lowestPriceLabel={t(
+                                            'marketing.advertiserAdPreview.lowestPrice',
+                                        )}
+                                        pendingLabel={t(
+                                            'marketing.advertiserAdPreview.courierPending',
+                                        )}
                                         etaLabel={t(
                                             'marketing.adPreview.etaLabel',
                                         )}
@@ -133,6 +152,12 @@ export function MarketingAdPreview({
                         <ShipmentCard className="order-1 mx-auto w-full max-w-[495px] shrink-0 lg:order-2 lg:mx-0 lg:w-[min(42%,495px)]" />
                     </div>
                 </div>
+
+                {advertiser && closing ? (
+                    <p className="mx-auto mt-8 max-w-[640px] text-center text-lg font-medium text-sabo-dark md:text-2xl">
+                        {closing}
+                    </p>
+                ) : null}
             </div>
         </section>
     );
@@ -232,22 +257,44 @@ function OfferCard({
     offer,
     etaLabel,
     capacityLabel,
+    lowestPriceLabel,
+    pendingLabel,
 }: {
     offer: Offer;
     etaLabel: string;
     capacityLabel: string;
+    lowestPriceLabel: string;
+    pendingLabel: string;
 }) {
+    const badge = offer.courier_pending
+        ? pendingLabel
+        : offer.lowest_price
+          ? lowestPriceLabel
+          : null;
+
     return (
         <article
             dir="rtl"
             className={cn(
-                'flex min-h-[262px] flex-col rounded-sabo-card bg-white p-3',
+                'relative flex min-h-[262px] flex-col rounded-sabo-card bg-white p-3',
                 SHADOW,
             )}
         >
+            {badge ? (
+                <span
+                    className={cn(
+                        'absolute -top-3 start-4 rounded-full px-3 py-1 text-xs font-bold',
+                        offer.courier_pending
+                            ? 'bg-sabo-surface-muted text-sabo-dark'
+                            : 'bg-sabo-dark text-sabo-yellow',
+                    )}
+                >
+                    {badge}
+                </span>
+            ) : null}
             <div className="flex items-start gap-3">
                 <img
-                    src="/images/marketing/courier-portrait.jpg"
+                    src={offer.photo_url ?? '/images/marketing/courier-portrait.jpg'}
                     alt=""
                     className="size-[75px] shrink-0 rounded-full object-cover"
                 />

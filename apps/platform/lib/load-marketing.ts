@@ -21,6 +21,8 @@ const marketingPackageSchema = z.object({
     badge_label: z.string(),
     features: z.array(z.string()),
     cta_label: z.string(),
+    details_label: z.string().optional().default(""),
+    details_url: z.string().optional().default(""),
     pricing: z.record(billingPeriodSchema, packagePricingSchema),
 });
 
@@ -87,6 +89,13 @@ const courierItemSchema = z.object({
 });
 
 const citySchema = z.object({
+    id: z.number(),
+    name: z.string(),
+    lat: z.number().nullable(),
+    lng: z.number().nullable(),
+});
+
+const deliveryCitySchema = z.object({
     id: z.number(),
     name: z.string(),
 });
@@ -159,7 +168,7 @@ export const marketingHomePayloadSchema = z.object({
     cities: z.array(citySchema),
     deliveries: z.object({
         active_count: z.number(),
-        cities: z.array(citySchema),
+        cities: z.array(deliveryCitySchema),
         locations: z.array(z.string()),
         items: z.array(deliveryItemSchema),
     }),
@@ -173,6 +182,7 @@ export const marketingHomePayloadSchema = z.object({
 const howItWorksOptionSchema = z.object({
     label: z.string(),
     image_url: z.string(),
+    description: z.string().optional(),
 });
 
 const howItWorksAdSchema = z.object({
@@ -198,6 +208,7 @@ const howItWorksProfileSchema = z.object({
     joined_date: z.string(),
     photo_url: z.string(),
     face_urls: z.array(z.string()),
+    courier_id: z.string().optional(),
 });
 
 const howItWorksStepSchema = z.object({
@@ -207,16 +218,75 @@ const howItWorksStepSchema = z.object({
     card_title: z.string().optional(),
     card_body: z.string().optional(),
     cta_label: z.string(),
+    dialog_title: z.string().optional(),
+    dialog_subtitle: z.string().optional(),
     offer_label: z.string().optional(),
     take_label: z.string().optional(),
     send_offer_label: z.string().optional(),
     options: z.array(howItWorksOptionSchema).optional(),
     ads: z.array(howItWorksAdSchema).optional(),
+    offer_courier_ids: z.array(z.string()).optional(),
+    chosen_courier_id: z.string().optional(),
     profile: howItWorksProfileSchema.optional(),
 });
 
 export const howItWorksSchema = z.object({
     steps: z.array(howItWorksStepSchema).length(3),
+});
+
+const advertiserOfferSchema = adPreviewOfferSchema.extend({
+    courier_id: z.string(),
+    photo_url: z.string().optional(),
+    lowest_price: z.boolean().optional(),
+    courier_pending: z.boolean().optional(),
+});
+
+const advertiserCourierSchema = z.object({
+    id: z.string(),
+    name: z.string(),
+    city: z.string(),
+    bio: z.string(),
+    photo_url: z.string(),
+    card_image_url: z.string().optional(),
+    profile_image_url: z.string().optional(),
+    vehicles: z.array(z.string()),
+    vehicle_label: z.string(),
+    trips: z.string(),
+    trips_count: z.number(),
+    eta: z.string(),
+    weight: z.string(),
+    weight_label: z.string(),
+    price: z.string(),
+    rating: z.string(),
+    rating_count: z.number(),
+    extra_faces: z.number(),
+    joined_label: z.string(),
+    joined_date: z.string(),
+    work_area: z.string(),
+    load_capacity: z.string(),
+    hours: z.array(
+        z.object({
+            key: z.string(),
+            label: z.string(),
+            range: z.string(),
+        }),
+    ),
+    delivery_times: z.array(
+        z.object({
+            key: z.string(),
+            label: z.string(),
+            range: z.string(),
+        }),
+    ),
+    shipment_types: z.array(z.string()),
+    tenure_years: z.number(),
+    face_urls: z.array(z.string()),
+});
+
+const vehicleTypeSchema = z.object({
+    id: z.string(),
+    label: z.string(),
+    icon_url: z.string(),
 });
 
 export const marketingCourierPayloadSchema = marketingHomePayloadSchema.extend({
@@ -228,11 +298,28 @@ export const marketingCourierPayloadSchema = marketingHomePayloadSchema.extend({
     work_dashboard: workDashboardSchema,
 });
 
+export const marketingAdvertiserPayloadSchema = marketingHomePayloadSchema.extend({
+    faq_highlights: z.array(faqItemSchema),
+    how_it_works: howItWorksSchema,
+    ad_preview: z.object({
+        offers: z.array(advertiserOfferSchema),
+        closing: z.string().optional(),
+    }),
+    work_dashboard: workDashboardSchema,
+    couriers_pool: z.array(advertiserCourierSchema),
+    vehicle_types: z.array(vehicleTypeSchema),
+});
+
 export type MarketingHomePayload = z.infer<typeof marketingHomePayloadSchema>;
 export type MarketingCourierPayload = z.infer<typeof marketingCourierPayloadSchema>;
+export type MarketingAdvertiserPayload = z.infer<
+    typeof marketingAdvertiserPayloadSchema
+>;
 export type MarketingHowItWorks = z.infer<typeof howItWorksSchema>;
 export type MarketingHowItWorksStep = z.infer<typeof howItWorksStepSchema>;
 export type MarketingHowItWorksStepKey = MarketingHowItWorksStep["key"];
+export type MarketingAdvertiserCourier = z.infer<typeof advertiserCourierSchema>;
+export type MarketingVehicleType = z.infer<typeof vehicleTypeSchema>;
 
 async function fetchMarketing<T>(
     path: string,
@@ -268,6 +355,14 @@ export async function loadMarketingCouriers(): Promise<MarketingCourierPayload> 
         "/api/marketing/couriers",
         ServiceCode.GUEST_MARKETING_COURIER_SHOW,
         marketingCourierPayloadSchema,
+    );
+}
+
+export async function loadMarketingAdvertiser(): Promise<MarketingAdvertiserPayload> {
+    return fetchMarketing(
+        "/api/marketing/advertiser",
+        ServiceCode.GUEST_MARKETING_ADVERTISER_SHOW,
+        marketingAdvertiserPayloadSchema,
     );
 }
 

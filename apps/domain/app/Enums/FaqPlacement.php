@@ -7,12 +7,14 @@ enum FaqPlacement: string
     case Home = 'home';
     case CourierHighlights = 'courier_highlights';
     case CourierQuestions = 'courier_questions';
+    case AdvertiserHighlights = 'advertiser_highlights';
+    case AdvertiserQuestions = 'advertiser_questions';
 
     public function maxPublished(): int
     {
         return match ($this) {
-            self::Home, self::CourierQuestions => 6,
-            self::CourierHighlights => 4,
+            self::Home, self::CourierQuestions, self::AdvertiserQuestions => 6,
+            self::CourierHighlights, self::AdvertiserHighlights => 4,
         };
     }
 

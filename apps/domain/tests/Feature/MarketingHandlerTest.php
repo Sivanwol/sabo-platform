@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Enums\FaqPlacement;
 use App\Grpc\GrpcWorker;
 use App\Grpc\MarketingHandler;
+use App\Models\City;
 use App\Models\MarketingFaq;
 use App\Models\User;
 use App\Support\CurrentStaffActor;
@@ -66,7 +67,10 @@ class MarketingHandlerTest extends TestCase
         Schema::create('cities', function (Blueprint $table): void {
             $table->id();
             $table->string('name');
+            $table->string('slug')->nullable();
             $table->string('status')->default('active');
+            $table->decimal('latitude', 10, 7)->nullable();
+            $table->decimal('longitude', 10, 7)->nullable();
             $table->timestamps();
         });
         Schema::create('users', function (Blueprint $table): void {
@@ -127,6 +131,24 @@ class MarketingHandlerTest extends TestCase
         });
     }
 
+    public function test_home_payload_cities_include_coordinates_when_set(): void
+    {
+        City::query()->create([
+            'name' => 'תל אביב - יפו',
+            'slug' => 'tel-aviv-yafo',
+            'status' => 'active',
+            'latitude' => 32.07641,
+            'longitude' => 34.78947,
+        ]);
+
+        $payload = (new MarketingHandler)->getHomePayload([]);
+        $cities = $payload['shared']['cities'] ?? $payload['cities'] ?? [];
+
+        $this->assertCount(1, $cities);
+        $this->assertEqualsWithDelta(32.07641, $cities[0]['lat'], 0.000_01);
+        $this->assertEqualsWithDelta(34.78947, $cities[0]['lng'], 0.000_01);
+    }
+
     public function test_home_payload_uses_home_placement_faqs(): void
     {
         MarketingFaq::factory()->placedAt(FaqPlacement::Home)->create(['question' => 'Home Q', 'is_published' => true]);
@@ -147,6 +169,18 @@ class MarketingHandlerTest extends TestCase
 
         $this->assertSame('Q', $payload['faqs'][0]['question']);
         $this->assertSame('H', $payload['faq_highlights'][0]['question']);
+    }
+
+    public function test_advertiser_payload_includes_highlights(): void
+    {
+        MarketingFaq::factory()->placedAt(FaqPlacement::AdvertiserQuestions)->create(['question' => 'AQ', 'is_published' => true]);
+        MarketingFaq::factory()->placedAt(FaqPlacement::AdvertiserHighlights)->create(['question' => 'AH', 'is_published' => true]);
+        MarketingFaq::factory()->placedAt(FaqPlacement::CourierQuestions)->create(['question' => 'CQ', 'is_published' => true]);
+
+        $payload = (new MarketingHandler)->getAdvertiserPayload([]);
+
+        $this->assertSame('AQ', $payload['faqs'][0]['question']);
+        $this->assertSame('AH', $payload['faq_highlights'][0]['question']);
     }
 
     public function test_backoffice_caller_rejected_on_home_payload(): void
@@ -189,7 +223,9 @@ class MarketingHandlerTest extends TestCase
                     'title' => 'שליח מקצועי',
                     'subtitle' => '',
                     'cta_label' => 'הרשמה',
-                    'features' => [],
+                    'features' => ['גישה לסטטיסטיקות', 'עד 50 הצעות'],
+                    'details_label' => 'לפירוט המלא',
+                    'details_url' => 'https://example.com/details',
                     'pricing' => [
                         'monthly' => [
                             'price_ils' => 150,
@@ -219,6 +255,9 @@ class MarketingHandlerTest extends TestCase
 
         $this->assertSame(40, $saved['courier_packages'][0]['pricing']['yearly']['discount_percent']);
         $this->assertSame(250, $saved['courier_packages'][0]['pricing']['yearly']['price_ils']);
+        $this->assertSame(['גישה לסטטיסטיקות', 'עד 50 הצעות'], $saved['courier_packages'][0]['features']);
+        $this->assertSame('לפירוט המלא', $saved['courier_packages'][0]['details_label']);
+        $this->assertSame('https://example.com/details', $saved['courier_packages'][0]['details_url']);
         $this->assertTrue($saved['promo']['enabled']);
         $this->assertSame('yearly', $saved['promo']['period']);
         $this->assertSame(

@@ -35,8 +35,9 @@ final class CatalogHandler
         $row = SeoPage::query()->where('key', $key)->first();
         $this->log->end('seo.get', 'ok');
 
-        return $row?->only(['key', 'title', 'description', 'version'])
-            ?? ['key' => $key, 'title' => '', 'description' => '', 'version' => 1];
+        return $row !== null
+            ? $this->presentSeo($row)
+            : $this->emptySeo($key);
     }
 
     /**
@@ -64,12 +65,63 @@ final class CatalogHandler
         $version = (int) ($current->version ?? 0) + 1;
         $saved = SeoPage::query()->updateOrCreate(
             ['key' => $payload['key']],
-            ['title' => $payload['title'], 'description' => $payload['description'] ?? '', 'version' => $version],
+            [
+                'title' => $payload['title'],
+                'description' => (string) ($payload['description'] ?? ''),
+                'keywords' => (string) ($payload['keywords'] ?? ''),
+                'canonical' => (string) ($payload['canonical'] ?? ''),
+                'robots' => (string) ($payload['robots'] ?? ''),
+                'og_title' => (string) ($payload['og_title'] ?? ''),
+                'og_description' => (string) ($payload['og_description'] ?? ''),
+                'og_image' => (string) ($payload['og_image'] ?? ''),
+                'twitter_card' => (string) ($payload['twitter_card'] ?? ''),
+                'version' => $version,
+            ],
         );
         $this->staff->log($actor, 'seo.page.upserted', $saved, ['key' => $saved->key]);
         $this->log->end('seo.upsert', 'ok');
 
-        return $saved->only(['key', 'title', 'description', 'version']);
+        return $this->presentSeo($saved);
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function presentSeo(SeoPage $row): array
+    {
+        return [
+            'key' => (string) $row->key,
+            'title' => (string) $row->title,
+            'description' => (string) ($row->description ?? ''),
+            'keywords' => (string) ($row->keywords ?? ''),
+            'canonical' => (string) ($row->canonical ?? ''),
+            'robots' => (string) ($row->robots ?? ''),
+            'og_title' => (string) ($row->og_title ?? ''),
+            'og_description' => (string) ($row->og_description ?? ''),
+            'og_image' => (string) ($row->og_image ?? ''),
+            'twitter_card' => (string) ($row->twitter_card ?? ''),
+            'version' => (int) $row->version,
+        ];
+    }
+
+    /**
+     * @return array<string, mixed>
+     */
+    private function emptySeo(string $key): array
+    {
+        return [
+            'key' => $key,
+            'title' => '',
+            'description' => '',
+            'keywords' => '',
+            'canonical' => '',
+            'robots' => '',
+            'og_title' => '',
+            'og_description' => '',
+            'og_image' => '',
+            'twitter_card' => '',
+            'version' => 1,
+        ];
     }
 
     /**

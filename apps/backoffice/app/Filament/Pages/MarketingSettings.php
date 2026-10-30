@@ -8,6 +8,7 @@ use App\Grpc\MarketingWriteGateway;
 use BackedEnum;
 use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
+use Filament\Forms\Components\TagsInput;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
 use Filament\Forms\Components\Toggle;
@@ -173,7 +174,7 @@ class MarketingSettings extends Page
     }
 
     /**
-     * @return array<int, Fieldset|TextInput|Toggle>
+     * @return array<int, Fieldset|TagsInput|TextInput|Toggle>
      */
     private function packageFields(): array
     {
@@ -194,6 +195,19 @@ class MarketingSettings extends Page
             TextInput::make('cta_label')
                 ->label('כפתור')
                 ->maxLength(80),
+            TagsInput::make('features')
+                ->label('תכונות')
+                ->placeholder('הוסיפו תכונה')
+                ->default([])
+                ->columnSpanFull(),
+            TextInput::make('details_label')
+                ->label('תווית קישור לפירוט')
+                ->maxLength(80)
+                ->placeholder('לפירוט המלא'),
+            TextInput::make('details_url')
+                ->label('קישור לפירוט')
+                ->url()
+                ->maxLength(500),
             ...collect(BillingPeriod::cases())
                 ->map(fn (BillingPeriod $period): Fieldset => Fieldset::make($period->label())
                     ->columns(4)

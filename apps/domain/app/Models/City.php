@@ -20,6 +20,17 @@ class City extends Model
         'status' => 'active',
     ];
 
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'latitude' => 'float',
+            'longitude' => 'float',
+        ];
+    }
+
     protected static function booted(): void
     {
         static::saving(function (City $city): void {

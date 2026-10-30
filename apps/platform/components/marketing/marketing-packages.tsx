@@ -1,6 +1,7 @@
 'use client';
 
-import { motion, useReducedMotion } from 'motion/react';
+import Link from 'next/link';
+import { AnimatePresence, motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import { t } from '@/lib/i18n/he';
 
@@ -15,6 +16,7 @@ import {
 import { cn } from '@/lib/utils';
 import type {
     MarketingAudience,
+    MarketingAudienceChangeHandler,
     MarketingBillingPeriod,
     MarketingHomeRoutes,
     MarketingPackage,
@@ -63,26 +65,26 @@ function staticCourierFeatures(pkg: MarketingPackage): string[] {
 }
 
 
-/** Figma pairs: first card is the featured plan on the physical left. */
+/** Figma pairs: featured plan gets the advanced art; basic gets the other. */
 const PACKAGE_ILLUSTRATIONS = {
-    courier: [
-        '/images/marketing/package-handtruck.png',
-        '/images/marketing/package-maproute.png',
-    ],
-    customer: [
-        '/images/marketing/package-customer-advanced.png',
-        '/images/marketing/package-customer-basic.png',
-    ],
+    courier: {
+        featured: '/images/marketing/package-handtruck.png',
+        basic: '/images/marketing/package-maproute.png',
+    },
+    customer: {
+        featured: '/images/marketing/package-customer-advanced.png',
+        basic: '/images/marketing/package-customer-basic.png',
+    },
 } as const;
 
 export function packageIllustration(
     audience: MarketingAudience,
-    index: number,
+    pkg: Pick<MarketingPackage, 'featured'>,
 ): string | null {
     const set =
         PACKAGE_ILLUSTRATIONS[audience === 'customer' ? 'customer' : 'courier'];
 
-    return set[index] ?? null;
+    return pkg.featured ? set.featured : set.basic;
 }
 
 type MarketingPackagesProps = {
@@ -92,7 +94,9 @@ type MarketingPackagesProps = {
     section: MarketingPackagesSection;
     promo?: MarketingPromo;
     /** Without it the courier landing page shows no courier/customer chips. */
-    onAudienceChange?: (audience: MarketingAudience) => void;
+    onAudienceChange?: MarketingAudienceChangeHandler;
+    /** Standalone pages (/esek): the compare link navigates instead of swapping plans. */
+    compareHref?: string;
     routes: MarketingHomeRoutes;
 };
 
@@ -103,6 +107,7 @@ export function MarketingPackages({
     section,
     promo,
     onAudienceChange,
+    compareHref,
     routes,
 }: MarketingPackagesProps) {
     const reduceMotion = useReducedMotion();
@@ -158,13 +163,17 @@ export function MarketingPackages({
                     >
                         <AudienceChip
                             active={courierSelected}
-                            onClick={() => onAudienceChange('courier')}
+                            onClick={(source) =>
+                                onAudienceChange('courier', source)
+                            }
                         >
                             {t('marketing.hero.iAmCourier')}
                         </AudienceChip>
                         <AudienceChip
                             active={!courierSelected}
-                            onClick={() => onAudienceChange('customer')}
+                            onClick={(source) =>
+                                onAudienceChange('customer', source)
+                            }
                         >
                             {t('marketing.hero.iAmCustomer')}
                         </AudienceChip>
@@ -193,53 +202,84 @@ export function MarketingPackages({
                     </div>
                 ) : null}
 
-                <motion.div
-                    key={courierSelected ? 'courier' : 'customer'}
-                    initial={reduceMotion ? false : { opacity: 0 }}
-                    animate={{ opacity: 1 }}
-                    transition={{ duration: 0.28 }}
-                    dir="ltr"
-                    className="mt-10 grid gap-5 lg:mt-[73px] lg:grid-cols-2"
-                >
-                    {packages.length === 0 ? (
-                        <p className="col-span-full text-center text-sabo-gray">
-                            {t('marketing.packages.empty')}
-                        </p>
-                    ) : (
-                        packages.map((pkg, index) => (
-                            <PackageCard
-                                key={`${courierSelected ? 'courier' : 'customer'}-${pkg.title}`}
-                                pkg={pkg}
-                                pricing={pricingForPeriod(pkg, period)}
-                                badge={badgeForPeriod(
-                                    pkg,
-                                    pricingForPeriod(pkg, period),
-                                    period,
-                                )}
-                                features={
-                                    courierSelected
-                                        ? staticCourierFeatures(pkg)
-                                        : pkg.features
-                                }
-                                illustration={packageIllustration(
-                                    audience,
-                                    index,
-                                )}
-                                closeMarksOnFree={audience === 'customer'}
-                                ctaHref={ctaHref}
-                                chooseLabel={t('marketing.packages.choose')}
-                                vatNote={section.vat_note}
-                            />
-                        ))
-                    )}
-                </motion.div>
+                <AnimatePresence mode="popLayout" initial={false}>
+                    <motion.div
+                        key={courierSelected ? 'courier' : 'customer'}
+                        layout
+                        initial={reduceMotion ? false : { opacity: 0 }}
+                        animate={{ opacity: 1 }}
+                        exit={reduceMotion ? undefined : { opacity: 0 }}
+                        transition={{ duration: reduceMotion ? 0 : 0.28 }}
+                        dir="ltr"
+                        className={cn(
+                            'mt-10 grid gap-5 lg:mt-[73px]',
+                            packages.length === 1
+                                ? 'mx-auto max-w-[660px] lg:grid-cols-1'
+                                : 'lg:grid-cols-2',
+                        )}
+                    >
+                        {packages.length === 0 ? (
+                            <p className="col-span-full text-center text-sabo-gray">
+                                {t('marketing.packages.empty')}
+                            </p>
+                        ) : (
+                            packages.map((pkg) => (
+                                <PackageCard
+                                    key={`${courierSelected ? 'courier' : 'customer'}-${pkg.title}`}
+                                    pkg={pkg}
+                                    pricing={pricingForPeriod(pkg, period)}
+                                    badge={badgeForPeriod(
+                                        pkg,
+                                        pricingForPeriod(pkg, period),
+                                        period,
+                                    )}
+                                    features={
+                                        courierSelected
+                                            ? staticCourierFeatures(pkg)
+                                            : pkg.features
+                                    }
+                                    illustration={packageIllustration(
+                                        audience,
+                                        pkg,
+                                    )}
+                                    closeMarksOnFree={audience === 'customer'}
+                                    ctaHref={ctaHref}
+                                    chooseLabel={t('marketing.packages.choose')}
+                                    vatNote={section.vat_note}
+                                />
+                            ))
+                        )}
+                    </motion.div>
+                </AnimatePresence>
+
+                {compareHref ? (
+                    <Link
+                        href={compareHref}
+                        className="mx-auto mt-10 flex w-fit items-center gap-[18px] text-2xl font-light text-sabo-dark hover:underline focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-dark lg:mt-[49px] lg:text-[31.73px]"
+                    >
+                        <span>
+                            {courierSelected
+                                ? t('marketing.packages.compareCustomer')
+                                : t('marketing.packages.compareCourier')}
+                        </span>
+                        <img
+                            src="/images/marketing/compare-arrow.svg"
+                            alt=""
+                            width={141.5}
+                            height={14.7}
+                            className="w-[100px] lg:w-[141.5px]"
+                        />
+                    </Link>
+                ) : null}
 
                 {audience !== 'none' && onAudienceChange ? (
                     <button
                         type="button"
-                        onClick={() =>
+                        data-audience-scroll-anchor=""
+                        onClick={(event) =>
                             onAudienceChange(
                                 courierSelected ? 'customer' : 'courier',
+                                event.currentTarget,
                             )
                         }
                         className="mx-auto mt-10 flex items-center gap-[18px] text-2xl font-light text-sabo-dark hover:underline lg:mt-[49px] lg:text-[31.73px]"
@@ -269,13 +309,14 @@ function AudienceChip({
     children,
 }: {
     active: boolean;
-    onClick: () => void;
+    onClick: (source: HTMLElement) => void;
     children: string;
 }) {
     return (
         <button
             type="button"
-            onClick={onClick}
+            data-audience-scroll-anchor=""
+            onClick={(event) => onClick(event.currentTarget)}
             className={
                 active
                     ? 'min-w-[140px] flex-1 rounded-full bg-sabo-yellow px-6 py-4 text-lg font-medium text-sabo-black sm:min-w-[220px]'
@@ -435,6 +476,15 @@ function PackageCard({
                         ))}
                     </ul>
 
+                    {pkg.details_label && pkg.details_url ? (
+                        <a
+                            href={pkg.details_url}
+                            className="mt-4 self-center text-base font-medium text-sabo-dark underline underline-offset-4 md:text-lg"
+                        >
+                            {pkg.details_label}
+                        </a>
+                    ) : null}
+
                     <div className="mt-6 flex flex-col items-center">
                         {!freePlan && final != null ? (
                             <>
@@ -467,14 +517,14 @@ function PackageCard({
                             </>
                         ) : (
                             <>
+                                <p className="text-4xl leading-none font-bold text-sabo-dark md:text-[73px]">
+                                    {pricing.period_label || 'ללא דמי מנוי'}
+                                </p>
                                 {pricing.price_note ? (
-                                    <p className="text-sm font-bold text-sabo-gray md:text-[27px]">
+                                    <p className="mt-2 text-sm font-light text-sabo-dark md:text-lg">
                                         {pricing.price_note}
                                     </p>
                                 ) : null}
-                                <p className="text-5xl leading-none font-bold text-sabo-dark md:text-[73px]">
-                                    {pricing.period_label || 'חינם'}
-                                </p>
                             </>
                         )}
                     </div>

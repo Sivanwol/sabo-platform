@@ -2,6 +2,8 @@
 export type MarketingHomeRoutes = {
     home: string;
     couriers: string;
+    advertisers: string;
+    /** Until a real board page exists, point at the deliveries showcase. */
     board: string;
     login: string;
     register: string;
@@ -16,7 +18,8 @@ export function marketingRoutes(): MarketingHomeRoutes {
     return {
         home: "/",
         couriers: "/shaliach",
-        board: "/esek",
+        advertisers: "/esek",
+        board: "/#deliveries",
         login: "/login",
         register: "/register",
         registerCourier: "/register/shaliach",

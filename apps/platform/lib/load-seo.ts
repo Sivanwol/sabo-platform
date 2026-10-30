@@ -17,6 +17,7 @@ export async function loadSeo(key: string): Promise<SeoFields> {
     try {
         const response = await fetch(`${base}/api/seo/pages/${key}`, {
             headers: correlationHeaders(),
+            next: { tags: ["seo"], revalidate: 600 },
         });
         const body = (await response.json()) as {
             status: boolean;

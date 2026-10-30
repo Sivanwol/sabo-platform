@@ -45,8 +45,13 @@ const SLAB_VARS = {
     '--ship-gap': 'min(29px,1.92vw)',
 } as CSSProperties;
 
-export function CourierShipTypes() {
-    
+/** Advertiser (Figma 386:76): the same band on a yellow slab with a dark heading. */
+export function CourierShipTypes({
+    variant = 'courier',
+}: {
+    variant?: 'courier' | 'advertiser';
+}) {
+    const advertiser = variant === 'advertiser';
     const reduceMotion = useReducedMotion();
     const pages = shipPageCount(COURIER_SHIP_ITEMS.length);
     const [page, setPage] = useState(0);
@@ -88,16 +93,26 @@ export function CourierShipTypes() {
                 />
 
                 <div className="relative min-w-0 flex-1">
-                    <div className="relative flex flex-col overflow-hidden rounded-sabo-panel bg-sabo-dark lg:block lg:h-[min(575px,38vw)]">
+                    <div
+                        className={cn(
+                            'relative flex flex-col overflow-hidden rounded-sabo-panel lg:block lg:h-[min(575px,38vw)]',
+                            advertiser ? 'bg-sabo-yellow' : 'bg-sabo-dark',
+                        )}
+                    >
                         <h2
                             dir="rtl"
                             aria-hidden={popoverOpen}
                             className={cn(
-                                'order-1 px-6 pt-8 text-start font-marketing text-4xl leading-none font-extrabold whitespace-pre-line text-white transition-opacity duration-300 sm:text-5xl lg:absolute lg:top-[min(78px,5.16vw)] lg:right-[3.85%] lg:p-0 lg:text-[min(80px,5.29vw)] lg:leading-[1.2]',
+                                'order-1 px-6 pt-8 text-start font-marketing text-4xl leading-none font-extrabold whitespace-pre-line transition-opacity duration-300 sm:text-5xl lg:absolute lg:top-[min(78px,5.16vw)] lg:right-[3.85%] lg:p-0 lg:text-[min(80px,5.29vw)] lg:leading-[1.2]',
+                                advertiser ? 'text-sabo-dark' : 'text-white',
                                 popoverOpen && 'opacity-0',
                             )}
                         >
-                            {t('marketing.courierShipTypes.heading')}
+                            {t(
+                                advertiser
+                                    ? 'marketing.advertiserShipTypes.heading'
+                                    : 'marketing.courierShipTypes.heading',
+                            )}
                         </h2>
 
                         <div className="order-2 lg:absolute lg:top-[min(30px,2vw)] lg:bottom-0 lg:left-0 lg:w-[47.2%] lg:overflow-hidden">
@@ -112,6 +127,7 @@ export function CourierShipTypes() {
                                             `marketing.courierShipTypes.items.${item.key}.title`,
                                         )}
                                         selected={item.key === selected}
+                                        advertiser={advertiser}
                                         onClick={() =>
                                             setSelected(
                                                 item.key === selected
@@ -168,10 +184,12 @@ export function CourierShipTypes() {
 function ShipRow({
     title,
     selected,
+    advertiser,
     onClick,
 }: {
     title: string;
     selected: boolean;
+    advertiser: boolean;
     onClick: () => void;
 }) {
     return (
@@ -183,9 +201,17 @@ function ShipRow({
                 aria-controls="courier-ship-popover"
                 onClick={onClick}
                 className={cn(
-                    'group relative flex h-[var(--ship-row)] min-h-[72px] items-center rounded-r-full text-start font-marketing text-[clamp(1.5rem,3.04vw,46px)] leading-none font-extrabold whitespace-nowrap transition-[width,background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2 focus-visible:outline-sabo-yellow',
+                    'group relative flex h-[var(--ship-row)] min-h-[72px] items-center rounded-r-full text-start font-marketing text-[clamp(1.5rem,3.04vw,46px)] leading-none font-extrabold whitespace-nowrap transition-[width,background-color,color] duration-300 focus-visible:outline-2 focus-visible:outline-offset-2',
+                    advertiser
+                        ? 'focus-visible:outline-sabo-dark'
+                        : 'focus-visible:outline-sabo-yellow',
                     selected
-                        ? 'w-[94%] bg-sabo-yellow text-sabo-dark lg:w-full'
+                        ? cn(
+                              'w-[94%] lg:w-full',
+                              advertiser
+                                  ? 'bg-sabo-dark text-white'
+                                  : 'bg-sabo-yellow text-sabo-dark',
+                          )
                         : 'w-[82%] bg-sabo-red text-white hover:w-[94%] hover:bg-sabo-dark hover:ring-1 hover:ring-white/25 lg:w-[86.9%] lg:hover:w-full',
                 )}
             >
@@ -205,13 +231,16 @@ function ShipRow({
                     className={cn(
                         'absolute top-1/2 left-[min(28px,4.5%)] flex size-[min(79px,5.22vw)] min-h-12 min-w-12 -translate-y-1/2 items-center justify-center rounded-full transition-opacity duration-300',
                         selected
-                            ? 'bg-sabo-dark opacity-100'
+                            ? cn(
+                                  'opacity-100',
+                                  advertiser ? 'bg-white' : 'bg-sabo-dark',
+                              )
                             : 'bg-white opacity-0 group-hover:opacity-100',
                     )}
                 >
                     <img
                         src={
-                            selected
+                            selected && !advertiser
                                 ? '/images/marketing/type-arrow-light.svg'
                                 : '/images/marketing/type-arrow-dark.svg'
                         }
