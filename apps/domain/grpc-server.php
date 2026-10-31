@@ -23,8 +23,19 @@ if ($server === false) {
 
 fwrite(STDOUT, "grpc server listening on {$listen}\n");
 
-while (true) {
-    $connection = @stream_socket_accept($server, -1);
+// exec makes PHP PID 1 in the container; PID 1 ignores SIGTERM without a handler,
+// so Railway could never stop the old deployment and the new one hung before post-deploy.
+$running = true;
+pcntl_async_signals(true);
+foreach ([SIGTERM, SIGINT] as $signal) {
+    pcntl_signal($signal, static function () use (&$running) {
+        fwrite(STDOUT, "grpc server received stop signal, exiting\n");
+        $running = false;
+    });
+}
+
+while ($running) {
+    $connection = @stream_socket_accept($server, 1);
     if ($connection === false) {
         continue;
     }
