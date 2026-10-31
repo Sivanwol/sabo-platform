@@ -8,6 +8,8 @@ use Illuminate\Http\JsonResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Cache;
 use Sabo\Contracts\DomainClient;
+use Sabo\Contracts\Envelope;
+use Sabo\Contracts\ErrorCode;
 use Sabo\Contracts\Exceptions\NotFound;
 use Sabo\Contracts\ServiceCode;
 
@@ -16,10 +18,21 @@ use Sabo\Contracts\ServiceCode;
  */
 class ContentController extends Controller
 {
+    /** Next.js Cache Components dummy slug — never a real published page. */
+    private const STATIC_PLACEHOLDER_SLUG = '__placeholder__';
+
     public function __construct(private readonly DomainClient $domain) {}
 
     public function show(string $slug): JsonResponse
     {
+        if ($slug === self::STATIC_PLACEHOLDER_SLUG) {
+            // Quiet 404: do not throw (Nightwatch would report NotFound as an error).
+            return response()->json(Envelope::make(ServiceCode::GuestContentPageShow, null, [[
+                'code' => ErrorCode::NotFound->value,
+                'message' => 'לא נמצא',
+            ]]), 404);
+        }
+
         $data = $this->remember('content:page:'.$slug, 300, function () use ($slug): array {
             return $this->found($this->domain->call('GuestContentService', 'GetPublishedBySlug', 'PLATFORM_API', ['slug' => $slug]));
         });

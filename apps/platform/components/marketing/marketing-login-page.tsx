@@ -2,37 +2,41 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useState, useTransition } from "react";
+import { useEffect, useMemo, useState, useTransition } from "react";
+import {
+    AUTH_IMAGES,
+    AuthLogo,
+    PillField,
+    PillInput,
+} from "@/components/auth/auth-ui";
 import { OtpInput, OTP_LENGTH } from "@/components/auth/otp-input";
-import { MarketingFooter } from "@/components/marketing/marketing-footer";
-import { MarketingHeader } from "@/components/marketing/marketing-header";
+import { MarketingFooterCredit } from "@/components/marketing/marketing-footer";
 import { MarketingPageShell } from "@/components/marketing/marketing-page-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import { sendLoginCode, verifyLoginCode } from "@/lib/auth-api";
+import { fetchContentFooterClient } from "@/lib/content/footer-client";
 import { t } from "@/lib/i18n/he";
-import type { MarketingHomePayload, MarketingHomeRoutes } from "@/types/marketing";
+import { toWhatsAppUrl } from "@/lib/marketing/whatsapp-url";
+import type { MarketingHomeRoutes } from "@/types/marketing";
+import { cn } from "@/lib/utils";
 
 type MarketingLoginPageProps = {
-    contact: MarketingHomePayload["contact"];
     routes: MarketingHomeRoutes;
     title: string;
 };
 
+type Channel = "phone" | "email";
+
 /** Passwordless OTP login — identifier then 5-digit code (Figma 725:4317 / 725:4356). */
-export function MarketingLoginPage({
-    contact,
-    routes,
-    title,
-}: MarketingLoginPageProps) {
+export function MarketingLoginPage({ routes, title }: MarketingLoginPageProps) {
     const router = useRouter();
     const [step, setStep] = useState<"identifier" | "otp">("identifier");
+    const [channel, setChannel] = useState<Channel>("phone");
     const [identifier, setIdentifier] = useState("");
     const [otp, setOtp] = useState("");
     const [cooldown, setCooldown] = useState(0);
     const [error, setError] = useState<string | null>(null);
     const [pending, startTransition] = useTransition();
+    const [supportHref, setSupportHref] = useState<string | null>(null);
 
     useEffect(() => {
         if (cooldown <= 0) {
@@ -41,6 +45,46 @@ export function MarketingLoginPage({
         const id = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
         return () => window.clearTimeout(id);
     }, [cooldown]);
+
+    useEffect(() => {
+        void fetchContentFooterClient().then((footer) => {
+            const contact = footer.contact;
+            const whatsapp = toWhatsAppUrl(contact.whatsapp ?? contact.phone);
+            if (whatsapp) {
+                setSupportHref(whatsapp);
+                return;
+            }
+            if (contact.email) {
+                setSupportHref(`mailto:${contact.email}`);
+                return;
+            }
+            if (contact.phone) {
+                setSupportHref(`tel:${contact.phone.replace(/[^\d+]/g, "")}`);
+                return;
+            }
+            setSupportHref(null);
+        });
+    }, []);
+
+    const fieldLabel = useMemo(
+        () => (channel === "phone" ? t("auth.phone") : t("auth.email")),
+        [channel],
+    );
+    const fieldPlaceholder = useMemo(
+        () =>
+            channel === "phone"
+                ? t("auth.loginPhonePlaceholder")
+                : t("auth.loginEmailPlaceholder"),
+        [channel],
+    );
+
+    function switchChannel(next: Channel) {
+        setChannel(next);
+        setStep("identifier");
+        setOtp("");
+        setError(null);
+        setIdentifier("");
+    }
 
     function sendCode() {
         const value = identifier.trim();
@@ -77,121 +121,240 @@ export function MarketingLoginPage({
 
     return (
         <MarketingPageShell title={title} cookiesHref={routes.cookies}>
-            <div className="relative overflow-hidden">
-                <img
-                    src="/images/marketing/auth/auth-hero.svg"
-                    alt=""
-                    className="pointer-events-none absolute inset-y-0 left-0 hidden h-full w-1/3 object-cover opacity-80 lg:block"
-                />
-                <MarketingHeader routes={routes} />
-                <main
-                    className="relative z-10 mx-auto flex min-h-[60vh] w-full max-w-md flex-col px-4 pb-16 pt-28 sm:pt-32"
-                    aria-label={t("marketing.header.login")}
-                >
-                    <h1 className="font-marketing text-3xl font-extrabold text-sabo-dark sm:text-4xl">
-                        {step === "otp" ? t("auth.otpTitle") : t("auth.loginTitle")}
-                    </h1>
-                    <p className="mt-2 text-sm text-sabo-gray">
-                        {step === "otp" ? t("auth.otpDescription") : t("auth.loginDescription")}
-                    </p>
-
-                    <div className="mt-8 space-y-5 rounded-[28px] bg-white p-5 shadow-sabo-card sm:p-8">
-                        {step === "identifier" ? (
-                            <>
-                                <div className="space-y-2">
-                                    <Label htmlFor="login-identifier">
-                                        {t("auth.loginIdentifier")}
-                                    </Label>
-                                    <Input
-                                        id="login-identifier"
-                                        value={identifier}
-                                        onChange={(e) => {
-                                            setIdentifier(e.target.value);
-                                            setError(null);
-                                        }}
-                                        placeholder={t("auth.loginIdentifierPlaceholder")}
-                                        autoComplete="username"
-                                        className="h-11 rounded-xl"
-                                        onKeyDown={(e) => {
-                                            if (e.key === "Enter") {
-                                                e.preventDefault();
-                                                sendCode();
-                                            }
-                                        }}
-                                    />
-                                </div>
-                                <Button
-                                    type="button"
-                                    className="h-12 w-full rounded-full bg-sabo-yellow text-base font-semibold text-sabo-black hover:bg-sabo-black hover:text-white"
-                                    disabled={pending}
-                                    onClick={sendCode}
-                                >
-                                    {t("auth.sendCode")}
-                                </Button>
-                            </>
-                        ) : (
-                            <>
-                                <OtpInput
-                                    value={otp}
-                                    onChange={(code) => {
-                                        setOtp(code);
-                                        setError(null);
-                                    }}
-                                    label={t("auth.otpLabel")}
-                                    disabled={pending}
-                                />
-                                <Button
-                                    type="button"
-                                    className="h-12 w-full rounded-full bg-sabo-yellow text-base font-semibold text-sabo-black hover:bg-sabo-black hover:text-white"
-                                    disabled={pending || otp.length !== OTP_LENGTH}
-                                    onClick={verify}
-                                >
-                                    {t("auth.verifyAndLogin")}
-                                </Button>
-                                <button
-                                    type="button"
-                                    className="w-full text-sm text-sabo-gray underline-offset-2 hover:underline disabled:opacity-50"
-                                    disabled={pending || cooldown > 0}
-                                    onClick={sendCode}
-                                >
-                                    {cooldown > 0
-                                        ? t("auth.resendCodeIn", { seconds: cooldown })
-                                        : t("auth.resendCode")}
-                                </button>
-                                <Button
-                                    type="button"
-                                    variant="ghost"
-                                    className="w-full"
-                                    disabled={pending}
-                                    onClick={() => {
-                                        setStep("identifier");
-                                        setOtp("");
-                                    }}
-                                >
-                                    {t("auth.returnToLogin")} {t("auth.loginIdentifier")}
-                                </Button>
-                            </>
-                        )}
-
-                        {error ? (
-                            <p className="text-center text-sm text-sabo-red" role="alert">
-                                {error}
+            <section
+                className="relative min-h-[calc(100svh-1px)] overflow-hidden bg-white"
+                aria-label={t("marketing.header.login")}
+            >
+                <div className="flex min-h-[calc(100svh-1px)] flex-col lg:flex-row">
+                    {/* Photo / hero band */}
+                    <div className="relative min-h-[280px] flex-1 overflow-hidden lg:min-h-svh lg:max-w-[68%]">
+                        <img
+                            src={AUTH_IMAGES.loginPhoto}
+                            alt=""
+                            className="absolute inset-0 size-full object-cover object-[20%_center]"
+                        />
+                        <div className="absolute inset-x-0 top-0 h-[520px] max-h-full bg-gradient-to-b from-[rgba(15,31,20,0.85)] to-transparent" />
+                        <div className="relative z-10 flex h-full flex-col items-center justify-center gap-2.5 px-6 py-16 text-center text-white">
+                            <h1 className="font-marketing text-4xl font-extrabold lg:text-[80px]">
+                                {t("auth.loginHeroTitle")}
+                            </h1>
+                            <p className="max-w-[560px] text-lg font-light leading-[1.2] text-white/80">
+                                {t("auth.loginHeroSubtitle")}
                             </p>
-                        ) : null}
-
-                        <p className="text-center text-sm text-sabo-gray">
-                            {t("auth.noAccount")}{" "}
+                            <div className="h-6" aria-hidden />
                             <Link
                                 href={routes.registerBusiness}
-                                className="font-medium text-sabo-black underline-offset-2 hover:underline"
+                                className="inline-flex h-14 w-[200px] items-center justify-center rounded-full bg-sabo-red text-[25px] font-bold text-white"
                             >
-                                {t("auth.register")}
+                                {t("auth.loginRegisterCta")}
                             </Link>
-                        </p>
+                        </div>
                     </div>
-                </main>
-                <MarketingFooter contact={contact} routes={routes} />
-            </div>
+
+                    {/* Form panel */}
+                    <div className="relative z-10 -mt-8 flex w-full flex-col items-center rounded-t-[44px] bg-white px-6 pb-10 pt-12 shadow-[-6px_0_40px_rgba(0,0,0,0.18)] lg:mt-0 lg:w-[573px] lg:max-w-[38%] lg:shrink-0 lg:rounded-none lg:rounded-s-[44px] lg:px-12 lg:pt-20 lg:shadow-[-6px_0_40px_rgba(0,0,0,0.18)]">
+                        <div className="flex w-full max-w-[380px] flex-col items-center gap-2.5">
+                            <AuthLogo
+                                textSrc={AUTH_IMAGES.loginLogoText}
+                                symbolClassName="h-[82px] w-[123px]"
+                                textClassName="mt-0 h-[38px] w-[105px]"
+                            />
+                            <div className="h-3.5" aria-hidden />
+                            <h2 className="text-5xl font-extrabold text-sabo-dark lg:text-[80px]">
+                                {t("auth.loginTitle")}
+                            </h2>
+
+                            {step === "identifier" ? (
+                                <p className="text-center text-lg font-light leading-[1.2] text-[#7c7878]">
+                                    {t("auth.loginDescription")}
+                                </p>
+                            ) : (
+                                <p className="text-center text-lg font-light leading-[1.2] text-sabo-dark/80">
+                                    {channel === "phone"
+                                        ? t("auth.otpPhoneLine1")
+                                        : t("auth.otpEmailLine1")}
+                                    <br />
+                                    {channel === "phone"
+                                        ? t("auth.otpPhoneLine2")
+                                        : t("auth.otpEmailLine2")}
+                                </p>
+                            )}
+
+                            <div className="h-6" aria-hidden />
+
+                            {step === "identifier" ? (
+                                <>
+                                    <div
+                                        role="tablist"
+                                        aria-label={t("auth.loginTitle")}
+                                        className="flex w-full gap-1 rounded-full bg-[#f3f4f5] p-[5px]"
+                                    >
+                                        {(
+                                            [
+                                                ["phone", t("auth.loginTabPhone")],
+                                                ["email", t("auth.loginTabEmail")],
+                                            ] as const
+                                        ).map(([value, label]) => {
+                                            const selected = channel === value;
+                                            return (
+                                                <button
+                                                    key={value}
+                                                    type="button"
+                                                    role="tab"
+                                                    aria-selected={selected}
+                                                    onClick={() => switchChannel(value)}
+                                                    className={cn(
+                                                        "flex-1 rounded-full pb-2.5 pt-3 text-xl font-medium text-sabo-dark/80",
+                                                        selected && "bg-sabo-yellow",
+                                                    )}
+                                                >
+                                                    {label}
+                                                </button>
+                                            );
+                                        })}
+                                    </div>
+
+                                    <div className="h-3.5" aria-hidden />
+
+                                    <div className="flex w-full flex-col gap-[22px]">
+                                        <PillField id="login-identifier" label={fieldLabel}>
+                                            <PillInput
+                                                id="login-identifier"
+                                                value={identifier}
+                                                placeholder={fieldPlaceholder}
+                                                type={channel === "email" ? "email" : "tel"}
+                                                inputMode={
+                                                    channel === "email" ? "email" : "tel"
+                                                }
+                                                autoComplete={
+                                                    channel === "email" ? "email" : "tel"
+                                                }
+                                                onChange={(e) => {
+                                                    setIdentifier(e.target.value);
+                                                    setError(null);
+                                                }}
+                                                onKeyDown={(e) => {
+                                                    if (e.key === "Enter") {
+                                                        e.preventDefault();
+                                                        sendCode();
+                                                    }
+                                                }}
+                                            />
+                                        </PillField>
+
+                                        <button
+                                            type="button"
+                                            disabled={pending}
+                                            onClick={sendCode}
+                                            className="flex h-[62px] w-full items-center justify-center rounded-full bg-sabo-yellow px-6 text-[25px] font-bold text-sabo-dark disabled:opacity-60"
+                                        >
+                                            {t("auth.sendCode")}
+                                        </button>
+
+                                        {supportHref ? (
+                                            <p className="flex flex-wrap items-center justify-center gap-1.5 text-center text-base text-sabo-dark">
+                                                <span className="opacity-80">
+                                                    {t("auth.loginHelp")}
+                                                </span>
+                                                <a
+                                                    href={supportHref}
+                                                    className="underline underline-offset-2 opacity-80"
+                                                    target={
+                                                        supportHref.startsWith("http")
+                                                            ? "_blank"
+                                                            : undefined
+                                                    }
+                                                    rel={
+                                                        supportHref.startsWith("http")
+                                                            ? "noreferrer"
+                                                            : undefined
+                                                    }
+                                                >
+                                                    {t("auth.loginSupport")}
+                                                </a>
+                                            </p>
+                                        ) : null}
+                                    </div>
+                                </>
+                            ) : (
+                                <div className="flex w-full flex-col items-center gap-6">
+                                    <OtpInput
+                                        value={otp}
+                                        onChange={(code) => {
+                                            setOtp(code);
+                                            setError(null);
+                                        }}
+                                        label={t("auth.otpLabel")}
+                                        disabled={pending}
+                                        size="login"
+                                    />
+                                    <button
+                                        type="button"
+                                        disabled={pending || otp.length !== OTP_LENGTH}
+                                        onClick={verify}
+                                        className="flex h-[62px] w-full items-center justify-center rounded-full bg-sabo-yellow px-6 text-[25px] font-bold text-sabo-dark disabled:opacity-60"
+                                    >
+                                        {t("auth.verifyAndLogin")}
+                                    </button>
+                                    <p className="text-base text-sabo-dark/80">
+                                        <span className="font-light">
+                                            {t("auth.otpDidNotReceive")}{" "}
+                                        </span>
+                                        <button
+                                            type="button"
+                                            className="underline underline-offset-2 disabled:opacity-50"
+                                            disabled={pending || cooldown > 0}
+                                            onClick={sendCode}
+                                        >
+                                            {cooldown > 0
+                                                ? t("auth.resendCodeIn", {
+                                                      seconds: cooldown,
+                                                  })
+                                                : t("auth.resendCode")}
+                                        </button>
+                                    </p>
+                                    {supportHref ? (
+                                        <p className="flex flex-wrap items-center justify-center gap-1.5 text-center text-base text-sabo-dark">
+                                            <span className="opacity-80">
+                                                {t("auth.loginHelp")}
+                                            </span>
+                                            <a
+                                                href={supportHref}
+                                                className="underline underline-offset-2 opacity-80"
+                                                target={
+                                                    supportHref.startsWith("http")
+                                                        ? "_blank"
+                                                        : undefined
+                                                }
+                                                rel={
+                                                    supportHref.startsWith("http")
+                                                        ? "noreferrer"
+                                                        : undefined
+                                                }
+                                            >
+                                                {t("auth.loginSupport")}
+                                            </a>
+                                        </p>
+                                    ) : null}
+                                </div>
+                            )}
+
+                            {error ? (
+                                <p
+                                    className="w-full text-center text-sm text-sabo-red"
+                                    role="alert"
+                                >
+                                    {error}
+                                </p>
+                            ) : null}
+                        </div>
+
+                        <div className="mt-auto w-full pt-10">
+                            <MarketingFooterCredit tone="onLight" />
+                        </div>
+                    </div>
+                </div>
+            </section>
         </MarketingPageShell>
     );
 }

@@ -4,15 +4,17 @@ import { notFound } from "next/navigation";
 import { Suspense } from "react";
 import { ContentPageView } from "@/components/content/content-page-view";
 import { contentMetadata } from "@/lib/content/metadata";
-import { loadContentFooter, loadContentPage } from "@/lib/load-content";
+import {
+    CONTENT_STATIC_PLACEHOLDER_SLUG,
+    loadContentFooter,
+    loadContentPage,
+} from "@/lib/load-content";
 
 type PageProps = { params: Promise<{ slug: string }> };
 
 /** Cache Components needs one known param to validate the route; real slugs render on first visit. */
-const PLACEHOLDER = "__placeholder__";
-
 export function generateStaticParams() {
-    return [{ slug: PLACEHOLDER }];
+    return [{ slug: CONTENT_STATIC_PLACEHOLDER_SLUG }];
 }
 
 async function getPublished(slug: string) {

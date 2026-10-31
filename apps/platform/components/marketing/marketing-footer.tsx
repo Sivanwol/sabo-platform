@@ -235,18 +235,40 @@ export function MarketingFooter({
                 </div>
             </div>
 
-            <p className="pb-4 text-center text-sm font-light text-white/80">
-                Built by{' '}
-                <a
-                    href={DEVCO_URL}
-                    target="_blank"
-                    rel="noreferrer"
-                    className="underline decoration-white/40 underline-offset-2 hover:text-sabo-yellow hover:decoration-sabo-yellow"
-                >
-                    Devco
-                </a>
-            </p>
+            <MarketingFooterCredit />
         </footer>
+    );
+}
+
+export function MarketingFooterCredit({
+    tone = 'onDark',
+}: {
+    tone?: 'onDark' | 'onLight';
+}) {
+    const isLight = tone === 'onLight';
+
+    return (
+        <p
+            className={
+                isLight
+                    ? 'pb-4 text-center text-sm font-light text-sabo-dark/80'
+                    : 'pb-4 text-center text-sm font-light text-white/80'
+            }
+        >
+            Built by{' '}
+            <a
+                href={DEVCO_URL}
+                target="_blank"
+                rel="noreferrer"
+                className={
+                    isLight
+                        ? 'underline decoration-sabo-dark/40 underline-offset-2 hover:text-sabo-dark hover:decoration-sabo-dark'
+                        : 'underline decoration-white/40 underline-offset-2 hover:text-sabo-yellow hover:decoration-sabo-yellow'
+                }
+            >
+                Devco
+            </a>
+        </p>
     );
 }
 

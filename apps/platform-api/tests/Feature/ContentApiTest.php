@@ -94,6 +94,15 @@ class ContentApiTest extends TestCase
         $this->assertSame(2, count(array_filter($this->calls, fn (string $c): bool => str_contains($c, 'GetPublishedBySlug'))));
     }
 
+    public function test_static_placeholder_slug_is_404_without_domain_call(): void
+    {
+        $response = $this->getJson('/api/content/pages/__placeholder__', ['X-Guard' => 'guest']);
+        $response->assertNotFound();
+        $response->assertJsonPath('service', ServiceCode::GuestContentPageShow->value);
+        $response->assertJsonPath('errors.0.code', 'NOT_FOUND');
+        $this->assertSame([], $this->calls);
+    }
+
     public function test_published_page_is_cached_under_the_content_tag(): void
     {
         $this->getJson('/api/content/pages/about', ['X-Guard' => 'guest'])->assertOk();

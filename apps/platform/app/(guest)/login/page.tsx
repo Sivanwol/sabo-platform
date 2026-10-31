@@ -9,11 +9,10 @@ export const metadata: Metadata = metadataFor({
     keywords: "sabo,משלוחים,התחברות",
 });
 
-/** Public login placeholder: header + footer until auth UI exists. */
+/** Public passwordless OTP login. */
 export default function Page() {
     return (
         <MarketingLoginPage
-            contact={{ email: null, phone: null }}
             routes={marketingRoutes()}
             title="התחברות"
         />

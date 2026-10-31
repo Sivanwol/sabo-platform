@@ -2,15 +2,22 @@
 
 import Link from "next/link";
 import { useRouter } from "next/navigation";
-import { useEffect, useMemo, useState, useTransition } from "react";
-import { HiArrowLeft } from "react-icons/hi2";
+import { useEffect, useState, useTransition, type ReactNode } from "react";
+import {
+    AUTH_IMAGES,
+    AuthLogo,
+    AuthRegisterBackground,
+    NextButton,
+    PillField,
+    PillInput,
+    PillSelect,
+    RegisterStepper,
+    RoleSprite,
+    RoundCheckbox,
+} from "@/components/auth/auth-ui";
 import { OtpInput, OTP_LENGTH } from "@/components/auth/otp-input";
-import { MarketingFooter } from "@/components/marketing/marketing-footer";
-import { MarketingHeader } from "@/components/marketing/marketing-header";
+import { MarketingFooterCredit } from "@/components/marketing/marketing-footer";
 import { MarketingPageShell } from "@/components/marketing/marketing-page-shell";
-import { Button } from "@/components/ui/button";
-import { Input } from "@/components/ui/input";
-import { Label } from "@/components/ui/label";
 import {
     type AuthGender,
     type AuthRole,
@@ -30,7 +37,6 @@ import { cn } from "@/lib/utils";
 type RegistrationFlowProps = {
     initialSource: RegistrationSource;
     title: string;
-    contact?: { email: string | null; phone: string | null };
 };
 
 type FormState = {
@@ -59,25 +65,29 @@ const EMPTY: FormState = {
 
 const ROLES: Array<{
     role: AuthRole;
-    titleKey: string;
-    noteKey?: string;
-    image: string;
+    title: ReactNode;
+    bodyKey: string;
 }> = [
     {
         role: "shaliach",
-        titleKey: "auth.roleShaliachTitle",
-        image: "/images/marketing/auth/role-shaliach.svg",
+        title: t("auth.roleShaliachTitle"),
+        bodyKey: "auth.roleShaliachBody",
     },
     {
         role: "business",
-        titleKey: "auth.roleBusinessTitle",
-        image: "/images/marketing/auth/role-business.svg",
+        title: (
+            <>
+                {t("auth.roleBusinessTitle")}
+                <br />
+                {t("auth.roleBusinessTitleLine2")}
+            </>
+        ),
+        bodyKey: "auth.roleBusinessBody",
     },
     {
         role: "private_person",
-        titleKey: "auth.rolePrivateTitle",
-        noteKey: "auth.rolePrivateNote",
-        image: "/images/marketing/auth/role-private.svg",
+        title: t("auth.rolePrivateTitle"),
+        bodyKey: "auth.rolePrivateBody",
     },
 ];
 
@@ -85,7 +95,6 @@ const ROLES: Array<{
 export function RegistrationFlow({
     initialSource,
     title,
-    contact = { email: null, phone: null },
 }: RegistrationFlowProps) {
     const router = useRouter();
     const routes = marketingRoutes();
@@ -99,6 +108,7 @@ export function RegistrationFlow({
     const [cooldown, setCooldown] = useState(0);
     const [pending, startTransition] = useTransition();
     const [hydrated, setHydrated] = useState(false);
+    const [dateFocused, setDateFocused] = useState(false);
 
     useEffect(() => {
         const draft = loadRegistrationDraft(initialSource);
@@ -138,13 +148,6 @@ export function RegistrationFlow({
         const id = window.setTimeout(() => setCooldown((c) => c - 1), 1000);
         return () => window.clearTimeout(id);
     }, [cooldown]);
-
-    const stepLabel = useMemo(() => {
-        if (step === 1) return t("auth.stepPersonal");
-        if (step === 2) return t("auth.stepExtras");
-        if (step === 3) return t("auth.stepVerify");
-        return t("auth.stepSuccess");
-    }, [step]);
 
     function patch(partial: Partial<FormState>) {
         setForm((prev) => ({ ...prev, ...partial }));
@@ -236,10 +239,11 @@ export function RegistrationFlow({
         });
     }
 
-    function submitRole() {
+    function submitRole(next: AuthRole) {
+        setRole(next);
         startTransition(async () => {
             try {
-                await selectRegisterRole(role);
+                await selectRegisterRole(next);
                 router.push("/dashboard");
             } catch {
                 setError(t("auth.errorGeneric"));
@@ -247,284 +251,428 @@ export function RegistrationFlow({
         });
     }
 
+    const otpUsesPhone = Boolean(form.phone.trim());
+    const panelSrc = step === 3 ? AUTH_IMAGES.panelShort : AUTH_IMAGES.panelTall;
+
     return (
         <MarketingPageShell title={title} cookiesHref={routes.cookies}>
-            <div className="relative overflow-hidden">
-                <img
-                    src="/images/marketing/auth/auth-hero.svg"
-                    alt=""
-                    className="pointer-events-none absolute inset-y-0 left-0 hidden h-full w-1/3 object-cover opacity-80 lg:block"
-                />
-                <MarketingHeader routes={routes} />
-                <main className="relative z-10 mx-auto flex min-h-[70vh] w-full max-w-xl flex-col px-4 pb-16 pt-28 sm:pt-32">
-                    <p className="mb-2 text-sm font-medium text-sabo-gray">{stepLabel}</p>
-                    <h1 className="font-marketing text-3xl font-extrabold text-sabo-dark sm:text-4xl">
-                        {step === 4 ? t("auth.stepSuccessAsk") : title}
-                    </h1>
+            <section className="relative min-h-[calc(100svh-1px)] overflow-hidden">
+                <AuthRegisterBackground />
 
-                    <div className="mt-8 space-y-5 rounded-[28px] bg-white p-5 shadow-sabo-card sm:p-8">
-                        {step === 1 ? (
-                            <>
-                                <Field
-                                    id="first_name"
-                                    label={t("auth.firstName")}
-                                    value={form.first_name}
-                                    onChange={(v) => patch({ first_name: v })}
-                                />
-                                <Field
-                                    id="last_name"
-                                    label={`${t("auth.lastName")}*`}
-                                    value={form.last_name}
-                                    onChange={(v) => patch({ last_name: v })}
-                                    required
-                                />
-                                <Field
-                                    id="phone"
-                                    label={t("auth.phone")}
-                                    value={form.phone}
-                                    onChange={(v) => patch({ phone: v })}
-                                    placeholder={t("auth.phonePlaceholder")}
-                                    inputMode="tel"
-                                />
-                                <Field
-                                    id="email"
-                                    label={t("auth.email")}
-                                    value={form.email}
-                                    onChange={(v) => patch({ email: v })}
-                                    placeholder={t("auth.emailPlaceholder")}
-                                    type="email"
-                                />
-                                <RoundNext onClick={goStep1} disabled={pending} />
-                            </>
-                        ) : null}
+                <div className="relative z-10 mx-auto flex w-full max-w-[1200px] flex-col items-center px-4 pb-10 pt-10 lg:pt-16">
+                    {step < 4 ? (
+                        <>
+                            <h1 className="font-marketing text-5xl font-extrabold text-sabo-dark lg:text-[80px]">
+                                {t("auth.pageTitle")}
+                            </h1>
 
-                        {step === 2 ? (
-                            <>
-                                <Field
-                                    id="birth_date"
-                                    label={t("auth.birthDate")}
-                                    value={form.birth_date}
-                                    onChange={(v) => patch({ birth_date: v })}
-                                    type="date"
+                            <div className="relative mt-8 w-full max-w-[885px]">
+                                <div
+                                    className={cn(
+                                        "relative rounded-[39px] bg-white shadow-[0_0_109px_rgba(0,0,0,0.15)]",
+                                        step === 3 ? "min-h-[490px]" : "min-h-[532px]",
+                                    )}
+                                >
+                                    {/* Dark panel (desktop) */}
+                                    <img
+                                        src={panelSrc}
+                                        alt=""
+                                        aria-hidden
+                                        className="pointer-events-none absolute -top-14 end-0 hidden h-auto w-[271px] lg:block"
+                                    />
+
+                                    <div className="flex flex-col gap-6 p-6 lg:flex-row lg:items-stretch lg:p-0">
+                                        {/* Mobile panel band */}
+                                        <div className="flex flex-col items-center gap-4 rounded-[28px] bg-sabo-dark px-4 py-6 lg:hidden">
+                                            <AuthLogo
+                                                onDark
+                                                symbolClassName="h-10 w-14"
+                                            />
+                                            <RegisterStepper
+                                                step={step as 1 | 2 | 3}
+                                                className="w-full max-w-[333px]"
+                                            />
+                                        </div>
+
+                                        <div
+                                            className={cn(
+                                                "flex flex-1 flex-col",
+                                                step === 3
+                                                    ? "items-center px-4 py-8 lg:ms-0 lg:me-[271px] lg:px-8 lg:py-12"
+                                                    : "gap-5 lg:ms-[84px] lg:me-[320px] lg:max-w-[392px] lg:py-14",
+                                            )}
+                                        >
+                                            {step === 1 ? (
+                                                <>
+                                                    <PillField
+                                                        id="first_name"
+                                                        label={t("auth.firstName")}
+                                                    >
+                                                        <PillInput
+                                                            id="first_name"
+                                                            value={form.first_name}
+                                                            placeholder={t(
+                                                                "auth.firstNamePlaceholder",
+                                                            )}
+                                                            onChange={(e) =>
+                                                                patch({
+                                                                    first_name: e.target.value,
+                                                                })
+                                                            }
+                                                            autoComplete="given-name"
+                                                        />
+                                                    </PillField>
+                                                    <PillField
+                                                        id="last_name"
+                                                        label={t("auth.lastName")}
+                                                    >
+                                                        <PillInput
+                                                            id="last_name"
+                                                            required
+                                                            value={form.last_name}
+                                                            placeholder={t(
+                                                                "auth.lastNamePlaceholder",
+                                                            )}
+                                                            onChange={(e) =>
+                                                                patch({
+                                                                    last_name: e.target.value,
+                                                                })
+                                                            }
+                                                            autoComplete="family-name"
+                                                        />
+                                                    </PillField>
+                                                    <PillField
+                                                        id="phone"
+                                                        label={t("auth.phone")}
+                                                    >
+                                                        <PillInput
+                                                            id="phone"
+                                                            value={form.phone}
+                                                            placeholder={t(
+                                                                "auth.phonePlaceholder",
+                                                            )}
+                                                            inputMode="tel"
+                                                            autoComplete="tel"
+                                                            onChange={(e) =>
+                                                                patch({ phone: e.target.value })
+                                                            }
+                                                        />
+                                                    </PillField>
+                                                    <PillField
+                                                        id="email"
+                                                        label={t("auth.email")}
+                                                    >
+                                                        <PillInput
+                                                            id="email"
+                                                            type="email"
+                                                            value={form.email}
+                                                            placeholder={t(
+                                                                "auth.emailPlaceholder",
+                                                            )}
+                                                            autoComplete="email"
+                                                            onChange={(e) =>
+                                                                patch({ email: e.target.value })
+                                                            }
+                                                        />
+                                                    </PillField>
+                                                </>
+                                            ) : null}
+
+                                            {step === 2 ? (
+                                                <>
+                                                    <PillField
+                                                        id="birth_date"
+                                                        label={t("auth.birthDate")}
+                                                    >
+                                                        <PillInput
+                                                            id="birth_date"
+                                                            type={
+                                                                dateFocused || form.birth_date
+                                                                    ? "date"
+                                                                    : "text"
+                                                            }
+                                                            value={form.birth_date}
+                                                            placeholder={t(
+                                                                "auth.birthDatePlaceholder",
+                                                            )}
+                                                            onFocus={(e) => {
+                                                                setDateFocused(true);
+                                                                const el = e.currentTarget;
+                                                                requestAnimationFrame(() => {
+                                                                    el.showPicker?.();
+                                                                });
+                                                            }}
+                                                            onBlur={() => setDateFocused(false)}
+                                                            onChange={(e) =>
+                                                                patch({
+                                                                    birth_date: e.target.value,
+                                                                })
+                                                            }
+                                                        />
+                                                    </PillField>
+                                                    <PillField
+                                                        id="gender"
+                                                        label={t("auth.gender")}
+                                                    >
+                                                        <PillSelect
+                                                            id="gender"
+                                                            value={form.gender}
+                                                            onChange={(e) =>
+                                                                patch({
+                                                                    gender: e.target
+                                                                        .value as AuthGender | "",
+                                                                })
+                                                            }
+                                                        >
+                                                            <option value="">
+                                                                {t("auth.genderPlaceholder")}
+                                                            </option>
+                                                            <option value="male">
+                                                                {t("auth.genderMale")}
+                                                            </option>
+                                                            <option value="female">
+                                                                {t("auth.genderFemale")}
+                                                            </option>
+                                                            <option value="other">
+                                                                {t("auth.genderOther")}
+                                                            </option>
+                                                        </PillSelect>
+                                                    </PillField>
+                                                    <PillField
+                                                        id="address_line"
+                                                        label={t("auth.addressLine")}
+                                                    >
+                                                        <PillInput
+                                                            id="address_line"
+                                                            value={form.address_line}
+                                                            placeholder={t(
+                                                                "auth.addressPlaceholder",
+                                                            )}
+                                                            autoComplete="street-address"
+                                                            onChange={(e) =>
+                                                                patch({
+                                                                    address_line: e.target.value,
+                                                                })
+                                                            }
+                                                        />
+                                                    </PillField>
+                                                    <div className="mt-2 flex w-full flex-col items-end gap-4">
+                                                        <RoundCheckbox
+                                                            id="terms_accepted"
+                                                            checked={form.terms_accepted}
+                                                            onChange={(checked) =>
+                                                                patch({
+                                                                    terms_accepted: checked,
+                                                                })
+                                                            }
+                                                        >
+                                                            {t("auth.termsAcceptPrefix")}
+                                                            <Link
+                                                                href={routes.terms}
+                                                                className="underline underline-offset-2"
+                                                            >
+                                                                {t("auth.termsAcceptLink")}
+                                                            </Link>
+                                                        </RoundCheckbox>
+                                                        <RoundCheckbox
+                                                            id="marketing_opt_in"
+                                                            checked={form.marketing_opt_in}
+                                                            onChange={(checked) =>
+                                                                patch({
+                                                                    marketing_opt_in: checked,
+                                                                })
+                                                            }
+                                                        >
+                                                            {t("auth.marketingOptIn")}
+                                                        </RoundCheckbox>
+                                                    </div>
+                                                </>
+                                            ) : null}
+
+                                            {step === 3 ? (
+                                                <div className="flex w-full max-w-[460px] flex-col items-center text-center">
+                                                    <img
+                                                        src={AUTH_IMAGES.otpPhoneIcon}
+                                                        alt=""
+                                                        className="h-[81px] w-[101px] object-contain"
+                                                    />
+                                                    <h2 className="mt-5 text-[26px] font-extrabold text-sabo-dark">
+                                                        {otpUsesPhone
+                                                            ? t("auth.otpPhoneTitle")
+                                                            : t("auth.otpTitle")}
+                                                    </h2>
+                                                    <p className="mt-2 text-lg font-light leading-[1.2] text-sabo-dark/80">
+                                                        {otpUsesPhone
+                                                            ? t("auth.otpPhoneLine1")
+                                                            : t("auth.otpEmailLine1")}
+                                                        <br />
+                                                        {otpUsesPhone
+                                                            ? t("auth.otpPhoneLine2")
+                                                            : t("auth.otpEmailLine2")}
+                                                    </p>
+                                                    <div className="mt-6 w-full">
+                                                        <OtpInput
+                                                            value={otp}
+                                                            onChange={(code) => {
+                                                                setOtp(code);
+                                                                setError(null);
+                                                            }}
+                                                            label={t("auth.otpLabel")}
+                                                            disabled={pending}
+                                                            size="register"
+                                                        />
+                                                    </div>
+                                                    <p className="mt-6 text-base text-sabo-dark/80">
+                                                        <span className="font-light">
+                                                            {t("auth.otpDidNotReceive")}{" "}
+                                                        </span>
+                                                        <button
+                                                            type="button"
+                                                            className="underline underline-offset-2 disabled:opacity-50"
+                                                            disabled={pending || cooldown > 0}
+                                                            onClick={resend}
+                                                        >
+                                                            {cooldown > 0
+                                                                ? t("auth.resendCodeIn", {
+                                                                      seconds: cooldown,
+                                                                  })
+                                                                : t("auth.resendCode")}
+                                                        </button>
+                                                    </p>
+                                                </div>
+                                            ) : null}
+
+                                            {error ? (
+                                                <p
+                                                    className="w-full text-center text-sm text-sabo-red"
+                                                    role="alert"
+                                                >
+                                                    {error}
+                                                </p>
+                                            ) : null}
+                                        </div>
+
+                                        {/* Desktop logo + stepper over panel */}
+                                        <div className="pointer-events-none absolute inset-y-0 end-0 hidden w-[333px] lg:block">
+                                            <div className="pointer-events-none absolute end-[95px] top-6">
+                                                <AuthLogo />
+                                            </div>
+                                            <div className="pointer-events-auto absolute end-0 top-[210px]">
+                                                <RegisterStepper step={step as 1 | 2 | 3} />
+                                            </div>
+                                        </div>
+                                    </div>
+                                </div>
+
+                                <NextButton
+                                    onClick={
+                                        step === 1
+                                            ? goStep1
+                                            : step === 2
+                                              ? goStep2
+                                              : verifyOtp
+                                    }
+                                    disabled={
+                                        pending ||
+                                        (step === 3 && otp.length !== OTP_LENGTH)
+                                    }
+                                    className="absolute -bottom-8 start-0 z-20 lg:-start-12 lg:-bottom-10"
                                 />
-                                <div className="space-y-2">
-                                    <Label>{t("auth.gender")}</Label>
-                                    <div className="flex flex-wrap gap-2">
-                                        {(
-                                            [
-                                                ["male", "auth.genderMale"],
-                                                ["female", "auth.genderFemale"],
-                                                ["other", "auth.genderOther"],
-                                            ] as const
-                                        ).map(([value, key]) => (
+                            </div>
+                        </>
+                    ) : (
+                        <div className="relative w-full max-w-[1027px]">
+                            <div className="relative overflow-hidden rounded-[39px] bg-sabo-dark px-5 py-10 text-white shadow-[0_0_109px_rgba(0,0,0,0.15)] lg:min-h-[731px] lg:px-10 lg:py-12">
+                                <div className="absolute end-8 top-8 hidden lg:block">
+                                    <div className="relative size-[174px]">
+                                        <img
+                                            src={AUTH_IMAGES.successCircle}
+                                            alt=""
+                                            className="absolute inset-0 size-full"
+                                        />
+                                        <img
+                                            src={AUTH_IMAGES.logoSymbol}
+                                            alt=""
+                                            className="absolute left-1/2 top-[41px] h-16 w-[95px] -translate-x-1/2 object-contain object-top"
+                                        />
+                                        <img
+                                            src={AUTH_IMAGES.successLogoText}
+                                            alt="SABO"
+                                            className="absolute left-1/2 top-[143px] h-[30px] w-[81px] -translate-x-1/2"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="mb-8 flex justify-center lg:hidden">
+                                    <div className="relative size-28">
+                                        <img
+                                            src={AUTH_IMAGES.successCircle}
+                                            alt=""
+                                            className="absolute inset-0 size-full"
+                                        />
+                                        <img
+                                            src={AUTH_IMAGES.logoSymbol}
+                                            alt=""
+                                            className="absolute left-1/2 top-8 h-12 w-16 -translate-x-1/2 object-contain"
+                                        />
+                                    </div>
+                                </div>
+
+                                <div className="grid gap-8 lg:grid-cols-[476px_1fr] lg:items-start">
+                                    <div className="flex flex-col gap-[25px]">
+                                        {ROLES.map((item) => (
                                             <button
-                                                key={value}
+                                                key={item.role}
                                                 type="button"
-                                                onClick={() => patch({ gender: value })}
+                                                aria-pressed={role === item.role}
+                                                disabled={pending}
+                                                onClick={() => submitRole(item.role)}
                                                 className={cn(
-                                                    "rounded-full px-4 py-2 text-sm font-medium",
-                                                    form.gender === value
-                                                        ? "bg-sabo-yellow text-sabo-black"
-                                                        : "bg-sabo-surface-muted text-sabo-black",
+                                                    "relative flex min-h-[210px] w-full items-center gap-3 rounded-[25px] bg-white px-4 py-5 text-sabo-black shadow-[0_0_4.5px_rgba(92,123,185,0.25)] disabled:opacity-60",
+                                                    role === item.role &&
+                                                        "border-[5px] border-sabo-yellow",
                                                 )}
                                             >
-                                                {t(key)}
+                                                <div className="flex flex-1 flex-col items-end gap-2 text-right">
+                                                    <span className="text-[25px] font-bold leading-tight text-sabo-black/80">
+                                                        {item.title}
+                                                    </span>
+                                                    <span className="max-w-[223px] text-base font-light text-sabo-black/80">
+                                                        {t(item.bodyKey)}
+                                                    </span>
+                                                </div>
+                                                <RoleSprite role={item.role} />
                                             </button>
                                         ))}
                                     </div>
+
+                                    <div className="flex flex-col items-center text-center lg:items-end lg:pt-[420px] lg:text-right">
+                                        <h1 className="whitespace-pre-line text-5xl font-extrabold leading-none lg:text-[80px]">
+                                            {t("auth.stepSuccess").replace(" ", "\n")}
+                                        </h1>
+                                        <p className="mt-6 text-3xl font-normal lg:text-[54px]">
+                                            {t("auth.stepSuccessAsk")}
+                                        </p>
+                                    </div>
                                 </div>
-                                <Field
-                                    id="address_line"
-                                    label={t("auth.addressLine")}
-                                    value={form.address_line}
-                                    onChange={(v) => patch({ address_line: v })}
-                                    placeholder={t("auth.addressPlaceholder")}
-                                />
-                                <label className="flex items-start gap-3 text-sm leading-6">
-                                    <input
-                                        type="checkbox"
-                                        className="mt-1 size-4"
-                                        checked={form.terms_accepted}
-                                        onChange={(e) =>
-                                            patch({ terms_accepted: e.target.checked })
-                                        }
-                                    />
-                                    <span>
-                                        {t("auth.termsAccept")}{" "}
-                                        <Link
-                                            href={routes.terms}
-                                            className="underline underline-offset-2"
-                                        >
-                                            {t("external.terms")}
-                                        </Link>
-                                    </span>
-                                </label>
-                                <label className="flex items-start gap-3 text-sm leading-6">
-                                    <input
-                                        type="checkbox"
-                                        className="mt-1 size-4"
-                                        checked={form.marketing_opt_in}
-                                        onChange={(e) =>
-                                            patch({ marketing_opt_in: e.target.checked })
-                                        }
-                                    />
-                                    <span>{t("auth.marketingOptIn")}</span>
-                                </label>
-                                <div className="flex items-center justify-between gap-3 pt-2">
-                                    <Button
-                                        type="button"
-                                        variant="ghost"
-                                        onClick={() => setStep(1)}
-                                        disabled={pending}
+
+                                {error ? (
+                                    <p
+                                        className="mt-6 text-center text-sm text-sabo-yellow"
+                                        role="alert"
                                     >
-                                        {t("auth.backStep")}
-                                    </Button>
-                                    <RoundNext onClick={goStep2} disabled={pending} />
-                                </div>
-                            </>
-                        ) : null}
+                                        {error}
+                                    </p>
+                                ) : null}
+                            </div>
+                        </div>
+                    )}
 
-                        {step === 3 ? (
-                            <>
-                                <p className="text-sm text-sabo-gray">{t("auth.otpDescription")}</p>
-                                <OtpInput
-                                    value={otp}
-                                    onChange={(code) => {
-                                        setOtp(code);
-                                        setError(null);
-                                    }}
-                                    label={t("auth.otpLabel")}
-                                    disabled={pending}
-                                />
-                                <Button
-                                    type="button"
-                                    className="h-12 w-full rounded-full bg-sabo-yellow text-base font-semibold text-sabo-black hover:bg-sabo-black hover:text-white"
-                                    disabled={pending || otp.length !== OTP_LENGTH}
-                                    onClick={verifyOtp}
-                                >
-                                    {t("auth.verifyEmailCode")}
-                                </Button>
-                                <button
-                                    type="button"
-                                    className="w-full text-sm text-sabo-gray underline-offset-2 hover:underline disabled:opacity-50"
-                                    disabled={pending || cooldown > 0}
-                                    onClick={resend}
-                                >
-                                    {cooldown > 0
-                                        ? t("auth.resendCodeIn", { seconds: cooldown })
-                                        : t("auth.resendCode")}
-                                </button>
-                            </>
-                        ) : null}
-
-                        {step === 4 ? (
-                            <>
-                                <p className="rounded-2xl bg-sabo-dark px-4 py-3 text-center text-sm font-medium text-white">
-                                    {t("auth.stepSuccess")}
-                                </p>
-                                <div className="grid gap-3 sm:grid-cols-3">
-                                    {ROLES.map((item) => (
-                                        <button
-                                            key={item.role}
-                                            type="button"
-                                            onClick={() => setRole(item.role)}
-                                            className={cn(
-                                                "flex flex-col items-center gap-3 rounded-2xl border p-4 text-center transition",
-                                                role === item.role
-                                                    ? "border-sabo-yellow bg-sabo-cream shadow-sabo-card"
-                                                    : "border-sabo-border bg-white",
-                                            )}
-                                        >
-                                            <img
-                                                src={item.image}
-                                                alt=""
-                                                width={72}
-                                                height={72}
-                                                className="size-16"
-                                            />
-                                            <span className="text-sm font-semibold leading-snug">
-                                                {t(item.titleKey)}
-                                            </span>
-                                            {item.noteKey ? (
-                                                <span className="text-xs text-sabo-gray">
-                                                    {t(item.noteKey)}
-                                                </span>
-                                            ) : null}
-                                        </button>
-                                    ))}
-                                </div>
-                                <Button
-                                    type="button"
-                                    className="h-12 w-full rounded-full bg-sabo-yellow text-base font-semibold text-sabo-black hover:bg-sabo-black hover:text-white"
-                                    disabled={pending}
-                                    onClick={submitRole}
-                                >
-                                    {t("auth.chooseRole")}
-                                </Button>
-                            </>
-                        ) : null}
-
-                        {error ? (
-                            <p className="text-center text-sm text-sabo-red" role="alert">
-                                {error}
-                            </p>
-                        ) : null}
+                    <div className="mt-16 w-full">
+                        <MarketingFooterCredit tone="onLight" />
                     </div>
-                </main>
-                <MarketingFooter contact={contact} routes={routes} />
-            </div>
+                </div>
+            </section>
         </MarketingPageShell>
-    );
-}
-
-function Field({
-    id,
-    label,
-    value,
-    onChange,
-    placeholder,
-    type = "text",
-    inputMode,
-    required,
-}: {
-    id: string;
-    label: string;
-    value: string;
-    onChange: (value: string) => void;
-    placeholder?: string;
-    type?: string;
-    inputMode?: "tel" | "email" | "numeric" | "text";
-    required?: boolean;
-}) {
-    return (
-        <div className="space-y-2">
-            <Label htmlFor={id}>{label}</Label>
-            <Input
-                id={id}
-                type={type}
-                inputMode={inputMode}
-                required={required}
-                value={value}
-                placeholder={placeholder}
-                onChange={(e) => onChange(e.target.value)}
-                className="h-11 rounded-xl bg-white"
-            />
-        </div>
-    );
-}
-
-function RoundNext({ onClick, disabled }: { onClick: () => void; disabled?: boolean }) {
-    return (
-        <div className="flex justify-start pt-2">
-            <Button
-                type="button"
-                aria-label={t("auth.next")}
-                disabled={disabled}
-                onClick={onClick}
-                className="size-14 rounded-full bg-sabo-yellow text-sabo-black shadow-sabo-card hover:bg-sabo-black hover:text-white"
-            >
-                <HiArrowLeft className="size-6" aria-hidden />
-            </Button>
-        </div>
     );
 }

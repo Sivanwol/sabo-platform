@@ -115,8 +115,18 @@ export async function saveContentDraft(token: string, input: SaveDraftInput): Pr
     }
 }
 
+/**
+ * Dummy slug for Next.js Cache Components `generateStaticParams`.
+ * Must never hit platform-api — there is no published page with this slug.
+ */
+export const CONTENT_STATIC_PLACEHOLDER_SLUG = "__placeholder__";
+
 /** Published page by slug. Cached under the `content` tag. */
 export function loadContentPage(slug: string): Promise<ContentPage | null> {
+    if (slug === CONTENT_STATIC_PLACEHOLDER_SLUG) {
+        return Promise.resolve(null);
+    }
+
     return fetchContent(
         `/api/content/pages/${encodeURIComponent(slug)}`,
         ServiceCode.GUEST_CONTENT_PAGE_SHOW,
