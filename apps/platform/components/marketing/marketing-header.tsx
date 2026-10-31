@@ -1,9 +1,11 @@
 'use client';
 
 import Link from 'next/link';
+import { useRouter } from 'next/navigation';
 import { motion, useReducedMotion } from 'motion/react';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
+import { logoutAndLeave, useSessionUser } from '@/lib/auth-api';
 import { t } from '@/lib/i18n/he';
 
 import {
@@ -37,6 +39,9 @@ export function MarketingHeader({
     showAudienceLinks = true,
 }: MarketingHeaderProps) {
     const reduceMotion = useReducedMotion();
+    const router = useRouter();
+    const { session } = useSessionUser();
+    const loggedIn = Boolean(session);
     const [expanded, setExpanded] = useState(false);
     const duration = reduceMotion ? 0 : 0.16;
 
@@ -100,15 +105,27 @@ export function MarketingHeader({
                 >
                     <div className="flex overflow-hidden rounded-full text-sm font-medium sm:text-base">
                         <Link
-                            href={routes.login}
+                            href={loggedIn ? '/dashboard' : routes.login}
                             className={cn(
                                 'shrink-0 bg-sabo-yellow px-5 py-2.5 text-center text-sabo-black sm:px-8 sm:py-3',
                                 FOCUS,
                             )}
                         >
-                            {t('marketing.header.login')}
+                            {loggedIn ? t('marketing.header.account') : t('marketing.header.login')}
                         </Link>
-                        {showAudienceLinks ? (
+                        {loggedIn ? (
+                            <button
+                                type="button"
+                                onClick={() => void logoutAndLeave(router, '/')}
+                                className={cn(
+                                    'shrink-0 bg-sabo-red px-4 py-2.5 text-center text-white sm:px-6 sm:py-3',
+                                    FOCUS,
+                                )}
+                            >
+                                {t('marketing.header.logout')}
+                            </button>
+                        ) : null}
+                        {showAudienceLinks && !loggedIn ? (
                             <motion.div
                                 initial={false}
                                 animate={{

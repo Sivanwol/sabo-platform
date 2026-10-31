@@ -1,4 +1,5 @@
 import { ServiceCode } from "@sabo/ts-contracts";
+import { useEffect, useState } from "react";
 import { readCookie, writeCookie } from "./board-cookies";
 import { readEnvelope, type Envelope } from "./envelope";
 
@@ -315,4 +316,40 @@ export function roleBadgeKey(user: Pick<CustomerUser, "user_type" | "unlimited_a
         default:
             return "auth.roleBadgeUnknown";
     }
+}
+
+/** Logs out (clearing the cookie even when the API call fails), then navigates to `to`. */
+export async function logoutAndLeave(
+    router: { replace: (href: string) => void },
+    to = "/",
+): Promise<void> {
+    try {
+        await logoutSession();
+    } catch {
+        // cookie is already cleared by logoutSession's finally block
+    }
+    router.replace(to);
+}
+
+/** Current customer session, fetched once when a session cookie exists. Client components only. */
+export function useSessionUser(): { session: CustomerSession | null; loading: boolean } {
+    const [session, setSession] = useState<CustomerSession | null>(null);
+    const [loading, setLoading] = useState(true);
+
+    useEffect(() => {
+        if (!getSessionToken() || !authApiConfigured()) {
+            setLoading(false);
+            return;
+        }
+        let cancelled = false;
+        fetchSession()
+            .then((next) => !cancelled && setSession(next))
+            .catch(() => clearSessionToken())
+            .finally(() => !cancelled && setLoading(false));
+        return () => {
+            cancelled = true;
+        };
+    }, []);
+
+    return { session, loading };
 }
