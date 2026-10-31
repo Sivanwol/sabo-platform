@@ -7,7 +7,7 @@ use Filament\Widgets\StatsOverviewWidget;
 use Filament\Widgets\StatsOverviewWidget\Stat;
 
 /**
- * Homepage cards: total users, businesses, couriers.
+ * Homepage cards: totals by user type and last-7-day signups.
  */
 final class UserTotalsOverview extends StatsOverviewWidget
 {
@@ -19,7 +19,9 @@ final class UserTotalsOverview extends StatsOverviewWidget
 
         return [
             Stat::make('סה״כ משתמשים', (string) $stats['total_users']),
+            Stat::make('נרשמו ב־7 הימים האחרונים', (string) $stats['weekly_total']),
             Stat::make('עסקים', (string) $stats['businesses']),
+            Stat::make('לקוחות פרטיים', (string) $stats['private_customers']),
             Stat::make('שליחים', (string) $stats['couriers']),
         ];
     }

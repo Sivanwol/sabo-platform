@@ -3,6 +3,7 @@
 namespace App\Grpc;
 
 use App\Models\User;
+use App\Models\UserSession;
 use App\Support\CurrentStaffActor;
 use App\Support\StaffAuthorizer;
 use App\Support\StaffRoleHierarchy;
@@ -177,6 +178,52 @@ final class StaffModerationHandler
             'email' => (string) $user->email,
             'name' => (string) ($user->name ?: $user->email),
             'reset_token' => $token,
+        ];
+    }
+
+    /**
+     * Start a platform impersonation session ("Log As"). Token is returned for platform-api cookies.
+     *
+     * @param  array<string, mixed>  $payload
+     * @return array{id: string, status: string, impersonation_token: string}
+     */
+    public function startImpersonation(array $payload): array
+    {
+        [$actor, $target] = $this->authorize($payload);
+        if (! $target->canAuthenticate()) {
+            throw $this->invalid('user_id', 'המשתמש אינו יכול להתחבר');
+        }
+
+        $token = Str::random(64);
+        $returnUrl = rtrim((string) env('BACKOFFICE_PUBLIC_URL', 'http://localhost:8001'), '/').'/admin/users';
+        $expiresAt = now()->addHours(2);
+
+        UserSession::query()->create([
+            'user_id' => $target->id,
+            'session_id' => hash('sha256', $token),
+            'impersonator_user_id' => $actor->id,
+            'return_url' => $returnUrl,
+            'last_activity_at' => now(),
+            'expires_at' => $expiresAt,
+        ]);
+
+        activity()
+            ->causedBy($actor)
+            ->performedOn($target)
+            ->withProperties(['target_user_id' => $target->id])
+            ->log('user_impersonation_started');
+
+        $this->moderation->record(
+            actor: $actor,
+            target: $target,
+            action: 'impersonation_started',
+            statusFrom: $target->status,
+            statusTo: $target->status,
+        );
+
+        return [
+            ...$this->result($target),
+            'impersonation_token' => $token,
         ];
     }
 

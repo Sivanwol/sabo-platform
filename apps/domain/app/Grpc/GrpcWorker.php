@@ -91,6 +91,17 @@ final class GrpcWorker
                 'RequestPasswordReset' => $this->identity->requestPasswordReset($payload),
                 'ConfirmPasswordReset' => $this->identity->confirmPasswordReset($payload),
                 'ChangePassword' => $this->identity->changePassword($payload),
+                'SaveRegistrationDraft' => $this->identity->saveRegistrationDraft($payload),
+                'SendRegistrationCode' => $this->identity->sendRegistrationCode($payload),
+                'VerifyRegistrationCode' => $this->identity->verifyRegistrationCode($payload),
+                'SelectRegistrationRole' => $this->identity->selectRegistrationRole($payload),
+                'SendCustomerLoginCode' => $this->identity->sendCustomerLoginCode($payload),
+                'VerifyCustomerLoginCode' => $this->identity->verifyCustomerLoginCode($payload),
+                'GetCustomerSession' => $this->identity->getCustomerSession($payload),
+                'LogoutCustomerSession' => $this->identity->logoutCustomerSession($payload),
+                'RecordSmsDelivery' => $this->identity->recordSmsDelivery($payload),
+                'StopCustomerImpersonation' => $this->identity->stopCustomerImpersonation($payload),
+                'SuspendImpersonatedUser' => $this->identity->suspendImpersonatedUser($payload),
                 default => null,
             };
         }
@@ -152,6 +163,7 @@ final class GrpcWorker
                 'SendPasswordReset' => $this->staffModeration->sendPasswordReset($payload),
                 'SetRole' => $this->staffModeration->setRole($payload),
                 'CreateUser' => $this->staffModeration->createUser($payload),
+                'StartImpersonation' => $this->staffModeration->startImpersonation($payload),
                 default => null,
             };
         }

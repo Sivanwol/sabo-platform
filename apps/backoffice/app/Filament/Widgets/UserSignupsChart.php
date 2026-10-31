@@ -7,7 +7,7 @@ use Carbon\CarbonImmutable;
 use Filament\Widgets\ChartWidget;
 
 /**
- * Homepage line chart: new businesses and couriers over the last 7 days.
+ * Homepage line chart: new signups by type over the last 7 days.
  */
 final class UserSignupsChart extends ChartWidget
 {
@@ -29,22 +29,38 @@ final class UserSignupsChart extends ChartWidget
     {
         $daily = app(DomainGateway::class)->userStats()['daily'];
         $labels = [];
+        $totals = [];
         $businesses = [];
+        $privateCustomers = [];
         $couriers = [];
 
         foreach ($daily as $row) {
             $labels[] = CarbonImmutable::parse((string) $row['date'], 'Asia/Jerusalem')->format('d/m');
+            $totals[] = (int) $row['total'];
             $businesses[] = (int) $row['businesses'];
+            $privateCustomers[] = (int) $row['private_customers'];
             $couriers[] = (int) $row['couriers'];
         }
 
         return [
             'datasets' => [
                 [
+                    'label' => 'סה״כ נרשמים',
+                    'data' => $totals,
+                    'borderColor' => '#64748b',
+                    'backgroundColor' => '#64748b',
+                ],
+                [
                     'label' => 'עסקים',
                     'data' => $businesses,
                     'borderColor' => '#f59e0b',
                     'backgroundColor' => '#f59e0b',
+                ],
+                [
+                    'label' => 'לקוחות פרטיים',
+                    'data' => $privateCustomers,
+                    'borderColor' => '#10b981',
+                    'backgroundColor' => '#10b981',
                 ],
                 [
                     'label' => 'שליחים',

@@ -19,6 +19,11 @@ class UserSession extends Model
         return $this->belongsTo(User::class);
     }
 
+    public function impersonator(): BelongsTo
+    {
+        return $this->belongsTo(User::class, 'impersonator_user_id');
+    }
+
     protected function casts(): array
     {
         return [

@@ -22,20 +22,28 @@ message GetUserStatsRequest {}
 message UserStats {
   // Non-staff users of every type.
   int32 total_users = 1;
-  // Non-staff users with the advertiser_user role.
+  // Non-staff business advertisers (user_type=business).
   int32 businesses = 2;
-  // Non-staff users with the delivery_user role.
+  // Non-staff couriers (user_type=shaliach).
   int32 couriers = 3;
   // One row per day for the last 7 days including today.
   repeated DailyUserSignups daily = 4;
+  // Non-staff users registered in the last 7 days.
+  int32 weekly_total = 5;
+  // Non-staff private customers (user_type=private_person).
+  int32 private_customers = 6;
 }
 
-// New businesses and couriers created on one calendar day.
+// New signups created on one calendar day.
 message DailyUserSignups {
   // Day in Asia/Jerusalem, YYYY-MM-DD.
   string date = 1;
-  // New advertiser_user accounts that day.
+  // New business advertisers that day.
   int32 businesses = 2;
-  // New delivery_user accounts that day.
+  // New couriers that day.
   int32 couriers = 3;
+  // Total new non-staff users that day.
+  int32 total = 4;
+  // New private customers that day.
+  int32 private_customers = 5;
 }

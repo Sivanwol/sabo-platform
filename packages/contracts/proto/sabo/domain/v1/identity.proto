@@ -61,6 +61,94 @@ service IdentityService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 3000;
   }
+
+  // Upsert a passwordless registration draft (7-day auto-save).
+  rpc SaveRegistrationDraft(SaveRegistrationDraftRequest) returns (SaveRegistrationDraftResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6010;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+
+  // Issue a 5-digit registration OTP. Requestor sends SMS.
+  rpc SendRegistrationCode(SendRegistrationCodeRequest) returns (SendCustomerOtpResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6011;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+
+  // Verify registration OTP and open a 7-day session.
+  rpc VerifyRegistrationCode(VerifyCustomerOtpRequest) returns (CustomerSessionResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6012;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+
+  // Apply the selected role after successful registration.
+  rpc SelectRegistrationRole(SelectRegistrationRoleRequest) returns (CustomerSessionResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6013;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+
+  // Issue a 5-digit customer login OTP. Requestor sends SMS or email.
+  rpc SendCustomerLoginCode(SendCustomerLoginCodeRequest) returns (SendCustomerOtpResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6014;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
+
+  // Verify customer login OTP and open a 7-day session.
+  rpc VerifyCustomerLoginCode(VerifyCustomerOtpRequest) returns (CustomerSessionResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6015;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+
+  // Resolve the current customer session from a token.
+  rpc GetCustomerSession(CustomerSessionTokenRequest) returns (CustomerSessionResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6016;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 2000;
+  }
+
+  // Revoke the current customer session.
+  rpc LogoutCustomerSession(CustomerSessionTokenRequest) returns (LogoutCustomerSessionResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6017;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 2000;
+  }
+
+  // Record an outbound SMS delivery event (requestor-owned send).
+  rpc RecordSmsDelivery(RecordSmsDeliveryRequest) returns (RecordSmsDeliveryResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6018;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+
+  // End a staff impersonation session from the platform banner.
+  rpc StopCustomerImpersonation(CustomerSessionTokenRequest) returns (StopImpersonationResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6019;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 3000;
+  }
+
+  // Suspend the impersonated user from the platform banner.
+  rpc SuspendImpersonatedUser(SuspendImpersonatedUserRequest) returns (StopImpersonationResponse) {
+    option (sabo.options.access) = { callers: [PLATFORM_API] };
+    option (sabo.options.service_code) = 6020;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
 }
 
 // Registration payload after platform-api field checks.
@@ -179,4 +267,204 @@ message VerifyStaffLoginCodeRequest {
   string code = 2;
   // Optional device fingerprint to trust after success.
   string device_key = 3;
+}
+
+// Passwordless registration draft (steps 1–2).
+message SaveRegistrationDraftRequest {
+  // shaliach or esek.
+  string registration_source = 1;
+  // First name.
+  string first_name = 2;
+  // Last name.
+  string last_name = 3;
+  // Israeli phone.
+  string phone = 4;
+  // Email address.
+  string email = 5;
+  // Birth date YYYY-MM-DD.
+  string birth_date = 6;
+  // male, female, or other.
+  string gender = 7;
+  // Full address line.
+  string address_line = 8;
+  // Terms accepted.
+  bool terms_accepted = 9;
+  // Marketing opt-in.
+  bool marketing_opt_in = 10;
+  // Current UI step (1 or 2).
+  int32 step = 11;
+}
+
+// Saved draft identity.
+message SaveRegistrationDraftResponse {
+  // User id.
+  string user_id = 1;
+  // Draft expiry ISO 8601.
+  string onboarding_expires_at = 2;
+}
+
+// Issue registration OTP for a draft user.
+message SendRegistrationCodeRequest {
+  // Phone used during registration.
+  string phone = 1;
+  // Optional email fallback key.
+  string email = 2;
+}
+
+// Customer login OTP request (phone or email).
+message SendCustomerLoginCodeRequest {
+  // Israeli phone or email identifier.
+  string identifier = 1;
+}
+
+// OTP payload for platform-api to deliver (SMS or Mailpit mirror).
+message SendCustomerOtpResponse {
+  // Seconds until resend is allowed.
+  int32 cooldown_seconds = 1;
+  // Destination phone (E.164 or local) when SMS channel.
+  string phone = 2;
+  // Destination email when email channel or Mailpit mirror.
+  string email = 3;
+  // Display first name.
+  string first_name = 4;
+  // Plain 5-digit OTP when a new code was issued (empty on cooldown).
+  string code = 5;
+  // Rendered SMS body for the requestor to send.
+  string sms_body = 6;
+  // Minutes until the code expires.
+  int32 expires_minutes = 7;
+  // sms or email.
+  string channel = 8;
+}
+
+// Verify a customer OTP (registration or login).
+message VerifyCustomerOtpRequest {
+  // Phone or email identifier.
+  string identifier = 1;
+  // 5-digit OTP.
+  string code = 2;
+}
+
+// Session token only.
+message CustomerSessionTokenRequest {
+  // Plain session token from the cookie.
+  string session_token = 1;
+}
+
+// Select role after registration success screen.
+message SelectRegistrationRoleRequest {
+  // Plain session token.
+  string session_token = 1;
+  // shaliach, business, or private_person.
+  string role = 2;
+}
+
+// Compact user payload for session responses.
+message CustomerUser {
+  // User id.
+  string id = 1;
+  // Public number.
+  string public_number = 2;
+  // Display name.
+  string name = 3;
+  // First name.
+  string first_name = 4;
+  // Last name.
+  string last_name = 5;
+  // Email.
+  string email = 6;
+  // Phone.
+  string phone = 7;
+  // shaliach, business, or private_person.
+  string user_type = 8;
+  // advertiser or delivery.
+  string account_type = 9;
+  // Unlimited access flag (private_person).
+  bool unlimited_access = 10;
+  // Account status.
+  string status = 11;
+  // Birth date YYYY-MM-DD.
+  string birth_date = 12;
+  // Gender.
+  string gender = 13;
+  // Address line.
+  string address_line = 14;
+  // Created at ISO 8601.
+  string created_at = 15;
+}
+
+// Compact staff actor for impersonation banner.
+message ImpersonatorUser {
+  // Staff user id.
+  string id = 1;
+  // Display name.
+  string name = 2;
+  // Email.
+  string email = 3;
+}
+
+// Active impersonation metadata on a session.
+message ImpersonationInfo {
+  // True when this session is staff impersonation.
+  bool active = 1;
+  // Acting staff member.
+  ImpersonatorUser impersonator = 2;
+  // Impersonated customer (full card).
+  CustomerUser impersonated = 3;
+  // Session start ISO 8601.
+  string started_at = 4;
+  // Backoffice return URL after exit.
+  string return_url = 5;
+}
+
+// Customer session after login/registration/session lookup.
+message CustomerSessionResponse {
+  // Plain session token (empty on GetCustomerSession when only validating).
+  string session_token = 1;
+  // Session expiry ISO 8601.
+  string expires_at = 2;
+  // Authenticated customer.
+  CustomerUser user = 3;
+  // Present when staff is impersonating.
+  ImpersonationInfo impersonation = 4;
+}
+
+// Empty logout success.
+message LogoutCustomerSessionResponse {}
+
+// Record outbound SMS delivery (platform-api owns the send).
+message RecordSmsDeliveryRequest {
+  // Destination phone.
+  string phone = 1;
+  // Template key, for example platform.login_code.
+  string template_key = 2;
+  // Provider name: twilio or mailpit.
+  string provider = 3;
+  // Provider message id when available.
+  string provider_message_id = 4;
+  // sent, failed, or mirrored.
+  string status = 5;
+  // Optional failure detail.
+  string error = 6;
+}
+
+// Empty SMS delivery ack.
+message RecordSmsDeliveryResponse {}
+
+// Exit or suspend-from-banner result.
+message StopImpersonationResponse {
+  // Resulting status (empty on plain stop, suspended on suspend).
+  string status = 1;
+  // Backoffice return URL.
+  string return_url = 2;
+}
+
+// Suspend the impersonated user from the platform banner.
+message SuspendImpersonatedUserRequest {
+  // Plain impersonation session token.
+  string session_token = 1;
+  // behavior, ads, security or other.
+  string reason_category = 2;
+  // Free-text reason.
+  string reason = 3;
 }

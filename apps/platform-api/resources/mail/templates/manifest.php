@@ -33,5 +33,11 @@ return [
             'required' => ['name', 'reset_url'],
             'optional' => [],
         ],
+        'login-code' => [
+            'subject' => 'קוד התחברות לסאבו',
+            'file' => 'platform/login-code.html',
+            'required' => ['name', 'code', 'expires_minutes'],
+            'optional' => [],
+        ],
     ],
 ];

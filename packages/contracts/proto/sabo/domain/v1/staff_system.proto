@@ -49,6 +49,13 @@ service StaffModerationService {
     option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
     option (sabo.options.deadline_ms) = 5000;
   }
+  // Start staff impersonation of a platform user ("Log As").
+  rpc StartImpersonation(StaffUserKey) returns (StaffModerationResult) {
+    option (sabo.options.access) = { callers: [BACKOFFICE] };
+    option (sabo.options.service_code) = 6527;
+    option (sabo.options.cache) = { scope: CACHE_SCOPE_NONE };
+    option (sabo.options.deadline_ms) = 5000;
+  }
 }
 
 // System screens that are not plain table CRUD. Back office only.
@@ -150,6 +157,8 @@ message StaffModerationResult {
   string name = 4;
   // Plain reset token for the requestor to email (empty otherwise).
   string reset_token = 5;
+  // Plain impersonation session token for StartImpersonation (empty otherwise).
+  string impersonation_token = 6;
 }
 
 // Settings group name.

@@ -433,6 +433,7 @@ return [
     ],
     'fields' => [
         'account_type' => 'סוג חשבון',
+        'user_type' => 'סוג משתמש',
         'action' => 'פעולה',
         'activity_description' => 'תיאור פעולה',
         'registration_code' => 'הודעת קוד אימות',
@@ -779,7 +780,7 @@ return [
     'messages' => [
         'business_invitation_sent' => 'המפרסם נוצר ונשלחה הזמנה להגדרת סיסמה.',
         'duplicate_suffix' => 'עותק',
-        'impersonation_description' => 'המערכת תעביר את הסשן שלך לחשבון שנבחר ותציג פס חזרה למנהל.',
+        'impersonation_description' => 'ייפתח חלון חדש עם לוח הבקרה של המשתמש. שם תוצג אפשרות לחזרה לחשבון המנהל.',
         'impersonation_heading' => 'להתחבר בשם המשתמש?',
         'impersonation_started' => 'התחברת בשם :name.',
         'impersonation_stopped' => 'חזרת לחשבון המנהל.',
@@ -852,6 +853,11 @@ return [
         'blocked' => 'חסום',
         'advertiser' => 'מפרסם',
         'business' => 'עסק',
+        'user_types' => [
+            'shaliach' => 'שליח',
+            'business' => 'עסק',
+            'private_person' => 'לקוח פרטי',
+        ],
         'advertiser_types' => [
             'private_person' => 'אדם פרטי',
             'business' => 'עסק',

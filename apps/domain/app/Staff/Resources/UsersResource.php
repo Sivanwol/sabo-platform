@@ -14,12 +14,13 @@ final class UsersResource extends StaffResource
 
     protected array $searchable = ['name', 'email', 'phone', 'public_number'];
 
-    protected array $sortable = ['name', 'email', 'status', 'created_at', 'updated_at', 'suspended_at', 'banned_at', 'email_verified_at', 'onboarding_completed_at'];
+    protected array $sortable = ['name', 'email', 'status', 'user_type', 'created_at', 'updated_at', 'suspended_at', 'banned_at', 'email_verified_at', 'onboarding_completed_at'];
 
-    protected array $filterable = ['status', 'account_type', 'role'];
+    protected array $filterable = ['status', 'account_type', 'user_type', 'role'];
 
     protected array $visible = [
-        'id', 'name', 'first_name', 'last_name', 'email', 'phone', 'public_number', 'account_type', 'status',
+        'id', 'name', 'first_name', 'last_name', 'email', 'phone', 'public_number', 'account_type', 'user_type',
+        'unlimited_access', 'status',
         'created_at', 'updated_at', 'suspended_at', 'suspended_until', 'banned_at', 'ban_targets', 'moderation_reason',
         'email_verified_at', 'must_change_password', 'password_changed_at', 'onboarding_completed_at',
     ];

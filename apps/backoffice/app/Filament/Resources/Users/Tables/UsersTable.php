@@ -36,6 +36,10 @@ class UsersTable
                     ->label(__('admin.fields.roles'))
                     ->badge()
                     ->formatStateUsing(fn (?string $state): ?string => filled($state) ? __("admin.role_labels.{$state}") : null),
+                TextColumn::make('user_type')
+                    ->label(__('admin.fields.user_type'))
+                    ->badge()
+                    ->formatStateUsing(fn (?string $state): ?string => filled($state) ? __("admin.states.user_types.{$state}") : null),
                 TextColumn::make('status')
                     ->label(__('admin.fields.status'))
                     ->badge()
@@ -68,6 +72,13 @@ class UsersTable
                     ->options(fn (): array => collect(['super_admin', 'admin', 'operator', 'advertiser_user', 'delivery_user'])
                         ->mapWithKeys(fn (string $role): array => [$role => __("admin.role_labels.{$role}")])
                         ->all()),
+                SelectFilter::make('user_type')
+                    ->label(__('admin.fields.user_type'))
+                    ->options([
+                        'shaliach' => __('admin.states.user_types.shaliach'),
+                        'business' => __('admin.states.user_types.business'),
+                        'private_person' => __('admin.states.user_types.private_person'),
+                    ]),
                 SelectFilter::make('account_type')
                     ->label(__('admin.fields.account_type'))
                     ->options(['advertiser' => __('admin.states.advertiser'), 'delivery' => __('admin.states.delivery')]),
@@ -89,6 +100,15 @@ class UsersTable
                     ->mutateRecordDataUsing(fn (array $data): array => [...$data, 'role' => ((array) ($data['roles'] ?? []))[0] ?? null])
                     ->successNotificationTitle(__('admin.messages.user_saved'))
                     ->action(fn (DomainRecord $record, array $data, Action $action) => self::saveUser($action, $record, $data)),
+                Action::make('impersonate')
+                    ->label(__('admin.actions.impersonate'))
+                    ->icon(Heroicon::OutlinedArrowTopRightOnSquare)
+                    ->requiresConfirmation()
+                    ->modalHeading(__('admin.messages.impersonation_heading'))
+                    ->modalDescription(__('admin.messages.impersonation_description'))
+                    ->visible(fn (DomainRecord $record): bool => self::canAct($record))
+                    ->successNotificationTitle(fn (DomainRecord $record): string => __('admin.messages.impersonation_started', ['name' => (string) $record->name]))
+                    ->action(fn (DomainRecord $record, Action $action, $livewire) => self::impersonate($action, $record, $livewire)),
                 Action::make('send_password_reset')
                     ->label(__('admin.actions.send_password_reset'))
                     ->icon(Heroicon::OutlinedEnvelope)
@@ -177,6 +197,28 @@ class UsersTable
     private static function moderate(Action $action, DomainRecord $record, string $rpc, array $payload = []): void
     {
         UsersResource::guard($action, fn () => app(SystemWriteGateway::class)->moderate($rpc, (string) $record->getKey(), $payload));
+        $action->success();
+    }
+
+    private static function impersonate(Action $action, DomainRecord $record, mixed $livewire): void
+    {
+        $result = UsersResource::guard(
+            $action,
+            fn (): array => app(SystemWriteGateway::class)->moderate('StartImpersonation', (string) $record->getKey()),
+        );
+        if (! is_array($result)) {
+            return;
+        }
+
+        $token = (string) ($result['impersonation_token'] ?? '');
+        if ($token === '') {
+            $action->halt();
+
+            return;
+        }
+
+        $url = rtrim((string) config('services.platform.url'), '/').'/dashboard?impersonate_token='.rawurlencode($token);
+        $livewire->js('window.open('.json_encode($url).', "_blank")');
         $action->success();
     }
 

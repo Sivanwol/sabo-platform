@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { ImpersonationBanner } from "@/components/auth/impersonation-banner";
 import { MotionRoot } from "@/components/motion/MotionRoot";
 import "./globals.css";
 
@@ -15,6 +16,7 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
         <html lang="he" dir="rtl">
             <body>
                 <MotionRoot>
+                    <ImpersonationBanner />
                     <main>{children}</main>
                 </MotionRoot>
             </body>

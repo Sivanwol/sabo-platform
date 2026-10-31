@@ -51,7 +51,7 @@ final class MailTemplateCatalog
         $meta = $this->get($kind, $template);
         $samples = [
             'name' => 'משתמש לדוגמה',
-            'code' => '12345678',
+            'code' => $template === 'login-code' ? '12345' : '12345678',
             'expires_minutes' => '10',
             'reset_url' => 'https://example.com/reset-password/demo',
         ];

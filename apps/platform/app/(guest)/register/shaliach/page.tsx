@@ -1,4 +1,5 @@
 import type { Metadata } from "next";
+import { RegistrationFlow } from "@/components/auth/registration-flow";
 import { metadataFor } from "@/lib/seo";
 
 export const metadata: Metadata = metadataFor({
@@ -7,12 +8,12 @@ export const metadata: Metadata = metadataFor({
     keywords: "sabo,משלוחים",
 });
 
-/** Public page `register.shaliach`. Visual design waits for the new Figma frames. */
+/** Public page `register.shaliach` — passwordless registration (source=shaliach). */
 export default function Page() {
     return (
-        <section>
-            <h1>הרשמת שליח</h1>
-            <p data-page-key="register.shaliach">הרשמת שליח</p>
-        </section>
+        <RegistrationFlow
+            initialSource="shaliach"
+            title="הרשמת שליח"
+        />
     );
 }

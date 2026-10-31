@@ -19,7 +19,7 @@ class DashboardHandlerTest extends TestCase
     {
         parent::setUp();
 
-        foreach (['model_has_roles', 'roles', 'users'] as $table) {
+        foreach (['advertiser_profiles', 'model_has_roles', 'roles', 'users'] as $table) {
             Schema::dropIfExists($table);
         }
 
@@ -28,7 +28,14 @@ class DashboardHandlerTest extends TestCase
             $table->string('name')->nullable();
             $table->string('email')->nullable();
             $table->string('public_number')->nullable();
+            $table->string('user_type', 30)->nullable();
             $table->string('status')->default('active');
+            $table->timestamps();
+        });
+        Schema::create('advertiser_profiles', function (Blueprint $table): void {
+            $table->id();
+            $table->uuid('user_id');
+            $table->string('advertiser_type', 25)->default('private_person');
             $table->timestamps();
         });
         Schema::create('roles', function (Blueprint $table): void {
@@ -67,11 +74,15 @@ class DashboardHandlerTest extends TestCase
         $this->assertSame(3, $stats['total_users']);
         $this->assertSame(2, $stats['businesses']);
         $this->assertSame(1, $stats['couriers']);
+        $this->assertSame(0, $stats['private_customers']);
+        $this->assertSame(3, $stats['weekly_total']);
         $this->assertCount(7, $stats['daily']);
         $this->assertSame('2026-10-17', $stats['daily'][0]['date']);
         $this->assertSame('2026-10-23', $stats['daily'][6]['date']);
+        $this->assertSame(2, $stats['daily'][6]['total']);
         $this->assertSame(1, $stats['daily'][6]['businesses']);
         $this->assertSame(1, $stats['daily'][6]['couriers']);
+        $this->assertSame(0, $stats['daily'][6]['private_customers']);
         $this->assertSame(1, $stats['daily'][3]['businesses']);
         $this->assertSame(0, $stats['daily'][3]['couriers']);
         $this->assertSame(0, $stats['daily'][0]['businesses']);

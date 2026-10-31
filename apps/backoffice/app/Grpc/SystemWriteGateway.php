@@ -28,7 +28,7 @@ final class SystemWriteGateway
     ) {}
 
     /**
-     * Suspend, Release, Ban, SendPasswordReset or SetRole on one user.
+     * Suspend, Release, Ban, SendPasswordReset, SetRole or StartImpersonation on one user.
      *
      * @param  array<string, mixed>  $payload
      * @return array<string, mixed>

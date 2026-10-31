@@ -27,16 +27,18 @@ class UserStatsDashboardTest extends TestCase
                 if ($service === 'StaffDashboardService' && $rpc === 'GetUserStats') {
                     return [
                         'total_users' => 12,
+                        'weekly_total' => 9,
                         'businesses' => 7,
+                        'private_customers' => 3,
                         'couriers' => 5,
                         'daily' => [
-                            ['date' => '2026-10-17', 'businesses' => 0, 'couriers' => 1],
-                            ['date' => '2026-10-18', 'businesses' => 1, 'couriers' => 0],
-                            ['date' => '2026-10-19', 'businesses' => 0, 'couriers' => 0],
-                            ['date' => '2026-10-20', 'businesses' => 2, 'couriers' => 1],
-                            ['date' => '2026-10-21', 'businesses' => 0, 'couriers' => 0],
-                            ['date' => '2026-10-22', 'businesses' => 1, 'couriers' => 2],
-                            ['date' => '2026-10-23', 'businesses' => 3, 'couriers' => 1],
+                            ['date' => '2026-10-17', 'total' => 1, 'businesses' => 0, 'private_customers' => 0, 'couriers' => 1],
+                            ['date' => '2026-10-18', 'total' => 2, 'businesses' => 1, 'private_customers' => 1, 'couriers' => 0],
+                            ['date' => '2026-10-19', 'total' => 0, 'businesses' => 0, 'private_customers' => 0, 'couriers' => 0],
+                            ['date' => '2026-10-20', 'total' => 3, 'businesses' => 2, 'private_customers' => 0, 'couriers' => 1],
+                            ['date' => '2026-10-21', 'total' => 1, 'businesses' => 0, 'private_customers' => 1, 'couriers' => 0],
+                            ['date' => '2026-10-22', 'total' => 4, 'businesses' => 1, 'private_customers' => 1, 'couriers' => 2],
+                            ['date' => '2026-10-23', 'total' => 5, 'businesses' => 3, 'private_customers' => 1, 'couriers' => 1],
                         ],
                     ];
                 }
@@ -61,10 +63,14 @@ class UserStatsDashboardTest extends TestCase
 
         Livewire::test(UserTotalsOverview::class)
             ->assertSee('סה״כ משתמשים')
+            ->assertSee('נרשמו ב־7 הימים האחרונים')
             ->assertSee('עסקים')
+            ->assertSee('לקוחות פרטיים')
             ->assertSee('שליחים')
             ->assertSee('12')
+            ->assertSee('9')
             ->assertSee('7')
+            ->assertSee('3')
             ->assertSee('5');
 
         $chart = Livewire::test(UserSignupsChart::class);
@@ -74,17 +80,25 @@ class UserStatsDashboardTest extends TestCase
             ->getMethod('getData')
             ->invoke($chart->instance());
 
-        $this->assertSame('עסקים', $data['datasets'][0]['label']);
-        $this->assertSame('שליחים', $data['datasets'][1]['label']);
+        $this->assertSame('סה״כ נרשמים', $data['datasets'][0]['label']);
+        $this->assertSame('עסקים', $data['datasets'][1]['label']);
+        $this->assertSame('לקוחות פרטיים', $data['datasets'][2]['label']);
+        $this->assertSame('שליחים', $data['datasets'][3]['label']);
+        $this->assertSame([1, 2, 0, 3, 1, 4, 5], $data['datasets'][0]['data']);
+        $this->assertSame([0, 1, 0, 0, 1, 1, 1], $data['datasets'][2]['data']);
         $this->assertSame(['17/10', '18/10', '19/10', '20/10', '21/10', '22/10', '23/10'], $data['labels']);
 
         foreach ([
             'סה״כ משתמשים',
+            'נרשמו ב־7 הימים האחרונים',
             'עסקים',
+            'לקוחות פרטיים',
             'שליחים',
             'משתמשים חדשים ב־7 הימים האחרונים',
             $data['datasets'][0]['label'],
             $data['datasets'][1]['label'],
+            $data['datasets'][2]['label'],
+            $data['datasets'][3]['label'],
         ] as $label) {
             $this->assertDoesNotMatchRegularExpression('/[A-Za-z]/u', $label);
         }

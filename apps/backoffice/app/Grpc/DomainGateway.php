@@ -27,9 +27,11 @@ final class DomainGateway
      *
      * @return array{
      *     total_users: int,
+     *     weekly_total: int,
      *     businesses: int,
+     *     private_customers: int,
      *     couriers: int,
-     *     daily: list<array{date: string, businesses: int, couriers: int}>
+     *     daily: list<array{date: string, total: int, businesses: int, private_customers: int, couriers: int}>
      * }
      */
     public function userStats(): array
@@ -39,12 +41,16 @@ final class DomainGateway
 
             return [
                 'total_users' => (int) ($result['total_users'] ?? 0),
+                'weekly_total' => (int) ($result['weekly_total'] ?? 0),
                 'businesses' => (int) ($result['businesses'] ?? 0),
+                'private_customers' => (int) ($result['private_customers'] ?? 0),
                 'couriers' => (int) ($result['couriers'] ?? 0),
                 'daily' => array_values(array_map(
                     static fn (array $row): array => [
                         'date' => (string) ($row['date'] ?? ''),
+                        'total' => (int) ($row['total'] ?? 0),
                         'businesses' => (int) ($row['businesses'] ?? 0),
+                        'private_customers' => (int) ($row['private_customers'] ?? 0),
                         'couriers' => (int) ($row['couriers'] ?? 0),
                     ],
                     $result['daily'] ?? [],

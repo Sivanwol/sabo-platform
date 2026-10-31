@@ -30,6 +30,17 @@ class TemplatedMailSenderTest extends TestCase
         $this->assertTrue($result['accepted']);
     }
 
+    public function test_send_platform_login_code(): void
+    {
+        $result = (new TemplatedMailSender)->send('platform', 'login-code', 'user@example.com', [
+            'name' => 'Ada',
+            'code' => '12345',
+            'expires_minutes' => '10',
+        ]);
+
+        $this->assertTrue($result['accepted']);
+    }
+
     public function test_preview_wraps_sabo_brand(): void
     {
         $preview = (new TemplatedMailSender)->preview('admin', 'password-reset');

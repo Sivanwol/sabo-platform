@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\FileUploadController;
 use App\Http\Controllers\MarketingController;
@@ -12,6 +13,17 @@ use Sabo\Contracts\Exceptions\ProviderFailed;
 use Sabo\Contracts\ServiceCode;
 
 Route::middleware('guard:guest')->group(function () {
+    Route::post('auth/register/draft', [AuthController::class, 'saveRegistrationDraft'])->service(ServiceCode::GuestRegisterDraftSave)->name('guest.auth.register.draft');
+    Route::post('auth/register/send-code', [AuthController::class, 'sendRegistrationCode'])->service(ServiceCode::GuestRegisterSendCode)->name('guest.auth.register.send-code');
+    Route::post('auth/register/verify-code', [AuthController::class, 'verifyRegistrationCode'])->service(ServiceCode::GuestRegisterVerifyCode)->name('guest.auth.register.verify-code');
+    Route::post('auth/register/role', [AuthController::class, 'selectRegistrationRole'])->service(ServiceCode::GuestRegisterSelectRole)->name('guest.auth.register.role');
+    Route::post('auth/login/send-code', [AuthController::class, 'sendLoginCode'])->service(ServiceCode::GuestAuthLoginSendCode)->name('guest.auth.login.send-code');
+    Route::post('auth/login/verify-code', [AuthController::class, 'verifyLoginCode'])->service(ServiceCode::GuestAuthLoginVerifyCode)->name('guest.auth.login.verify-code');
+    Route::get('auth/session', [AuthController::class, 'showSession'])->service(ServiceCode::GuestAuthSessionShow)->name('guest.auth.session');
+    Route::post('auth/logout', [AuthController::class, 'logout'])->service(ServiceCode::GuestAuthLogout)->name('guest.auth.logout');
+    Route::post('auth/impersonation/stop', [AuthController::class, 'stopImpersonation'])->service(ServiceCode::GuestAuthImpersonateStop)->name('guest.auth.impersonation.stop');
+    Route::post('auth/impersonation/suspend', [AuthController::class, 'suspendImpersonation'])->service(ServiceCode::GuestAuthImpersonateSuspend)->name('guest.auth.impersonation.suspend');
+
     Route::get('seo/pages/{key}', function (string $key, DomainClient $domain) {
         try {
             $row = $domain->call('SeoService', 'GetPage', 'PLATFORM_API', ['key' => $key]);

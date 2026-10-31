@@ -28,6 +28,10 @@ use Spatie\Permission\Traits\HasRoles;
     'email',
     'phone',
     'birth_date',
+    'gender',
+    'address_line',
+    'terms_accepted_at',
+    'marketing_opt_in',
     'residential_city_id',
     'residential_street',
     'residential_building_number',
@@ -36,6 +40,9 @@ use Spatie\Permission\Traits\HasRoles;
     'must_change_password',
     'password_changed_at',
     'account_type',
+    'user_type',
+    'unlimited_access',
+    'registration_source',
     'status',
     'onboarding_completed_at',
     'onboarding_expires_at',
@@ -83,7 +90,6 @@ class User extends Authenticatable implements MustVerifyEmail
             return "https://www.gravatar.com/avatar/{$hash}?s=160&d=mp";
         });
     }
-
 
     public function advertiserProfile(): HasOne
     {
@@ -235,6 +241,9 @@ class User extends Authenticatable implements MustVerifyEmail
             'email_verified_at' => 'datetime',
             'phone_verified_at' => 'datetime',
             'birth_date' => 'date',
+            'terms_accepted_at' => 'datetime',
+            'marketing_opt_in' => 'boolean',
+            'unlimited_access' => 'boolean',
             'must_change_password' => 'boolean',
             'password_changed_at' => 'datetime',
             'password' => 'hashed',

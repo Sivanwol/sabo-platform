@@ -23,6 +23,26 @@ enum ServiceCode {
   GUEST_MARKETING_DELIVERIES_LIST = 1007 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 60, tags: ["marketing"] }];
   // Marketing advertiser landing JSON.
   GUEST_MARKETING_ADVERTISER_SHOW = 1008 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["marketing"] }];
+  // Save a passwordless registration draft.
+  GUEST_REGISTER_DRAFT_SAVE = 1009 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Send a registration OTP SMS.
+  GUEST_REGISTER_SEND_CODE = 1010 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Verify a registration OTP.
+  GUEST_REGISTER_VERIFY_CODE = 1011 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Select role after registration.
+  GUEST_REGISTER_SELECT_ROLE = 1012 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Send a passwordless login OTP.
+  GUEST_AUTH_LOGIN_SEND_CODE = 1013 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Verify a passwordless login OTP.
+  GUEST_AUTH_LOGIN_VERIFY_CODE = 1014 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Read the current customer session.
+  GUEST_AUTH_SESSION_SHOW = 1015 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // End the current customer session.
+  GUEST_AUTH_LOGOUT = 1016 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // End staff impersonation from the platform banner.
+  GUEST_AUTH_IMPERSONATE_STOP = 1017 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
+  // Suspend the impersonated user from the platform banner.
+  GUEST_AUTH_IMPERSONATE_SUSPEND = 1018 [(sabo.route.cache) = { scope: CACHE_SCOPE_NONE }];
   // Published content page by slug.
   GUEST_CONTENT_PAGE_SHOW = 1100 [(sabo.route.cache) = { scope: CACHE_SCOPE_PUBLIC, ttl_seconds: 300, tags: ["content"] }];
   // Slug to page-key map.
@@ -87,6 +107,28 @@ enum ServiceCode {
   DOMAIN_STAFF_CONFIRM_PASSWORD_RESET = 6008;
   // Change password while logged in.
   DOMAIN_STAFF_CHANGE_PASSWORD = 6009;
+  // Upsert a passwordless registration draft.
+  DOMAIN_IDENTITY_REGISTER_DRAFT = 6010;
+  // Issue a registration OTP challenge.
+  DOMAIN_IDENTITY_REGISTER_SEND_CODE = 6011;
+  // Confirm a registration OTP and open a session.
+  DOMAIN_IDENTITY_REGISTER_VERIFY = 6012;
+  // Apply the selected registration role.
+  DOMAIN_IDENTITY_REGISTER_ROLE = 6013;
+  // Issue a customer login OTP challenge.
+  DOMAIN_IDENTITY_LOGIN_SEND_CODE = 6014;
+  // Confirm a customer login OTP and open a session.
+  DOMAIN_IDENTITY_LOGIN_VERIFY_CODE = 6015;
+  // Resolve a customer session token.
+  DOMAIN_IDENTITY_SESSION_GET = 6016;
+  // Revoke a customer session token.
+  DOMAIN_IDENTITY_SESSION_LOGOUT = 6017;
+  // Record an outbound SMS delivery event.
+  DOMAIN_SMS_DELIVERY_RECORD = 6018;
+  // End a staff impersonation session.
+  DOMAIN_IDENTITY_IMPERSONATE_STOP = 6019;
+  // Suspend the impersonated user from the platform banner.
+  DOMAIN_IDENTITY_IMPERSONATE_SUSPEND = 6020;
   // Expire ads whose window has ended.
   DOMAIN_EXPIRE_DUE_ADS = 6101;
   // Publish ads that reached their start time.
@@ -167,6 +209,8 @@ enum ServiceCode {
   DOMAIN_STAFF_VEHICLE_DUPLICATE_RESOLVE = 6525;
   // Create a user from the back office.
   DOMAIN_STAFF_USER_CREATE = 6526;
+  // Start staff impersonation of a platform user.
+  DOMAIN_STAFF_USER_IMPERSONATE = 6527;
   // Read marketplace and pricing settings.
   DOMAIN_MARKETPLACE_SETTINGS_GET = 6540;
   // Save marketplace and pricing settings.
