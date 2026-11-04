@@ -2,10 +2,10 @@
 
 namespace App\Providers;
 
+use App\Sms\GlobalSmsProvider;
 use App\Sms\MailpitSmsProvider;
 use App\Sms\SmsProvider;
 use App\Sms\SmsSender;
-use App\Sms\TwilioSmsProvider;
 use App\Support\RejectDomainDatabase;
 use Illuminate\Cache\RateLimiting\Limit;
 use Illuminate\Http\Request;
@@ -27,7 +27,7 @@ class AppServiceProvider extends ServiceProvider
         );
         $this->app->singleton(SmsProvider::class, function (): SmsProvider {
             return match ((string) config('sms.driver', 'mailpit')) {
-                'twilio' => new TwilioSmsProvider,
+                'globalsms' => new GlobalSmsProvider,
                 default => new MailpitSmsProvider,
             };
         });

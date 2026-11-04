@@ -1,8 +1,7 @@
 <?php
 
-$accountSid = env('TWILIO_ACCOUNT_SID') ?: env('TWILIO_SID');
-$authToken = env('TWILIO_AUTH_TOKEN') ?: env('TWILIO_TOKEN');
-$hasTwilio = filled($accountSid) && filled($authToken);
+$apiKey = env('GLOBALSMS_API_KEY');
+$hasGlobalSms = filled($apiKey);
 
 return [
 
@@ -11,20 +10,19 @@ return [
     | Default SMS Driver
     |--------------------------------------------------------------------------
     |
-    | Twilio for production when credentials exist; Mailpit mirrors SMS as
-    | email for local/develop when Twilio is unset.
+    | GlobalSMS for production when credentials exist; Mailpit mirrors SMS as
+    | email for local/develop when GlobalSMS is unset.
     |
-    | Supported: "twilio", "mailpit"
+    | Supported: "globalsms", "mailpit"
     |
     */
 
-    'driver' => env('SMS_DRIVER', $hasTwilio ? 'twilio' : 'mailpit'),
+    'driver' => env('SMS_DRIVER', $hasGlobalSms ? 'globalsms' : 'mailpit'),
 
-    'twilio' => [
-        'account_sid' => $accountSid,
-        'auth_token' => $authToken,
-        'from' => env('TWILIO_FROM'),
-        'messaging_service_sid' => env('TWILIO_MESSAGING_SERVICE_SID'),
+    'globalsms' => [
+        'api_key' => $apiKey,
+        'sender' => env('GLOBALSMS_SENDER'),
+        'url' => env('GLOBALSMS_API_URL', 'https://api.globalsms.co.il/v1/send-sms'),
     ],
 
     'mailpit' => [
