@@ -10,4 +10,14 @@ use Illuminate\Database\Eloquent\Model;
 class SeoPage extends Model
 {
     protected $guarded = [];
+
+    /**
+     * @return array<string, string>
+     */
+    protected function casts(): array
+    {
+        return [
+            'faq' => 'array',
+        ];
+    }
 }

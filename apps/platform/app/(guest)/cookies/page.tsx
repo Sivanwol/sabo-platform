@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
-import { metadataFor } from "@/lib/seo";
+import { HeadJsonLd } from "@/components/seo/head-json-ld";
+import { headToMetadata, loadHead } from "@/lib/head";
 
-export const metadata: Metadata = metadataFor({
-    title: "עוגיות",
-    description: "Sabo — עוגיות",
-    keywords: "sabo,משלוחים",
-});
+export async function generateMetadata(): Promise<Metadata> {
+    return headToMetadata((await loadHead("cookies")).head);
+}
 
-/** Public page `special.cookies`. Visual design waits for the new Figma frames. */
-export default function Page() {
+/** Public page `cookies`. Visual design waits for the new Figma frames. */
+export default async function Page() {
+    const seo = await loadHead("cookies");
+
     return (
-        <section>
-            <h1>עוגיות</h1>
-            <p data-page-key="special.cookies">עוגיות</p>
-        </section>
+        <>
+            <HeadJsonLd head={seo.head} />
+            <section>
+                <h1>{seo.title || "עוגיות"}</h1>
+                <p data-page-key="special.cookies">{seo.description || "עוגיות"}</p>
+            </section>
+        </>
     );
 }

@@ -213,6 +213,7 @@ class EditContentPage extends EditRecord
         $upload = $data['og_upload'] ?? null;
         $upload = is_array($upload) ? (reset($upload) ?: null) : $upload;
         if (filled($upload)) {
+            $seo['og_image'] = (string) $upload;
             $seo['og_image_path'] = (string) $upload;
         }
 

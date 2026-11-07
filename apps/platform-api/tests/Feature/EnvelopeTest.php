@@ -25,6 +25,8 @@ class EnvelopeTest extends TestCase
         $response->assertJsonPath('status', true);
         $response->assertJsonPath('service', 1001);
         $response->assertJsonPath('data.key', 'home');
+        $response->assertJsonPath('data.title', 'Sabo');
+        $this->assertIsArray($response->json('data.head'));
         $response->assertJsonPath('errors', []);
     }
 
@@ -46,6 +48,7 @@ class EnvelopeTest extends TestCase
         $response->assertJsonPath('data.key', 'home');
         $response->assertJsonPath('data.title', '');
         $response->assertJsonPath('data.description', '');
+        $this->assertIsArray($response->json('data.head'));
         $response->assertJsonPath('errors', []);
     }
 }

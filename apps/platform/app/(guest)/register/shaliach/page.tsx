@@ -1,19 +1,20 @@
 import type { Metadata } from "next";
 import { RegistrationFlow } from "@/components/auth/registration-flow";
-import { metadataFor } from "@/lib/seo";
+import { HeadJsonLd } from "@/components/seo/head-json-ld";
+import { headToMetadata, loadHead } from "@/lib/head";
 
-export const metadata: Metadata = metadataFor({
-    title: "הרשמת שליח",
-    description: "Sabo — הרשמת שליח",
-    keywords: "sabo,משלוחים",
-});
+export async function generateMetadata(): Promise<Metadata> {
+    return headToMetadata((await loadHead("register.shaliach")).head);
+}
 
 /** Public page `register.shaliach` — passwordless registration (source=shaliach). */
-export default function Page() {
+export default async function Page() {
+    const seo = await loadHead("register.shaliach");
+
     return (
-        <RegistrationFlow
-            initialSource="shaliach"
-            title="הרשמת שליח"
-        />
+        <>
+            <HeadJsonLd head={seo.head} />
+            <RegistrationFlow initialSource="shaliach" title={seo.title || "הרשמת שליח"} />
+        </>
     );
 }

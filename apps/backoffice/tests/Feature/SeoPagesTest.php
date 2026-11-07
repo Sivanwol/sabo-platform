@@ -79,8 +79,9 @@ class SeoPagesTest extends TestCase
             ->map(fn (PageKey $page): string => DomainGateway::seoKey($page))
             ->all();
 
-        $this->assertCount(9, $keys);
+        $this->assertCount(10, $keys);
         $this->assertContains('register.shaliach', $keys);
+        $this->assertContains('login', $keys);
 
         Livewire::test(SeoPages::class)
             ->assertCanSeeTableRecords($keys)

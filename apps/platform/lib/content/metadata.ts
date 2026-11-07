@@ -1,16 +1,31 @@
 import type { Metadata } from "next";
+import { headDocumentSchema, headToMetadata } from "@/lib/head";
 import type { ContentPage } from "./types";
 
-/** The domain stores a file path; only an absolute URL can be used as an OG image as is. */
-function ogImage(path: string | null | undefined): string[] | undefined {
-    return path && /^https:\/\//.test(path) ? [path] : undefined;
-}
-
-/** Next metadata for a content page, built from its SEO block. Previews never get indexed. */
+/** Next metadata for a content page. Prefers the resolved laravel/head document when present. */
 export function contentMetadata(page: ContentPage, options: { preview?: boolean } = {}): Metadata {
+    const parsed = headDocumentSchema.safeParse(page.head);
+    if (parsed.success) {
+        const metadata = headToMetadata(parsed.data);
+        if (options.preview) {
+            return { ...metadata, robots: { index: false, follow: false } };
+        }
+
+        return {
+            ...metadata,
+            alternates: {
+                ...(typeof metadata.alternates === "object" ? metadata.alternates : {}),
+                types: { "text/markdown": `/${page.slug}.md` },
+            },
+        };
+    }
+
+    // Fallback when platform-api has not attached head yet.
     const { seo } = page;
     const title = seo.title || page.title;
-    const noindex = options.preview === true || seo.noindex;
+    const noindex =
+        options.preview === true || seo.noindex || (seo.robots ?? "").includes("noindex");
+    const image = seo.og_image || seo.og_image_path;
 
     return {
         title,
@@ -20,13 +35,13 @@ export function contentMetadata(page: ContentPage, options: { preview?: boolean 
         alternates: options.preview
             ? undefined
             : {
-                  canonical: seo.canonical_url || undefined,
+                  canonical: seo.canonical || seo.canonical_url || undefined,
                   types: { "text/markdown": `/${page.slug}.md` },
               },
         openGraph: {
             title: seo.og_title || title,
             description: seo.og_description || seo.description || undefined,
-            images: ogImage(seo.og_image_path),
+            images: image && /^https:\/\//.test(image) ? [image] : undefined,
         },
         twitter: {
             card: seo.twitter_card === "summary" ? "summary" : "summary_large_image",

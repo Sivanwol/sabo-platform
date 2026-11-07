@@ -1,20 +1,24 @@
 import type { Metadata } from "next";
 import { MarketingCouriersPage } from "@/components/marketing/marketing-couriers-page";
+import { HeadJsonLd } from "@/components/seo/head-json-ld";
+import { headToMetadata, loadHead } from "@/lib/head";
 import { marketingRoutes } from "@/lib/marketing-routes";
-import { loadSeo, metadataFor } from "@/lib/load-seo";
 
 export async function generateMetadata(): Promise<Metadata> {
     "use cache";
 
-    return metadataFor(await loadSeo("landing.shaliach"));
+    return headToMetadata((await loadHead("landing.shaliach")).head);
 }
 
 export default async function Page() {
     "use cache";
 
-    const seo = await loadSeo("landing.shaliach");
+    const seo = await loadHead("landing.shaliach");
 
     return (
-        <MarketingCouriersPage routes={marketingRoutes()} title={seo.title} />
+        <>
+            <HeadJsonLd head={seo.head} />
+            <MarketingCouriersPage routes={marketingRoutes()} title={seo.title} />
+        </>
     );
 }

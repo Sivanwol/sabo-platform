@@ -2,6 +2,7 @@
 
 namespace App\Http\Controllers;
 
+use App\Domain\Seo\HeadPresenter;
 use App\Support\RespondsWithEnvelope;
 use BadMethodCallException;
 use Illuminate\Http\JsonResponse;
@@ -12,6 +13,7 @@ use Sabo\Contracts\Envelope;
 use Sabo\Contracts\ErrorCode;
 use Sabo\Contracts\Exceptions\NotFound;
 use Sabo\Contracts\ServiceCode;
+use Throwable;
 
 /**
  * Published CMS pages for the Next.js site. Drafts only behind a preview token.
@@ -21,7 +23,10 @@ class ContentController extends Controller
     /** Next.js Cache Components dummy slug — never a real published page. */
     private const STATIC_PLACEHOLDER_SLUG = '__placeholder__';
 
-    public function __construct(private readonly DomainClient $domain) {}
+    public function __construct(
+        private readonly DomainClient $domain,
+        private readonly HeadPresenter $head,
+    ) {}
 
     public function show(string $slug): JsonResponse
     {
@@ -34,7 +39,10 @@ class ContentController extends Controller
         }
 
         $data = $this->remember('content:page:'.$slug, 300, function () use ($slug): array {
-            return $this->found($this->domain->call('GuestContentService', 'GetPublishedBySlug', 'PLATFORM_API', ['slug' => $slug]));
+            return $this->withHead(
+                $this->found($this->domain->call('GuestContentService', 'GetPublishedBySlug', 'PLATFORM_API', ['slug' => $slug])),
+                preview: false,
+            );
         });
 
         return RespondsWithEnvelope::json(ServiceCode::GuestContentPageShow, $data);
@@ -62,7 +70,10 @@ class ContentController extends Controller
     public function preview(string $token): JsonResponse
     {
         // Drafts are never cached.
-        $data = $this->found($this->domain->call('GuestContentService', 'GetPreview', 'PLATFORM_API', ['token' => $token]));
+        $data = $this->withHead(
+            $this->found($this->domain->call('GuestContentService', 'GetPreview', 'PLATFORM_API', ['token' => $token])),
+            preview: true,
+        );
 
         return RespondsWithEnvelope::json(ServiceCode::GuestContentPagePreview, $data)
             ->header('Cache-Control', 'no-store, private')
@@ -142,6 +153,77 @@ class ContentController extends Controller
         unset($row['found']);
 
         return $row;
+    }
+
+    /**
+     * Attach a resolved laravel/head document. Site defaults come from SeoService when available;
+     * content pages fall back to Sabo branding only.
+     *
+     * @param  array<string, mixed>  $data
+     * @return array<string, mixed>
+     */
+    private function withHead(array $data, bool $preview): array
+    {
+        $seo = is_array($data['seo'] ?? null) ? $data['seo'] : [];
+        $slug = (string) ($data['slug'] ?? '');
+        $title = (string) ($seo['title'] ?? $data['title'] ?? '');
+        $publicOrigin = rtrim((string) config('services.platform.url', 'http://localhost:3000'), '/');
+        $path = '/'.ltrim($slug, '/');
+        $settings = $this->siteSettings();
+        $breadcrumbs = [
+            ['name' => (string) ($settings['site_name'] ?? 'Sabo'), 'url' => $publicOrigin.'/'],
+            ['name' => $title !== '' ? $title : $slug, 'url' => $publicOrigin.$path],
+        ];
+
+        $data['head'] = $this->head->present(
+            [
+                ...$seo,
+                'key' => 'content.'.$slug,
+                'schema_type' => (string) ($seo['schema_type'] ?? 'WebPage'),
+            ],
+            $settings,
+            $path,
+            $breadcrumbs,
+            $preview,
+        );
+
+        return $data;
+    }
+
+    /**
+     * Site-wide head defaults. Cached separately from the page so a content hit does not
+     * re-fetch home SEO, and the seo cache tag clears both.
+     *
+     * @return array<string, mixed>
+     */
+    private function siteSettings(): array
+    {
+        $load = function (): array {
+            try {
+                $row = $this->domain->call('SeoService', 'GetPage', 'PLATFORM_API', ['key' => 'home']);
+                if (is_array($row['site'] ?? null)) {
+                    return $row['site'];
+                }
+            } catch (Throwable) {
+                // fall through
+            }
+
+            return [
+                'site_name' => 'Sabo',
+                'site_description' => '',
+                'logo_file_id' => null,
+                'default_og_image' => null,
+                'twitter_handle' => null,
+                'contact_email' => null,
+                'contact_phone' => null,
+            ];
+        };
+
+        try {
+            return Cache::tags(['seo'])->remember('seo:site-head', 600, $load);
+        } catch (BadMethodCallException) {
+            return Cache::remember('seo:site-head', 600, $load);
+        }
     }
 
     /**

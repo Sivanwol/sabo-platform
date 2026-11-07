@@ -215,9 +215,23 @@ final class DomainGateway
         $row = $this->backofficeCall('SeoService', 'GetPage', ['key' => $key]);
 
         return array_merge(
-            array_fill_keys(['title', 'description', 'keywords', 'canonical', 'robots', 'og_title', 'og_description', 'og_image', 'twitter_card'], ''),
+            array_fill_keys([
+                'title',
+                'description',
+                'keywords',
+                'canonical',
+                'robots',
+                'og_title',
+                'og_description',
+                'og_image',
+                'twitter_card',
+                'og_type',
+                'og_image_alt',
+                'schema_type',
+            ], ''),
+            ['faq' => []],
             $row,
-            ['key' => $key, 'version' => (int) ($row['version'] ?? 1)],
+            ['key' => $key, 'version' => (int) ($row['version'] ?? 1), 'faq' => is_array($row['faq'] ?? null) ? $row['faq'] : []],
         );
     }
 

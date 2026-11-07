@@ -100,15 +100,42 @@ class ContentPage extends Model
 
     /**
      * SEO fields for the platform. Site-wide fallbacks and image URLs are the platform's job.
+     * Accepts legacy keys (og_image_path, canonical_url, noindex) from older revisions.
      *
      * @param  array<string, mixed>|null  $seo
-     * @return array{title: string, description: string, keywords: string, og_title: string, og_description: string, og_image_path: string|null, canonical_url: string, noindex: bool, twitter_card: string}
+     * @return array{
+     *     title: string,
+     *     description: string,
+     *     keywords: string,
+     *     og_title: string,
+     *     og_description: string,
+     *     og_image: string|null,
+     *     og_image_path: string|null,
+     *     canonical: string,
+     *     canonical_url: string,
+     *     robots: string,
+     *     noindex: bool,
+     *     twitter_card: string,
+     *     og_type: string,
+     *     og_image_alt: string,
+     *     schema_type: string,
+     *     faq: list<array{question: string, answer: string}>
+     * }
      */
     public function resolveSeo(?array $seo = null): array
     {
         $seo ??= $this->liveSeo();
         $title = filled($seo['title'] ?? null) ? (string) $seo['title'] : $this->title;
         $description = (string) ($seo['description'] ?? '');
+        $ogImage = filled($seo['og_image'] ?? null)
+            ? (string) $seo['og_image']
+            : (filled($seo['og_image_path'] ?? null) ? (string) $seo['og_image_path'] : null);
+        $canonical = filled($seo['canonical'] ?? null)
+            ? (string) $seo['canonical']
+            : (string) ($seo['canonical_url'] ?? '');
+        $robots = filled($seo['robots'] ?? null)
+            ? (string) $seo['robots']
+            : ((bool) ($seo['noindex'] ?? false) ? 'noindex,nofollow' : '');
 
         return [
             'title' => $title,
@@ -116,12 +143,24 @@ class ContentPage extends Model
             'keywords' => (string) ($seo['keywords'] ?? ''),
             'og_title' => filled($seo['og_title'] ?? null) ? (string) $seo['og_title'] : $title,
             'og_description' => filled($seo['og_description'] ?? null) ? (string) $seo['og_description'] : $description,
-            'og_image_path' => filled($seo['og_image_path'] ?? null) ? (string) $seo['og_image_path'] : null,
-            'canonical_url' => (string) ($seo['canonical_url'] ?? ''),
-            'noindex' => (bool) ($seo['noindex'] ?? false),
+            'og_image' => $ogImage,
+            // Legacy alias kept for older Next/preview clients until they switch to og_image.
+            'og_image_path' => $ogImage,
+            'canonical' => $canonical,
+            'canonical_url' => $canonical,
+            'robots' => $robots,
+            'noindex' => str_contains(strtolower($robots), 'noindex'),
             'twitter_card' => in_array($seo['twitter_card'] ?? null, ['summary', 'summary_large_image'], true)
                 ? (string) $seo['twitter_card']
                 : 'summary_large_image',
+            'og_type' => in_array($seo['og_type'] ?? null, ['website', 'article'], true)
+                ? (string) $seo['og_type']
+                : 'website',
+            'og_image_alt' => (string) ($seo['og_image_alt'] ?? ''),
+            'schema_type' => in_array($seo['schema_type'] ?? null, ['none', 'WebPage', 'AboutPage', 'ContactPage', 'FAQPage'], true)
+                ? (string) $seo['schema_type']
+                : 'WebPage',
+            'faq' => self::normalizeFaq($seo['faq'] ?? []),
         ];
     }
 
@@ -162,7 +201,24 @@ class ContentPage extends Model
     }
 
     /**
-     * @return array{title: string, description: string, keywords: string, og_title: string, og_description: string, og_image_path: string|null, canonical_url: string, noindex: bool, twitter_card: string}
+     * @return array{
+     *     title: string,
+     *     description: string,
+     *     keywords: string,
+     *     og_title: string,
+     *     og_description: string,
+     *     og_image: string|null,
+     *     og_image_path: string|null,
+     *     canonical: string,
+     *     canonical_url: string,
+     *     robots: string,
+     *     noindex: bool,
+     *     twitter_card: string,
+     *     og_type: string,
+     *     og_image_alt: string,
+     *     schema_type: string,
+     *     faq: list<array{question: string, answer: string}>
+     * }
      */
     public static function emptySeo(string $title = ''): array
     {
@@ -172,10 +228,42 @@ class ContentPage extends Model
             'keywords' => '',
             'og_title' => '',
             'og_description' => '',
+            'og_image' => null,
             'og_image_path' => null,
+            'canonical' => '',
             'canonical_url' => '',
+            'robots' => '',
             'noindex' => false,
             'twitter_card' => 'summary_large_image',
+            'og_type' => 'website',
+            'og_image_alt' => '',
+            'schema_type' => 'WebPage',
+            'faq' => [],
         ];
+    }
+
+    /**
+     * @return list<array{question: string, answer: string}>
+     */
+    public static function normalizeFaq(mixed $faq): array
+    {
+        if (! is_array($faq)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($faq as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $question = trim((string) ($item['question'] ?? ''));
+            $answer = trim((string) ($item['answer'] ?? ''));
+            if ($question === '' || $answer === '') {
+                continue;
+            }
+            $rows[] = ['question' => $question, 'answer' => $answer];
+        }
+
+        return $rows;
     }
 }

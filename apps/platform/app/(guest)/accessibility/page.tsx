@@ -1,18 +1,22 @@
 import type { Metadata } from "next";
-import { metadataFor } from "@/lib/seo";
+import { HeadJsonLd } from "@/components/seo/head-json-ld";
+import { headToMetadata, loadHead } from "@/lib/head";
 
-export const metadata: Metadata = metadataFor({
-    title: "הצהרת נגישות",
-    description: "Sabo — הצהרת נגישות",
-    keywords: "sabo,משלוחים",
-});
+export async function generateMetadata(): Promise<Metadata> {
+    return headToMetadata((await loadHead("accessibility")).head);
+}
 
-/** Public page `special.accessibility`. Visual design waits for the new Figma frames. */
-export default function Page() {
+/** Public page `accessibility`. Visual design waits for the new Figma frames. */
+export default async function Page() {
+    const seo = await loadHead("accessibility");
+
     return (
-        <section>
-            <h1>הצהרת נגישות</h1>
-            <p data-page-key="special.accessibility">הצהרת נגישות</p>
-        </section>
+        <>
+            <HeadJsonLd head={seo.head} />
+            <section>
+                <h1>{seo.title || "הצהרת נגישות"}</h1>
+                <p data-page-key="special.accessibility">{seo.description || "הצהרת נגישות"}</p>
+            </section>
+        </>
     );
 }
