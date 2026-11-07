@@ -5,6 +5,7 @@ namespace App\Filament\Resources\ContentPages\Schemas;
 use App\Grpc\FileUploadGateway;
 use Closure;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
@@ -33,25 +34,55 @@ class ContentPageForm
                         'description' => (string) $get('draft_seo.description'),
                         'ogTitle' => (string) ($get('draft_seo.og_title') ?: $get('draft_seo.title') ?: $get('title')),
                         'ogDescription' => (string) ($get('draft_seo.og_description') ?: $get('draft_seo.description')),
-                        'ogImage' => (string) $get('draft_seo.og_image_path'),
+                        'ogImage' => (string) ($get('draft_seo.og_image') ?: $get('draft_seo.og_image_path')),
                     ]),
                     TextInput::make('draft_seo.title')->label('כותרת העמוד')->maxLength(120)->live(debounce: 300)->helperText(self::counter(60)),
                     Textarea::make('draft_seo.description')->label('תיאור העמוד')->rows(3)->maxLength(300)->live(debounce: 300)->helperText(self::counter(160)),
                     TextInput::make('draft_seo.keywords')->label('מילות מפתח')->maxLength(300),
                     TextInput::make('draft_seo.og_title')->label('כותרת לשיתוף')->maxLength(120)->live(debounce: 300),
                     Textarea::make('draft_seo.og_description')->label('תיאור לשיתוף')->rows(2)->maxLength(300)->live(debounce: 300),
-                    TextInput::make('draft_seo.og_image_path')->label('נתיב תמונה לשיתוף')->maxLength(255)->live(onBlur: true),
+                    TextInput::make('draft_seo.og_image')->label('כתובת או נתיב תמונה לשיתוף')->maxLength(500)->live(onBlur: true),
                     FileUpload::make('og_upload')
                         ->label('העלאת תמונה לשיתוף')
                         ->image()
                         ->storeFiles(false)
                         ->saveUploadedFileUsing(fn (TemporaryUploadedFile $file): string => (string) (app(FileUploadGateway::class)
                             ->upload($file, 'seo', 'public', [], ['guest'])['path'] ?? '')),
-                    TextInput::make('draft_seo.canonical_url')->label('כתובת קנונית')->url()->maxLength(255),
+                    TextInput::make('draft_seo.og_image_alt')->label('טקסט חלופי לתמונת שיתוף')->maxLength(200),
+                    Select::make('draft_seo.og_type')
+                        ->label('סוג Open Graph')
+                        ->options(['website' => 'אתר', 'article' => 'מאמר']),
+                    TextInput::make('draft_seo.canonical')->label('כתובת קנונית')->url()->maxLength(255),
                     Select::make('draft_seo.twitter_card')
                         ->label('סוג כרטיס טוויטר')
                         ->options(['summary' => 'רגיל', 'summary_large_image' => 'תמונה גדולה']),
-                    Toggle::make('draft_seo.noindex')->label('מניעת אינדוקס'),
+                    Select::make('draft_seo.robots')
+                        ->label('הנחיות לרובוטים')
+                        ->options([
+                            'index,follow' => 'הצגה ומעקב',
+                            'noindex,follow' => 'ללא הצגה, עם מעקב',
+                            'index,nofollow' => 'הצגה, ללא מעקב',
+                            'noindex,nofollow' => 'ללא הצגה וללא מעקב',
+                        ]),
+                    Select::make('draft_seo.schema_type')
+                        ->label('סוג Schema.org')
+                        ->options([
+                            'none' => 'ללא',
+                            'WebPage' => 'עמוד אינטרנט',
+                            'AboutPage' => 'עמוד אודות',
+                            'ContactPage' => 'עמוד יצירת קשר',
+                            'FAQPage' => 'שאלות ותשובות',
+                        ])
+                        ->live(),
+                    Repeater::make('draft_seo.faq')
+                        ->label('שאלות ותשובות')
+                        ->visible(fn (Get $get): bool => $get('draft_seo.schema_type') === 'FAQPage')
+                        ->schema([
+                            TextInput::make('question')->label('שאלה')->required()->maxLength(500),
+                            Textarea::make('answer')->label('תשובה')->required()->rows(2)->maxLength(2000),
+                        ])
+                        ->default([])
+                        ->columnSpanFull(),
                 ]),
                 Tab::make(__('admin.resources.content_page.tab_general'))->schema([
                     ...self::titleAndSlug(),

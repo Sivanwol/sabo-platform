@@ -15,6 +15,23 @@
     "og_description": { "type": "string", "maxLength": 320 },
     "og_image": { "type": "string", "maxLength": 500 },
     "twitter_card": { "type": "string", "maxLength": 50 },
-    "version": { "type": "integer", "minimum": 0 }
+    "version": { "type": "integer", "minimum": 0 },
+    "og_type": { "type": "string", "enum": ["", "website", "article"] },
+    "og_image_alt": { "type": "string", "maxLength": 200 },
+    "schema_type": {
+      "type": "string",
+      "enum": ["", "none", "WebPage", "AboutPage", "ContactPage", "FAQPage"]
+    },
+    "faq": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "required": ["question", "answer"],
+        "properties": {
+          "question": { "type": "string", "maxLength": 500 },
+          "answer": { "type": "string", "maxLength": 2000 }
+        }
+      }
+    }
   }
 }

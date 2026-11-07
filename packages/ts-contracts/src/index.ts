@@ -25,6 +25,7 @@ export const PageKey = {
     PRIVACY: 7,
     COOKIES: 8,
     ACCESSIBILITY: 9,
+    LOGIN: 10,
 } as const;
 
 export type PageKey = (typeof PageKey)[keyof typeof PageKey];

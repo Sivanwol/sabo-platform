@@ -107,11 +107,19 @@ class ContentApiTest extends TestCase
     {
         $this->getJson('/api/content/pages/about', ['X-Guard' => 'guest'])->assertOk();
         $this->getJson('/api/content/pages/about', ['X-Guard' => 'guest'])->assertOk();
-        $this->assertSame(['GuestContentService.GetPublishedBySlug:PLATFORM_API'], $this->calls);
+        // Page body is content-tagged; site head defaults are seo-tagged and load once.
+        $this->assertSame([
+            'GuestContentService.GetPublishedBySlug:PLATFORM_API',
+            'SeoService.GetPage:PLATFORM_API',
+        ], $this->calls);
 
         Cache::tags(['content'])->flush();
         $this->getJson('/api/content/pages/about', ['X-Guard' => 'guest'])->assertOk();
-        $this->assertCount(2, $this->calls);
+        $this->assertSame([
+            'GuestContentService.GetPublishedBySlug:PLATFORM_API',
+            'SeoService.GetPage:PLATFORM_API',
+            'GuestContentService.GetPublishedBySlug:PLATFORM_API',
+        ], $this->calls);
     }
 
     public function test_footer_envelope(): void
@@ -142,7 +150,8 @@ class ContentApiTest extends TestCase
         $this->assertStringContainsString('no-store', (string) $response->headers->get('Cache-Control'));
 
         $this->getJson('/api/content/preview/good', ['X-Guard' => 'guest'])->assertOk();
-        $this->assertCount(2, $this->calls);
+        // Each preview: GetPreview + one seo site-head fetch (cached after the first).
+        $this->assertCount(3, $this->calls);
 
         $this->getJson('/api/content/preview/bad', ['X-Guard' => 'guest'])->assertNotFound();
     }

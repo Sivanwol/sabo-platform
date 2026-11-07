@@ -4,36 +4,6 @@ return [
 
     /*
     |--------------------------------------------------------------------------
-    | Default SMS Driver
-    |--------------------------------------------------------------------------
-    |
-    | This option controls the default driver used to deliver SMS messages.
-    | When set to "twilio" the Twilio REST API is used. Any other value
-    | (default "log") routes messages to the local log driver instead.
-    |
-    | Supported: "twilio", "log"
-    |
-    */
-
-    'driver' => env('SMS_DRIVER', 'log'),
-
-    /*
-    |--------------------------------------------------------------------------
-    | Twilio Credentials
-    |--------------------------------------------------------------------------
-    |
-    | The credentials and sender used when the Twilio driver is active.
-    |
-    */
-
-    'twilio' => [
-        'sid' => env('TWILIO_SID'),
-        'token' => env('TWILIO_TOKEN'),
-        'from' => env('TWILIO_FROM'),
-    ],
-
-    /*
-    |--------------------------------------------------------------------------
     | Phone Multi-Factor Authentication
     |--------------------------------------------------------------------------
     |

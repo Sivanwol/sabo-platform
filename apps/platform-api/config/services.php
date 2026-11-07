@@ -14,6 +14,11 @@ return [
     |
     */
 
+    // Public Next.js origin used for canonical URLs and JSON-LD.
+    'platform' => [
+        'url' => env('PLATFORM_PUBLIC_URL', 'http://localhost:3000'),
+    ],
+
     'postmark' => [
         'key' => env('POSTMARK_API_KEY'),
     ],

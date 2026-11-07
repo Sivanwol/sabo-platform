@@ -8,11 +8,20 @@ const seoSchema = z.object({
     description: z.string().default(""),
     keywords: z.string().default(""),
     canonical_url: z.string().nullish(),
+    canonical: z.string().nullish(),
     og_title: z.string().default(""),
     og_description: z.string().default(""),
     og_image_path: z.string().nullish(),
+    og_image: z.string().nullish(),
+    og_image_alt: z.string().default(""),
+    og_type: z.string().default("website"),
+    robots: z.string().default(""),
     noindex: z.boolean().default(false),
     twitter_card: z.string().default("summary_large_image"),
+    schema_type: z.string().default("WebPage"),
+    faq: z
+        .array(z.object({ question: z.string(), answer: z.string() }))
+        .default([]),
 });
 
 /** `GET /api/content/pages/{slug}` and `GET /api/content/preview/{token}` payload. */
@@ -27,6 +36,8 @@ export const contentPageSchema = z.object({
         .refine((value) => puckDataSchema.safeParse(value).success, "invalid Puck document")
         .transform((value) => value as PuckData),
     seo: seoSchema,
+    // Resolved laravel/head document from platform-api (optional during rollout).
+    head: z.unknown().optional(),
     published_at: z.string().nullish(),
     updated_at: z.string().nullish(),
     // Draft previews only: the optimistic lock to send back on save, and whether the token may save.

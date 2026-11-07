@@ -84,13 +84,17 @@ final class StaffSettingsGroups
             'contact_email' => $values['contact_email'] ?? null,
             'contact_phone' => $values['contact_phone'] ?? null,
             'contact_whatsapp' => $values['contact_whatsapp'] ?? null,
+            'default_og_image' => $values['default_og_image'] ?? null,
+            'twitter_handle' => $values['twitter_handle'] ?? null,
         ], [
             'contact_email' => 'nullable|email|max:255',
             'contact_phone' => 'nullable|string|max:40',
             'contact_whatsapp' => 'nullable|string|max:40',
+            'default_og_image' => 'nullable|string|max:500',
+            'twitter_handle' => 'nullable|string|max:50',
         ]);
         $settings = new PlatformSettings;
-        // Site name, SEO, logo and footer chrome are not edited here — keep what is stored.
+        // Site name, SEO tags, logo and footer chrome are not edited here — keep what is stored.
         $settings->save([...$settings->values(), ...$data], $actor);
     }
 

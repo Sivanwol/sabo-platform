@@ -24,4 +24,6 @@ enum PageKey {
   COOKIES = 8;
   // Accessibility statement. Content is code.
   ACCESSIBILITY = 9;
+  // Passwordless OTP login.
+  LOGIN = 10;
 }

@@ -7,6 +7,7 @@ use App\Enums\ContentPageStatus;
 use App\Models\ContentPage;
 use App\Models\ContentPageRevision;
 use App\Models\User;
+use App\Support\PlatformSettings;
 use Illuminate\Contracts\Encryption\DecryptException;
 use Illuminate\Support\Facades\Crypt;
 use Illuminate\Support\Facades\DB;
@@ -247,7 +248,7 @@ class ContentPageService
     {
         return [
             'links' => $this->footerLinks(),
-            'contact' => app(\App\Support\PlatformSettings::class)->contact(),
+            'contact' => app(PlatformSettings::class)->contact(),
         ];
     }
 
@@ -578,18 +579,42 @@ class ContentPageService
 
     /**
      * @param  array<string, mixed>  $seo
-     * @return array{title: string, description: string, keywords: string, og_title: string, og_description: string, og_image_path: string|null, canonical_url: string, noindex: bool, twitter_card: string}
+     * @return array{
+     *     title: string,
+     *     description: string,
+     *     keywords: string,
+     *     og_title: string,
+     *     og_description: string,
+     *     og_image: string|null,
+     *     og_image_path: string|null,
+     *     canonical: string,
+     *     canonical_url: string,
+     *     robots: string,
+     *     noindex: bool,
+     *     twitter_card: string,
+     *     og_type: string,
+     *     og_image_alt: string,
+     *     schema_type: string,
+     *     faq: list<array{question: string, answer: string}>
+     * }
      */
     private function normalizeSeo(array $seo, string $fallbackTitle): array
     {
-        $canonical = trim((string) ($seo['canonical_url'] ?? ''));
+        $canonical = trim((string) ($seo['canonical'] ?? $seo['canonical_url'] ?? ''));
         if ($canonical !== '' && ContentRichTextHtml::safeHref($canonical) === null) {
             $canonical = '';
         }
 
-        $ogImagePath = filled($seo['og_image_path'] ?? null) ? (string) $seo['og_image_path'] : null;
-        if ($ogImagePath !== null && preg_match('#^seo/[A-Za-z0-9._/-]+$#', $ogImagePath) !== 1) {
-            $ogImagePath = null;
+        $ogImage = filled($seo['og_image'] ?? null)
+            ? (string) $seo['og_image']
+            : (filled($seo['og_image_path'] ?? null) ? (string) $seo['og_image_path'] : null);
+        if ($ogImage !== null && ! str_starts_with($ogImage, 'https://') && preg_match('#^seo/[A-Za-z0-9._/-]+$#', $ogImage) !== 1) {
+            $ogImage = null;
+        }
+
+        $robots = trim((string) ($seo['robots'] ?? ''));
+        if ($robots === '' && (bool) ($seo['noindex'] ?? false)) {
+            $robots = 'noindex,nofollow';
         }
 
         return [
@@ -598,12 +623,23 @@ class ContentPageService
             'keywords' => trim((string) ($seo['keywords'] ?? '')),
             'og_title' => trim((string) ($seo['og_title'] ?? '')),
             'og_description' => trim((string) ($seo['og_description'] ?? '')),
-            'og_image_path' => $ogImagePath,
+            'og_image' => $ogImage,
+            'og_image_path' => $ogImage,
+            'canonical' => $canonical,
             'canonical_url' => $canonical,
-            'noindex' => (bool) ($seo['noindex'] ?? false),
+            'robots' => $robots,
+            'noindex' => str_contains(strtolower($robots), 'noindex'),
             'twitter_card' => in_array($seo['twitter_card'] ?? null, ['summary', 'summary_large_image'], true)
                 ? (string) $seo['twitter_card']
                 : 'summary_large_image',
+            'og_type' => in_array($seo['og_type'] ?? null, ['website', 'article'], true)
+                ? (string) $seo['og_type']
+                : 'website',
+            'og_image_alt' => trim((string) ($seo['og_image_alt'] ?? '')),
+            'schema_type' => in_array($seo['schema_type'] ?? null, ['none', 'WebPage', 'AboutPage', 'ContactPage', 'FAQPage'], true)
+                ? (string) $seo['schema_type']
+                : 'WebPage',
+            'faq' => ContentPage::normalizeFaq($seo['faq'] ?? []),
         ];
     }
 }

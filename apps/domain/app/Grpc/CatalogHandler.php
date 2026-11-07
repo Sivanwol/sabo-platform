@@ -4,6 +4,7 @@ namespace App\Grpc;
 
 use App\Models\SeoPage;
 use App\Support\CurrentStaffActor;
+use App\Support\PlatformSettings;
 use App\Support\StaffAuthorizer;
 use Illuminate\Support\Facades\DB;
 use Sabo\Contracts\ContractValidator;
@@ -75,6 +76,10 @@ final class CatalogHandler
                 'og_description' => (string) ($payload['og_description'] ?? ''),
                 'og_image' => (string) ($payload['og_image'] ?? ''),
                 'twitter_card' => (string) ($payload['twitter_card'] ?? ''),
+                'og_type' => (string) ($payload['og_type'] ?? ''),
+                'og_image_alt' => (string) ($payload['og_image_alt'] ?? ''),
+                'schema_type' => (string) ($payload['schema_type'] ?? ''),
+                'faq' => $this->faqList($payload['faq'] ?? null),
                 'version' => $version,
             ],
         );
@@ -100,7 +105,12 @@ final class CatalogHandler
             'og_description' => (string) ($row->og_description ?? ''),
             'og_image' => (string) ($row->og_image ?? ''),
             'twitter_card' => (string) ($row->twitter_card ?? ''),
+            'og_type' => (string) ($row->og_type ?? ''),
+            'og_image_alt' => (string) ($row->og_image_alt ?? ''),
+            'schema_type' => (string) ($row->schema_type ?? ''),
+            'faq' => $this->faqList($row->faq),
             'version' => (int) $row->version,
+            'site' => app(PlatformSettings::class)->headValues(),
         ];
     }
 
@@ -120,8 +130,38 @@ final class CatalogHandler
             'og_description' => '',
             'og_image' => '',
             'twitter_card' => '',
+            'og_type' => '',
+            'og_image_alt' => '',
+            'schema_type' => '',
+            'faq' => [],
             'version' => 1,
+            'site' => app(PlatformSettings::class)->headValues(),
         ];
+    }
+
+    /**
+     * @return list<array{question: string, answer: string}>
+     */
+    private function faqList(mixed $faq): array
+    {
+        if (! is_array($faq)) {
+            return [];
+        }
+
+        $rows = [];
+        foreach ($faq as $item) {
+            if (! is_array($item)) {
+                continue;
+            }
+            $question = trim((string) ($item['question'] ?? ''));
+            $answer = trim((string) ($item['answer'] ?? ''));
+            if ($question === '' || $answer === '') {
+                continue;
+            }
+            $rows[] = ['question' => $question, 'answer' => $answer];
+        }
+
+        return $rows;
     }
 
     /**

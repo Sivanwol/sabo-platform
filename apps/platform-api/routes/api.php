@@ -4,12 +4,11 @@ use App\Http\Controllers\AuthController;
 use App\Http\Controllers\ContentController;
 use App\Http\Controllers\FileUploadController;
 use App\Http\Controllers\MarketingController;
+use App\Http\Controllers\SeoController;
 use App\Support\RespondsWithEnvelope;
-use Illuminate\Support\Facades\Log;
 use Illuminate\Support\Facades\Route;
 use Sabo\Contracts\DomainClient;
 use Sabo\Contracts\Exceptions\Forbidden;
-use Sabo\Contracts\Exceptions\ProviderFailed;
 use Sabo\Contracts\ServiceCode;
 
 Route::middleware('guard:guest')->group(function () {
@@ -24,28 +23,7 @@ Route::middleware('guard:guest')->group(function () {
     Route::post('auth/impersonation/stop', [AuthController::class, 'stopImpersonation'])->service(ServiceCode::GuestAuthImpersonateStop)->name('guest.auth.impersonation.stop');
     Route::post('auth/impersonation/suspend', [AuthController::class, 'suspendImpersonation'])->service(ServiceCode::GuestAuthImpersonateSuspend)->name('guest.auth.impersonation.suspend');
 
-    Route::get('seo/pages/{key}', function (string $key, DomainClient $domain) {
-        try {
-            $row = $domain->call('SeoService', 'GetPage', 'PLATFORM_API', ['key' => $key]);
-        } catch (ProviderFailed $e) {
-            // ponytail: missing seo_pages (or domain down) must not 503 marketing pages
-            Log::warning('SEO page provider unavailable', ['key' => $key, 'message' => $e->getMessage()]);
-            $row = [];
-        }
-
-        return RespondsWithEnvelope::json(ServiceCode::GuestSeoPageShow, [
-            'key' => $row['key'] ?? $key,
-            'title' => $row['title'] ?? '',
-            'description' => $row['description'] ?? '',
-            'keywords' => $row['keywords'] ?? '',
-            'canonical' => $row['canonical'] ?? '',
-            'robots' => $row['robots'] ?? '',
-            'og_title' => $row['og_title'] ?? '',
-            'og_description' => $row['og_description'] ?? '',
-            'og_image' => $row['og_image'] ?? '',
-            'twitter_card' => $row['twitter_card'] ?? '',
-        ]);
-    })->service(ServiceCode::GuestSeoPageShow)->name('guest.seo.show');
+    Route::get('seo/pages/{key}', [SeoController::class, 'show'])->service(ServiceCode::GuestSeoPageShow)->name('guest.seo.show');
 
     Route::get('marketing/home', [MarketingController::class, 'home'])->service(ServiceCode::GuestMarketingHomeShow)->name('guest.marketing.home');
     Route::get('marketing/couriers', [MarketingController::class, 'couriers'])->service(ServiceCode::GuestMarketingCourierShow)->name('guest.marketing.couriers');

@@ -25,4 +25,4 @@ Prefix **`/api/`** — e.g. `marketing/home`, `marketing/couriers`, `marketing/d
 
 ## SEO
 
-`loadSeo(key)` → `GET /api/seo/pages/{key}`; metadata via `generateMetadata` on guest pages.
+`loadHead(key)` → `GET /api/seo/pages/{key}` returns raw fields plus a resolved `head` document from `laravel/head` (`Head::toArray()`). Next maps that with `headToMetadata` / `<HeadJsonLd>` — Next owns `<head>`; platform-api never returns rendered HTML tags.

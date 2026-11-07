@@ -438,7 +438,7 @@ message RecordSmsDeliveryRequest {
   string phone = 1;
   // Template key, for example platform.login_code.
   string template_key = 2;
-  // Provider name: twilio or mailpit.
+  // Provider name: globalsms or mailpit.
   string provider = 3;
   // Provider message id when available.
   string provider_message_id = 4;

@@ -28,6 +28,10 @@ class CatalogRpcTest extends TestCase
             $table->string('og_description', 320)->nullable();
             $table->string('og_image', 500)->nullable();
             $table->string('twitter_card', 50)->nullable();
+            $table->string('og_type', 40)->nullable();
+            $table->string('og_image_alt', 200)->nullable();
+            $table->string('schema_type', 40)->nullable();
+            $table->json('faq')->nullable();
             $table->unsignedInteger('version')->default(1);
             $table->timestamps();
         });
@@ -64,6 +68,10 @@ class CatalogRpcTest extends TestCase
             'og_description' => 'OG desc',
             'og_image' => 'https://example.com/og.png',
             'twitter_card' => 'summary_large_image',
+            'og_type' => 'website',
+            'og_image_alt' => 'Sabo',
+            'schema_type' => 'WebPage',
+            'faq' => json_encode([]),
             'version' => 1,
             'created_at' => now(),
             'updated_at' => now(),
@@ -82,5 +90,9 @@ class CatalogRpcTest extends TestCase
         $this->assertSame('https://example.com/', $result['canonical']);
         $this->assertSame('Sabo OG', $result['og_title']);
         $this->assertSame('summary_large_image', $result['twitter_card']);
+        $this->assertSame('website', $result['og_type']);
+        $this->assertSame('WebPage', $result['schema_type']);
+        $this->assertArrayHasKey('site', $result);
+        $this->assertNotSame('', (string) ($result['site']['site_name'] ?? ''));
     }
 }

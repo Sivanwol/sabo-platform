@@ -42,7 +42,7 @@ Fall back to grep or file reads only for what the graph does not model: literal 
 
 - Only `apps/domain` may touch Postgres; backoffice and platform-api must not run direct DB queries
 - Domain owns data/queries only — no mail or production mail-provider keys. Mail is requestor-owned: backoffice/platform fetch domain data, then platform-api sends over gRPC; retries and delivery status live in platform-api. Templates live in platform-api (admin vs platform); local/develop uses the default server mailer (Mailpit), never Resend; production is Resend/SendGrid (SES/AWS out of scope)
-- Platform auth is passwordless OTP via SMS (Twilio; local/develop may use Mailpit-compatible SMS), ~1-week session; `/shaliach` and `/esek` share the same registration/login flow; user types feed backoffice registration stats (daily/weekly/totals)
+- Platform auth is passwordless OTP via SMS (GlobalSMS; local/develop may use Mailpit-compatible SMS), ~1-week session; `/shaliach` and `/esek` share the same registration/login flow; user types feed backoffice registration stats (daily/weekly/totals)
 - Railway PR environments share the `develop` database — do not provision a copied DB per PR
 - Run migrations on the domain service/instance only; CD/deploy should clear app caches (e.g. OPcache) so instances do not serve stale code
 - Canonical GitHub repo is `sabo-platform`; `sabo-simple-board` is archived legacy; `simple_deliver_platform` is legacy naming — point Graphify/tooling at `sabo-platform` and ignore legacy names when wiring new services

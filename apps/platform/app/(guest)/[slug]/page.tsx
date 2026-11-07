@@ -30,6 +30,7 @@ export async function generateMetadata({ params }: PageProps): Promise<Metadata>
     const { slug } = await params;
     const { page } = await getPublished(slug);
 
+    // contentMetadata prefers page.head from platform-api when present.
     return page ? contentMetadata(page) : { robots: { index: false } };
 }
 

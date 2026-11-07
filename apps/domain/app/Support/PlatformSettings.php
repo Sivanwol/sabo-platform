@@ -23,12 +23,42 @@ class PlatformSettings
             'seo_tags' => filled($values['seo_tags'] ?? null) ? (string) $values['seo_tags'] : '',
             // File ids, not URLs. platform-api signs the URLs.
             'logo_file_id' => filled($values['logo_file_id'] ?? null) ? (string) $values['logo_file_id'] : null,
+            'default_og_image' => filled($values['default_og_image'] ?? null) ? (string) $values['default_og_image'] : null,
+            'twitter_handle' => filled($values['twitter_handle'] ?? null) ? (string) $values['twitter_handle'] : null,
             'footer_text' => filled($values['footer_text'] ?? null) ? (string) $values['footer_text'] : 'פלטפורמה לחיבור בין עסקים לשליחים.',
             'footer_link_label' => filled($values['footer_link_label'] ?? null) ? (string) $values['footer_link_label'] : 'Built by DevCo',
             'footer_link_url' => filled($values['footer_link_url'] ?? null) ? (string) $values['footer_link_url'] : 'http://www.devco-solution.online/',
             'contact_email' => $contact['email'],
             'contact_phone' => $contact['phone'],
             'contact_whatsapp' => $contact['whatsapp'],
+        ];
+    }
+
+    /**
+     * Subset platform-api needs to build document head defaults.
+     *
+     * @return array{
+     *     site_name: string,
+     *     site_description: string,
+     *     logo_file_id: string|null,
+     *     default_og_image: string|null,
+     *     twitter_handle: string|null,
+     *     contact_email: string|null,
+     *     contact_phone: string|null
+     * }
+     */
+    public function headValues(): array
+    {
+        $values = $this->values();
+
+        return [
+            'site_name' => (string) $values['site_name'],
+            'site_description' => (string) $values['site_description'],
+            'logo_file_id' => $values['logo_file_id'],
+            'default_og_image' => $values['default_og_image'],
+            'twitter_handle' => $values['twitter_handle'],
+            'contact_email' => $values['contact_email'],
+            'contact_phone' => $values['contact_phone'],
         ];
     }
 
@@ -60,6 +90,8 @@ class PlatformSettings
             'site_description' => trim((string) ($values['site_description'] ?? '')),
             'seo_tags' => trim((string) ($values['seo_tags'] ?? '')),
             'logo_file_id' => $values['logo_file_id'] ?? null,
+            'default_og_image' => $this->nullableString($values['default_og_image'] ?? null),
+            'twitter_handle' => $this->nullableString($values['twitter_handle'] ?? null),
             'footer_text' => trim((string) ($values['footer_text'] ?? '')),
             'footer_link_label' => trim((string) ($values['footer_link_label'] ?? '')),
             'footer_link_url' => trim((string) ($values['footer_link_url'] ?? '')),

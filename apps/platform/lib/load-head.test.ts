@@ -1,14 +1,17 @@
 import { afterEach, describe, expect, it } from "vitest";
-import { loadSeo } from "./load-seo";
+import { loadHead } from "./head";
 
-describe("loadSeo", () => {
+describe("loadHead", () => {
     afterEach(() => {
         delete process.env.PLATFORM_API_URL;
     });
 
     it("does not call the domain and falls back when the API URL is unset", async () => {
         delete process.env.PLATFORM_API_URL;
-        await expect(loadSeo("home")).resolves.toEqual({ title: "home", description: "home" });
+        const result = await loadHead("home");
+        expect(result.key).toBe("home");
+        expect(result.title).toBe("home");
+        expect(result.head.title).toBe("home");
     });
 
     it("falls back when the API returns PROVIDER_FAILED", async () => {
@@ -26,7 +29,9 @@ describe("loadSeo", () => {
             )) as typeof fetch;
 
         try {
-            await expect(loadSeo("home")).resolves.toEqual({ title: "home", description: "home" });
+            const result = await loadHead("home");
+            expect(result.title).toBe("home");
+            expect(result.head.title).toBe("home");
         } finally {
             globalThis.fetch = originalFetch;
         }

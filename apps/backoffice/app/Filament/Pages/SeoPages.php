@@ -7,9 +7,11 @@ use App\Grpc\FileUploadGateway;
 use App\Grpc\MarketingWriteGateway;
 use Filament\Actions\Action;
 use Filament\Forms\Components\FileUpload;
+use Filament\Forms\Components\Repeater;
 use Filament\Forms\Components\Select;
 use Filament\Forms\Components\Textarea;
 use Filament\Forms\Components\TextInput;
+use Filament\Schemas\Components\Utilities\Get;
 use Filament\Notifications\Notification;
 use Filament\Pages\Page;
 use Filament\Tables\Columns\TextColumn;
@@ -36,6 +38,7 @@ class SeoPages extends Page implements HasTable
         'landing.shaliach' => 'דף נחיתה — שליחים',
         'register.esek' => 'הרשמה — עסקים',
         'register.shaliach' => 'הרשמה — שליחים',
+        'login' => 'התחברות',
         'terms' => 'תנאי שימוש',
         'privacy' => 'מדיניות פרטיות',
         'cookies' => 'מדיניות עוגיות',
@@ -113,6 +116,32 @@ class SeoPages extends Page implements HasTable
                     'summary' => 'רגיל',
                     'summary_large_image' => 'תמונה גדולה',
                 ]),
+            TextInput::make('og_image_alt')->label('טקסט חלופי לתמונת שיתוף')->maxLength(200),
+            Select::make('og_type')
+                ->label('סוג Open Graph')
+                ->options([
+                    'website' => 'אתר',
+                    'article' => 'מאמר',
+                ]),
+            Select::make('schema_type')
+                ->label('סוג Schema.org')
+                ->options([
+                    'none' => 'ללא',
+                    'WebPage' => 'עמוד אינטרנט',
+                    'AboutPage' => 'עמוד אודות',
+                    'ContactPage' => 'עמוד יצירת קשר',
+                    'FAQPage' => 'שאלות ותשובות',
+                ])
+                ->live(),
+            Repeater::make('faq')
+                ->label('שאלות ותשובות')
+                ->visible(fn (Get $get): bool => $get('schema_type') === 'FAQPage')
+                ->schema([
+                    TextInput::make('question')->label('שאלה')->required()->maxLength(500),
+                    Textarea::make('answer')->label('תשובה')->required()->rows(2)->maxLength(2000),
+                ])
+                ->default([])
+                ->columnSpanFull(),
         ];
     }
 

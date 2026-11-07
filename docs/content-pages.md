@@ -8,8 +8,9 @@ Next routes under `app/(guest)/`: **terms**, **privacy**, **cookies**, **accessi
 
 ## SEO
 
-- Page keys passed to **`loadSeo(key)`** (`apps/platform/lib/load-seo.ts`).
-- API: **`GET /api/seo/pages/{key}`** with envelope `ServiceCode` for guest SEO show.
+- Page keys passed to **`loadHead(key)`** (`apps/platform/lib/head.ts`).
+- API: **`GET /api/seo/pages/{key}`** returns `{ key, title, …, head }` where `head` is `laravel/head`’s `toArray()` (title suffix, OG/Twitter, JSON-LD). CMS show/preview attach the same `head` on the content payload.
+- Next: `headToMetadata` + `<HeadJsonLd>`; content pages keep block-derived JSON-LD (`contentJsonLd`) for FAQ/Video alongside metadata from `head`.
 - Use **`generateMetadata`** + `"use cache"` on guest pages where applicable.
 
 ## Marketing-managed content

@@ -52,4 +52,12 @@ message SeoPage {
   string twitter_card = 10;
   // Optimistic lock.
   int32 version = 11;
+  // Open Graph type (website or article).
+  string og_type = 12;
+  // Open Graph image alt text.
+  string og_image_alt = 13;
+  // JSON-LD schema type (none, WebPage, AboutPage, ContactPage, FAQPage).
+  string schema_type = 14;
+  // FAQ entries when schema_type is FAQPage. JSON list of {question, answer}.
+  string faq_json = 15;
 }

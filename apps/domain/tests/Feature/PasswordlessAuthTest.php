@@ -259,7 +259,7 @@ class PasswordlessAuthTest extends TestCase
         $this->assertNotNull(UserSession::query()->where('session_id', hash('sha256', $session['session_token']))->value('revoked_at'));
     }
 
-    public function test_record_sms_delivery_stores_event_without_twilio(): void
+    public function test_record_sms_delivery_stores_event_without_provider_call(): void
     {
         $this->identity->recordSmsDelivery([
             'phone' => '0501234567',

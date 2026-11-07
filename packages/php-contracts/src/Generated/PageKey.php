@@ -17,4 +17,5 @@ enum PageKey: int
     case Privacy = 7;
     case Cookies = 8;
     case Accessibility = 9;
+    case Login = 10;
 }
